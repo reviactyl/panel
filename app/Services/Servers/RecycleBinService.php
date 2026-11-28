@@ -2,6 +2,7 @@
 
 namespace App\Services\Servers;
 
+use App\Exceptions\Http\Connection\DaemonConnectionException;
 use App\Models\Server;
 use App\Repositories\Agent\DaemonFileRepository;
 use Carbon\Carbon;
@@ -94,49 +95,48 @@ class RecycleBinService
 
         $listing = Cache::remember('recycle-bin:listing:'.$server->id.':'.$version, 60, function () use ($server) {
             $this->files->setServer($server);
+
+            try {
+                $storage = collect($this->files->getDirectory('/'.self::DIRECTORY))->keyBy('name');
+            } catch (DaemonConnectionException) {
+                $storage = collect();
+            }
+
             $entries = DB::table('recycled_files')->where('server_id', $server->id)->orderByDesc('created_at')->get();
             $data = [];
-            $directories = [];
             foreach ($entries as $entry) {
-                $path = $this->storagePath($entry->id);
-                $available = $this->exists($path, $directories);
-                $payload = $available ? collect($directories[dirname($path)])->firstWhere('name', 'file') : null;
-                $size = $payload ? $this->size($path, $payload) : null;
+                $payload = null;
+                if ($storage->has($entry->id)) {
+                    try {
+                        $payload = collect($this->files->getDirectory('/'.self::DIRECTORY.'/'.$entry->id))->firstWhere('name', 'file');
+                    } catch (DaemonConnectionException) {
+                        $payload = null;
+                    }
+                }
+
+                $size = $payload && (($payload['file'] ?? false) || ($payload['symlink'] ?? false))
+                    ? (int) ($payload['size'] ?? 0)
+                    : null;
+
                 $data[] = [
                     'id' => $entry->id,
                     'original_path' => $entry->original_path,
-                    'storage_path' => $path,
+                    'storage_path' => $this->storagePath($entry->id),
                     'created_at' => Carbon::parse($entry->created_at)->toIso8601String(),
                     'size' => $size,
-                    'is_file' => $payload['file'] ?? true,
+                    'is_file' => (bool) ($payload['file'] ?? false),
                 ];
             }
 
-            return ['data' => $data, 'size' => array_sum(array_column($data, 'size'))];
+            $sizes = array_column($data, 'size');
+
+            return [
+                'data' => $data,
+                'size' => in_array(null, $sizes, true) ? null : array_sum($sizes),
+            ];
         });
 
         return $listing + ['retention_days' => self::retentionDays()];
-    }
-
-    private function size(string $path, array $entry): int
-    {
-        if (($entry['file'] ?? true) || ($entry['symlink'] ?? false)) {
-            return (int) ($entry['size'] ?? 0);
-        }
-        $size = 0;
-        $directories = [$path];
-        while ($directories) {
-            $directory = array_pop($directories);
-            foreach ($this->files->getDirectory($directory) as $child) {
-                if (! ($child['file'] ?? true) && ! ($child['symlink'] ?? false)) {
-                    $directories[] = $directory.'/'.$child['name'];
-                } else {
-                    $size += (int) ($child['size'] ?? 0);
-                }
-            }
-        }
-
-        return $size;
     }
 
     public function recycle(Server $server, string $path): void
@@ -249,8 +249,22 @@ class RecycleBinService
 
     public function empty(Server $server): void
     {
-        foreach (DB::table('recycled_files')->where('server_id', $server->id)->pluck('id') as $id) {
-            $this->purge($server, $id);
+        $ids = DB::table('recycled_files')->where('server_id', $server->id)->pluck('id');
+
+        try {
+            if ($ids->isEmpty()) {
+                return;
+            }
+
+            $this->files->setServer($server);
+            $this->files->deleteFiles('/'.self::DIRECTORY, $ids->all());
+            DB::table('recycled_files')->where('server_id', $server->id)->whereIn('id', $ids->all())->delete();
+        } catch (\Throwable) {
+            foreach ($ids as $id) {
+                $this->purge($server, $id);
+            }
+        } finally {
+            self::invalidateListing($server);
         }
     }
 
