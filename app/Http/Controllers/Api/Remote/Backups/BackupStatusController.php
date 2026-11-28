@@ -9,12 +9,14 @@ use App\Extensions\Filesystem\S3Filesystem;
 use App\Facades\Activity;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\Remote\ReportBackupCompleteRequest;
+use App\Jobs\Backups\RotateBackupsJob;
 use App\Models\Backup;
 use App\Models\Node;
 use App\Models\Server;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 
 class BackupStatusController extends Controller
@@ -49,15 +51,20 @@ class BackupStatusController extends Controller
         }
 
         if ($model->is_successful) {
+            if ($request->boolean('successful')) {
+                $this->dispatchBackupRotation($server, $model);
+
+                return new JsonResponse([], JsonResponse::HTTP_NO_CONTENT);
+            }
+
             throw new BadRequestHttpException('Cannot update the status of a backup that is already marked as completed.');
         }
 
-        $action = $request->boolean('successful') ? 'server:backup.complete' : 'server:backup.fail';
+        $successful = $request->boolean('successful');
+        $action = $successful ? 'server:backup.complete' : 'server:backup.fail';
         $log = Activity::event($action)->subject($model, $model->server)->property('name', $model->name);
 
-        $log->transaction(function () use ($model, $request) {
-            $successful = $request->boolean('successful');
-
+        $log->transaction(function () use ($model, $request, $successful) {
             $model->fill([
                 'is_successful' => $successful,
                 // Change the lock state to unlocked if this was a failed backup so that it can be
@@ -77,13 +84,23 @@ class BackupStatusController extends Controller
             }
         });
 
+        if ($successful) {
+            $this->dispatchBackupRotation($server, $model);
+        }
+
         return new JsonResponse([], JsonResponse::HTTP_NO_CONTENT);
     }
 
     /**
-     * Handles toggling the restoration status of a server. The server status field should be
-     * set back to null, even if the restoration failed. This is not an unsolvable state for
-     * the server, and the user can keep trying to restore, or just use the reinstall button.
+     * Queues retryable rotation independently from the Agent completion acknowledgement.
+     */
+    private function dispatchBackupRotation(Server $server, Backup $backup): void
+    {
+        dispatch(new RotateBackupsJob($server->id, $backup->id));
+    }
+
+    /**
+     * Clears the restoration status, even if restoration failed, without replacing a newer status.
      *
      * The only thing the successful field does is update the entry value for the audit logs
      * table tracking for this restoration.
@@ -100,9 +117,14 @@ class BackupStatusController extends Controller
             throw new HttpForbiddenException('Requesting node does not have permission to access this server.');
         }
 
-        $model->server->update(['status' => null]);
+        DB::transaction(function () use ($model) {
+            $server = $model->server()->lockForUpdate()->firstOrFail();
+            if ($server->status === Server::STATUS_RESTORING_BACKUP) {
+                $server->update(['status' => null]);
+            }
+        }, 3);
 
-        Activity::event($request->boolean('successful') ? 'server:backup.restore-complete' : 'server.backup.restore-failed')
+        Activity::event($request->boolean('successful') ? 'server:backup.restore-complete' : 'server:backup.restore-failed')
             ->subject($model, $model->server)
             ->property('name', $model->name)
             ->log();
@@ -134,7 +156,7 @@ class BackupStatusController extends Controller
 
         $params = [
             'Bucket' => $adapter->getBucket(),
-            'Key' => sprintf('%s/%s.tar.gz', $backup->server->uuid, $backup->uuid),
+            'Key' => $backup->storageKey(),
             'UploadId' => $backup->upload_id,
         ];
 

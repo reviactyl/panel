@@ -9,30 +9,27 @@
 @endphp
 
 <div
-    x-data="{ status: 'loading', tooltip: '', hovered: false, tipX: 0, tipY: 0 }"
+    x-data="{
+        pollTimer: null,
+        requestController: null,
+        destroyed: false,
+        destroy() {
+            this.destroyed = true;
+            clearTimeout(this.pollTimer);
+            this.requestController?.abort();
+        },
+        status: 'loading', tooltip: '' }"
     x-effect="
         document.querySelectorAll('div[wire\\:partial=\'schema-component::form.health\']')
             .forEach(el => el.style.display = status === 'up' ? 'none' : '')
     "
     x-init="
-        $watch('tooltip', function() {
-            if (!hovered) return;
-            var tip = $refs.tip;
-            var pr = $el.getBoundingClientRect();
-            var tw = tip.offsetWidth;
-            var th = tip.offsetHeight;
-            if (!tw) return;
-            var ideal = pr.left + pr.width / 2 - tw / 2;
-            tipX = Math.max(8, Math.min(ideal, window.innerWidth - tw - 8));
-            tipY = pr.top - th - 4;
-        });
-
-        function normalizeVersion(version) {
+        const normalizeVersion = (version) => {
             return String(version || '')
                 .trim()
                 .replace(/^v/i, '')
                 .split('-')[0];
-        }
+        };
 
         function compareVersions(a, b) {
             a = normalizeVersion(a).split('.').map(Number);
@@ -52,16 +49,26 @@
         }
 
         (async function check() {
+            if (destroyed) return;
+            requestController = new AbortController();
             try {
                 const r = await fetch($el.dataset.url, {
                     headers: { Authorization: 'Bearer ' + $el.dataset.token },
-                    signal: AbortSignal.timeout(5000)
+                    signal: AbortSignal.any([requestController.signal, AbortSignal.timeout(5000)])
                 });
+                if (destroyed) return;
+
                 if (r.ok) {
                     const j = await r.json();
+                    if (destroyed) return;
 
                     const rawVersion = j.version ?? '?';
                     const version = normalizeVersion(rawVersion);
+                    if (version === 'develop') {
+                        status = 'up';
+                        tooltip = 'Running developmental version.';
+                        return;
+                    }
                     const latestAgent = normalizeVersion($el.dataset.latestAgent);
 
                     tooltip = 'v' + rawVersion;
@@ -85,12 +92,15 @@
                     status = 'down';
                 }
             } catch (e) {
+                if (destroyed) return;
                 const err = e instanceof Error ? e.message : 'Unknown error';
                 const errTip = ($el.dataset.errorTemplate ?? '__ERROR__').replace('__ERROR__', err);
                 tooltip = errTip + ' - ' + ($el.dataset.checkConsole ?? 'check browser console');
                 status = 'down';
+            } finally {
+                requestController = null;
+                if (!destroyed) pollTimer = setTimeout(check, 5000);
             }
-            setTimeout(check, 5000);
         })();
     "
     data-url="{{ $url }}"
@@ -99,102 +109,41 @@
     data-http-template="{{ trans('admin/node.table.health_http_status', ['status' => '__STATUS__']) }}"
     data-error-template="__ERROR__"
     data-check-console="{{ trans('admin/node.table.health_check_console') }}"
-    @mouseenter="
-        hovered = true;
-        var tip = $refs.tip;
-        var pr = $el.getBoundingClientRect();
-        var tw = tip.offsetWidth;
-        var th = tip.offsetHeight;
-        if (tw > 0) {
-            var ideal = pr.left + pr.width / 2 - tw / 2;
-            tipX = Math.max(8, Math.min(ideal, window.innerWidth - tw - 8));
-            tipY = pr.top - th - 4;
-        }
-    "
-    @mouseleave="hovered = false"
 >
     <div x-show="status === 'outdated'" x-cloak x-transition style="margin-top:0.5rem;">
-        <div style="display:flex;gap:0.75rem;border-radius:0.75rem;padding:1rem;border:1px solid var(--warning-800);">
-            <div style="flex-shrink:0;margin-top:0.125rem;">
-                <x-tabler-heart-exclamation style="width:1.25rem;height:1.25rem;color:var(--warning-500);" />
-            </div>
-            <div style="display:flex;flex:1;flex-direction:column;gap:0.25rem;">
-                <p style="font-size:0.875rem;font-weight:600;color:var(--warning-600);">
-                    You're running an outdated version of the Agent.
-                </p>
-                <p
-                    style="font-size:0.875rem;color:var(--warning-50);"
-                >
-                    Please update to the latest version to ensure continued support and access to new features. An outdated agent may have connectivity issues or lack important security updates.
-                </p>
-                <div style="margin-top:0.5rem;">
-                    <a
-                        href="https://reviactyl.app/docs/agent/updating-agent"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        style="font-size:0.875rem;font-weight:500;color:var(--warning-500);"
-                    >
-                        View Update Guide &rarr;
-                    </a>
-                </div>
-            </div>
-        </div>
+        <x-filament-alert type="warning" icon="tabler-heart-exclamation" title="You're running an outdated version of the Agent.">
+            Please update to the latest version to ensure continued support and access to new features. An outdated agent may have connectivity issues or lack important security updates.
+
+            <x-slot:actions>
+                <a href="https://docs.reviactyl.app/project/agent/updating-agent" target="_blank" rel="noopener noreferrer">
+                    View Update Guide &rarr;
+                </a>
+            </x-slot:actions>
+        </x-filament-alert>
     </div>
     
     <div x-show="status === 'wings'" x-cloak x-transition style="margin-top:0.5rem;">
-        <div style="display:flex;gap:0.75rem;border-radius:0.75rem;padding:1rem;border:1px solid var(--warning-800);">
-            <div style="flex-shrink:0;margin-top:0.125rem;">
-                <x-tabler-alert-triangle style="width:1.25rem;height:1.25rem;color:var(--warning-500);" />
-            </div>
-            <div style="display:flex;flex:1;flex-direction:column;gap:0.25rem;">
-                <p style="font-size:0.875rem;font-weight:600;color:var(--warning-600);">
-                    You're running Wings.
-                </p>
-                <p
-                    style="font-size:0.875rem;color:var(--warning-50);"
-                >
-                    Most of the features are not compatible with wings. Please upgrade to the latest Reviactyl Agent to ensure continued support and access to new features.
-                </p>
-                <div style="margin-top:0.5rem;">
-                    <a
-                        href="https://reviactyl.app/docs/agent/migrating-from-wings"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        style="font-size:0.875rem;font-weight:500;color:var(--warning-500);"
-                    >
-                        View Migration Guide &rarr;
-                    </a>
-                </div>
-            </div>
-        </div>
+        <x-filament-alert type="warning" icon="tabler-alert-triangle" title="You're running Wings.">
+            Most of the features are not compatible with wings. Please upgrade to the latest Reviactyl Agent to ensure continued support and access to new features.
+
+            <x-slot:actions>
+                <a href="https://docs.reviactyl.app/project/agent/migrating-from-wings" target="_blank" rel="noopener noreferrer">
+                    View Migration Guide &rarr;
+                </a>
+            </x-slot:actions>
+        </x-filament-alert>
     </div>
 
     <div x-show="status === 'down'" x-cloak x-transition style="margin-top:0.5rem;">
-        <div style="display:flex;gap:0.75rem;border-radius:0.75rem;padding:1rem;border:1px solid var(--warning-800);">
-            <div style="flex-shrink:0;margin-top:0.125rem;">
-                <x-tabler-heart-broken style="width:1.25rem;height:1.25rem;color:var(--danger-500);" />
-            </div>
-            <div style="display:flex;flex:1;flex-direction:column;gap:0.25rem;">
-                <p style="font-size:0.875rem;font-weight:600;color:var(--danger-600);">
-                    Agent is unreachable.
-                </p>
-                <p
-                    style="font-size:0.875rem;color:var(--danger-50);"
-                >
-                    Your panel is unable to communicate with the Reviactyl Agent on this node. This could be due to a network issue, the agent being down, or a misconfiguration. Please investigate the issue to restore connectivity.
-                </p>
-                <div style="margin-top:0.5rem;">
-                    <a
-                        href="https://reviactyl.app/discord"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        style="font-size:0.875rem;font-weight:500;color:var(--danger-500);"
-                    >
-                        Ask for Help &rarr;
-                    </a>
-                </div>
-            </div>
-        </div>
+        <x-filament-alert type="danger" icon="tabler-heart-broken" title="Agent is unreachable.">
+            Your panel is unable to communicate with the Reviactyl Agent on this node. This could be due to a network issue, the agent being down, or a misconfiguration. Please investigate the issue to restore connectivity.
+
+            <x-slot:actions>
+                <a href="https://reviactyl.app/discord" target="_blank" rel="noopener noreferrer">
+                    Ask for Help &rarr;
+                </a>
+            </x-slot:actions>
+        </x-filament-alert>
     </div>
 
 </div>

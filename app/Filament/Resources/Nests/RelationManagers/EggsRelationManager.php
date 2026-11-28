@@ -2,8 +2,11 @@
 
 namespace App\Filament\Resources\Nests\RelationManagers;
 
+use App\Filament\Concerns\AuthorizesAdminRelation;
 use App\Filament\Resources\Nests\EggResource;
+use App\Models\Egg;
 use App\Models\Nest;
+use App\Services\Acl\RolePermission;
 use App\Services\Eggs\Sharing\EggExporterService;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
@@ -15,6 +18,10 @@ use Filament\Tables\Table;
 
 class EggsRelationManager extends RelationManager
 {
+    use AuthorizesAdminRelation;
+
+    protected static string $permissionResource = RolePermission::RESOURCE_EGGS;
+
     protected static string $relationship = 'eggs';
 
     public function table(Table $table): Table
@@ -26,10 +33,12 @@ class EggsRelationManager extends RelationManager
                     ->label('ID')
                     ->toggleable(),
                 Tables\Columns\ImageColumn::make('image')
-                    ->getStateUsing(fn ($record) => $record->image ?: url('/reviactyl/icon.png')),
+                    ->getStateUsing(fn ($record) => $record->image_url ?: url('/reviactyl/icon.png')),
                 Tables\Columns\TextColumn::make('name')
                     ->searchable()
                     ->sortable(),
+                Tables\Columns\TextColumn::make('creation_source_label')
+                    ->label(trans('admin/catalog.source')),
                 Tables\Columns\TextColumn::make('author')
                     ->searchable(),
                 Tables\Columns\TextColumn::make('description')
@@ -38,9 +47,14 @@ class EggsRelationManager extends RelationManager
                     ->searchable(),
             ])
             ->headerActions([
+                Action::make('browseEggs')
+                    ->label(trans('admin/catalog.browse'))->icon('tabler-egg')->color('gray')
+                    ->authorize(fn (): bool => EggResource::canViewAny())
+                    ->url(fn (): string => EggResource::getUrl('catalog', ['nest_id' => $this->getOwnerRecord()->getKey()])),
                 Action::make('create')
                     ->label(trans('admin/eggs.actions.create'))
                     ->icon('heroicon-o-plus')
+                    ->visible(fn (): bool => EggResource::canCreate())
                     ->url(function (): string {
                         /** @var Nest $nest */
                         $nest = $this->getOwnerRecord();
@@ -52,6 +66,7 @@ class EggsRelationManager extends RelationManager
                 Action::make('view')
                     ->label(trans('admin/eggs.actions.edit'))
                     ->icon('heroicon-o-pencil')
+                    ->visible(fn ($record): bool => EggResource::canEdit($record))
                     ->url(fn ($record) => EggResource::getUrl('edit', ['record' => $record])),
                 Action::make('export')
                     ->label(trans('admin/eggs.actions.export'))
@@ -75,6 +90,16 @@ class EggsRelationManager extends RelationManager
 
                             $action->cancel();
                         }
+
+                        if (Egg::query()->where('config_from', $record->id)->exists()) {
+                            Notification::make()
+                                ->title(trans('admin/eggs.notices.cannot_delete'))
+                                ->body(trans('exceptions.nest.egg.has_children'))
+                                ->danger()
+                                ->send();
+
+                            $action->cancel();
+                        }
                     }),
             ])
             ->bulkActions([
@@ -88,9 +113,20 @@ class EggsRelationManager extends RelationManager
                                 ->warning()
                                 ->send();
                         }
+
+                        if (Egg::query()->whereIn('config_from', $records->modelKeys())->exists()) {
+                            Notification::make()
+                                ->title(trans('admin/eggs.notices.cannot_delete'))
+                                ->body(trans('exceptions.nest.egg.has_children'))
+                                ->warning()
+                                ->send();
+                        }
                     })
                     ->action(function ($records) {
-                        $deletable = $records->filter(fn ($record) => $record->servers()->count() === 0);
+                        $parentIds = Egg::query()->whereIn('config_from', $records->modelKeys())
+                            ->distinct()->pluck('config_from')->flip();
+                        $deletable = $records->filter(fn ($record) => $record->servers()->count() === 0
+                            && ! $parentIds->has($record->id));
                         $deletable->each->delete();
                     }),
             ]);

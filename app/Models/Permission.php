@@ -35,6 +35,10 @@ class Permission extends Model
 
     public const ACTION_DATABASE_VIEW_PASSWORD = 'database.view_password';
 
+    public const ACTION_DATABASE_IMPORT = 'database.import';
+
+    public const ACTION_DATABASE_EXPORT = 'database.export';
+
     public const ACTION_SCHEDULE_READ = 'schedule.read';
 
     public const ACTION_SCHEDULE_CREATE = 'schedule.create';
@@ -92,6 +96,8 @@ class Permission extends Model
     public const ACTION_SETTINGS_RENAME = 'settings.rename';
 
     public const ACTION_SETTINGS_REINSTALL = 'settings.reinstall';
+
+    public const ACTION_SETTINGS_TIMEZONE = 'settings.timezone';
 
     public const ACTION_ACTIVITY_READ = 'activity.read';
 
@@ -209,6 +215,8 @@ class Permission extends Model
                 'update' => 'Allows a user to rotate the password on a database instance. If the user does not have the view_password permission they will not see the updated password.',
                 'delete' => 'Allows a user to remove a database instance from this server.',
                 'view_password' => 'Allows a user to view the password associated with a database instance for this server.',
+                'import' => 'Allows a user to import data into a database instance, optionally wiping it first.',
+                'export' => 'Allows a user to download an export of a database instance.',
             ],
         ],
 
@@ -227,6 +235,7 @@ class Permission extends Model
             'keys' => [
                 'rename' => 'Allows a user to rename this server and change the description of it.',
                 'reinstall' => 'Allows a user to trigger a reinstall of this server.',
+                'timezone' => 'Allows a user to change the timezone used by this server and its schedules.',
             ],
         ],
 

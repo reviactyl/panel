@@ -2,11 +2,14 @@
 
 namespace Tests\Integration\Api\Client\Server\Startup;
 
+use App\Events\ActivityLogged;
 use App\Models\EggVariable;
 use App\Models\Permission;
 use App\Models\Server;
 use App\Models\User;
+use App\Services\Servers\EnvironmentService;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Event;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Integration\Api\Client\ClientApiIntegrationTestCase;
 
@@ -147,6 +150,105 @@ class UpdateStartupVariableTest extends ClientApiIntegrationTestCase
 
         $user2 = User::factory()->create();
         $this->actingAs($user2)->putJson($this->link($server).'/startup/variable')->assertNotFound();
+    }
+
+    public function test_duplicate_name_updates_the_effective_variable(): void
+    {
+        [$user, $server] = $this->generateTestAccount();
+        $egg = $this->cloneEggAndVariables($server->egg);
+        $first = $egg->variables()->where('env_variable', 'BUNGEE_VERSION')->firstOrFail();
+        $last = $first->replicate();
+        $last->default_value = 'last';
+        $last->save();
+        $server->update(['egg_id' => $egg->id, 'startup' => '{{BUNGEE_VERSION}}']);
+
+        $this->actingAs($user)->getJson($this->link($server).'/startup')
+            ->assertOk()->assertJsonCount(2, 'data')
+            ->assertJsonPath('meta.startup_command', 'last');
+
+        $this->actingAs($user)->putJson($this->link($server).'/startup/variable', [
+            'key' => 'BUNGEE_VERSION', 'value' => 'updated',
+        ])->assertOk()->assertJsonPath('attributes.server_value', 'updated')
+            ->assertJsonPath('meta.startup_command', 'updated');
+
+        $this->assertDatabaseHas('server_variables', [
+            'server_id' => $server->id, 'variable_id' => $last->id, 'variable_value' => 'updated',
+        ]);
+        $this->assertDatabaseMissing('server_variables', [
+            'server_id' => $server->id, 'variable_id' => $first->id,
+        ]);
+        $this->assertSame('updated', app(EnvironmentService::class)->handle($server->fresh())['BUNGEE_VERSION']);
+    }
+
+    #[DataProvider('effectiveVariableRestrictions')]
+    public function test_duplicate_name_respects_effective_variable_restrictions(array $restrictions, int $status): void
+    {
+        [$user, $server] = $this->generateTestAccount();
+        $egg = $this->cloneEggAndVariables($server->egg);
+        $last = $egg->variables()->where('env_variable', 'BUNGEE_VERSION')->firstOrFail()->replicate();
+        $last->fill($restrictions)->save();
+        $server->update(['egg_id' => $egg->id, 'startup' => '{{BUNGEE_VERSION}}']);
+
+        $response = $this->actingAs($user)->getJson($this->link($server).'/startup')->assertOk();
+        if (! $last->user_viewable) {
+            $response->assertJsonCount(1, 'data')->assertJsonPath('meta.startup_command', '[hidden]');
+        }
+
+        $this->actingAs($user)->putJson($this->link($server).'/startup/variable', [
+            'key' => 'BUNGEE_VERSION', 'value' => 'updated',
+        ])->assertStatus($status);
+        $this->assertDatabaseMissing('server_variables', ['server_id' => $server->id]);
+    }
+
+    public function test_secret_values_are_validated_redacted_and_can_be_cleared(): void
+    {
+        [$user, $server] = $this->generateTestAccount();
+        $egg = $this->cloneEggAndVariables($server->egg);
+        $variable = $egg->variables()->where('env_variable', 'BUNGEE_VERSION')->firstOrFail();
+        $variable->update(['is_secret' => true, 'default_value' => 'default-secret', 'rules' => 'nullable|string|min:8']);
+        $server->update(['egg_id' => $egg->id, 'startup' => '{{BUNGEE_VERSION}}']);
+        $url = $this->link($server).'/startup';
+
+        $response = $this->actingAs($user)->getJson($url)->assertOk();
+        $response->assertJsonPath('meta.startup_command', '[hidden]');
+        $this->assertStringNotContainsString('default-secret', $response->getContent());
+        $secret = collect($response->json('data'))->firstWhere('attributes.env_variable', 'BUNGEE_VERSION')['attributes'];
+        $this->assertTrue($secret['is_secret']);
+        $this->assertTrue($secret['has_value']);
+        $this->assertNull($secret['server_value']);
+        $this->assertSame('', $secret['default_value']);
+
+        $this->putJson($url.'/variable', ['key' => 'BUNGEE_VERSION', 'value' => 'short'])->assertUnprocessable();
+        $response = $this->putJson($url.'/variable', ['key' => 'BUNGEE_VERSION', 'value' => 'replacement-secret'])
+            ->assertOk()->assertJsonPath('attributes.server_value', null)
+            ->assertJsonPath('attributes.has_value', true)
+            ->assertJsonPath('meta.startup_command', '[hidden]');
+        $this->assertStringNotContainsString('replacement-secret', $response->getContent());
+        $this->assertSame('replacement-secret', app(EnvironmentService::class)->handle($server->fresh())['BUNGEE_VERSION']);
+        Event::assertDispatched(ActivityLogged::class, function ($event) {
+            return $event->model->event === 'server:startup.edit'
+                && $event->model->properties['old'] === '[hidden]'
+                && $event->model->properties['new'] === '[hidden]';
+        });
+
+        $this->putJson($url.'/variable', ['key' => 'BUNGEE_VERSION', 'value' => ''])
+            ->assertOk()->assertJsonPath('attributes.has_value', false);
+        $this->assertSame('', app(EnvironmentService::class)->handle($server->fresh())['BUNGEE_VERSION']);
+        $cleared = collect($this->getJson($url)->assertOk()->json('data'))
+            ->firstWhere('attributes.env_variable', 'BUNGEE_VERSION')['attributes'];
+        $this->assertFalse($cleared['has_value']);
+        $this->assertSame('', $server->fresh()->variables->firstWhere('env_variable', 'BUNGEE_VERSION')->server_value);
+        $variable->update(['rules' => 'required|string']);
+        $this->putJson($url.'/variable', ['key' => 'BUNGEE_VERSION', 'value' => ''])->assertUnprocessable();
+    }
+
+    public static function effectiveVariableRestrictions(): array
+    {
+        return [
+            [['user_viewable' => false], 400],
+            [['user_editable' => false], 400],
+            [['rules' => 'required|integer'], 422],
+        ];
     }
 
     public static function permissionsDataProvider(): array

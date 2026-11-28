@@ -1,4 +1,6 @@
-import http, { FractalResponseData, FractalResponseList } from '@/api/http';
+import { store } from '@/state';
+import { getPreviewToken } from '@/lib/subuserPreviewStorage';
+import http, { getHttpSessionSignal, FractalResponseData, FractalResponseList } from '@/api/http';
 import { rawDataToServerAllocation, rawDataToServerEggVariable } from '@/api/transformers';
 import { ServerEggVariable, ServerStatus, ServerCategory } from '@/api/server/types';
 import { Identifier } from '@/api/definitions';
@@ -43,6 +45,8 @@ export interface Server {
     invocation: string;
     dockerImage: string;
     description: string;
+    timezone: string | null;
+    defaultTimezone: string;
     limits: {
         memory: number;
         swap: number;
@@ -53,11 +57,12 @@ export interface Server {
     };
     eggFeatures: string[];
     featureLimits: {
-        databases: number;
+        databases: number | null;
         allocations: number;
         backups: number;
     };
     isTransferring: boolean;
+    skipScripts: boolean;
     variables: ServerEggVariable[];
     allocations: Allocation[];
     category: ServerCategory | null;
@@ -65,9 +70,13 @@ export interface Server {
     eggId: number;
     eggImage: string;
     containerText: string;
+    isOwner?: boolean;
 }
 
-export const rawDataToServerObject = ({ attributes: data }: FractalResponseData): Server => ({
+export const rawDataToServerObject = ({
+    attributes: data,
+    meta,
+}: FractalResponseData & { meta?: Record<string, any> }): Server => ({
     id: data.identifier,
     identifier: data.server_identifier,
     internalId: data.internal_id,
@@ -84,15 +93,18 @@ export const rawDataToServerObject = ({ attributes: data }: FractalResponseData)
         port: data.sftp_details.port,
     },
     description: data.description ? (data.description.length > 0 ? data.description : null) : null,
+    timezone: data.timezone ?? null,
+    defaultTimezone: data.default_timezone,
     limits: { ...data.limits },
     eggFeatures: data.egg_features || [],
     featureLimits: { ...data.feature_limits },
     isTransferring: data.is_transferring,
+    skipScripts: data.skip_scripts,
     variables: ((data.relationships?.variables as FractalResponseList | undefined)?.data || []).map(
-        rawDataToServerEggVariable
+        rawDataToServerEggVariable,
     ),
     allocations: ((data.relationships?.allocations as FractalResponseList | undefined)?.data || []).map(
-        rawDataToServerAllocation
+        rawDataToServerAllocation,
     ),
     category:
         (data.relationships?.category as FractalResponseData | undefined)?.attributes &&
@@ -110,17 +122,41 @@ export const rawDataToServerObject = ({ attributes: data }: FractalResponseData)
     eggId: data.egg_id,
     eggImage: data.egg_image,
     containerText: data.containerText,
+    isOwner: meta?.is_server_owner === true,
 });
 
-export default (uuid: string): Promise<[Server, string[]]> => {
+const requestServer = (uuid: string): Promise<[Server, string[]]> => {
     return new Promise((resolve, reject) => {
         http.get(`/api/client/servers/${uuid}?include=allocations,variables,category`)
             .then(({ data }) =>
                 resolve([
                     rawDataToServerObject(data),
                     data.meta?.is_server_owner ? ['*'] : data.meta?.user_permissions || [],
-                ])
+                ]),
             )
             .catch(reject);
     });
+};
+
+const requestKey = (uuid: string) => `${store.getState().user.data?.uuid}:${getPreviewToken() ?? ''}:${uuid}`;
+let prepared:
+    { key: string; session: AbortSignal; expiresAt: number; request: Promise<[Server, string[]]> } | undefined;
+
+export const prepareServer = (uuid: string) => {
+    const key = requestKey(uuid);
+    const session = getHttpSessionSignal();
+    if (prepared?.key === key && prepared.session === session && prepared.expiresAt > Date.now()) return;
+    const request = requestServer(uuid);
+    prepared = { key, session, expiresAt: Date.now() + 3000, request };
+    void request.catch(() => undefined);
+};
+
+export default (uuid: string): Promise<[Server, string[]]> => {
+    const candidate = prepared;
+    prepared = undefined;
+    return candidate?.key === requestKey(uuid) &&
+        candidate.session === getHttpSessionSignal() &&
+        candidate.expiresAt > Date.now()
+        ? candidate.request
+        : requestServer(uuid);
 };

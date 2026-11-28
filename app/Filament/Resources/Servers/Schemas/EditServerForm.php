@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Servers\Schemas;
 use App\Contracts\Repository\AllocationRepositoryInterface;
 use App\Enum\JwtScope;
 use App\Filament\Resources\Servers\ServerResource;
+use App\Helpers\StorageUnit;
 use App\Models\Allocation;
 use App\Models\Egg;
 use App\Models\EggVariable;
@@ -245,7 +246,7 @@ class EditServerForm
                                                     Action::make('reinstall_server')
                                                         ->label(trans('admin/server.edit.actions.reinstall_server'))
                                                         ->color('danger')
-                                                        ->disabled(fn (?Server $record): bool => ! $record?->isInstalled())
+                                                        ->disabled(fn (?Server $record): bool => ! $record?->canBeReinstalled())
                                                         ->requiresConfirmation()
                                                         ->action(fn (Server $record) => self::reinstall($record)),
                                                 ]),
@@ -325,17 +326,20 @@ class EditServerForm
                                             ]),
                                         Section::make(trans('admin/server.edit.sections.delete_server'))
                                             ->description(trans('admin/server.edit.section_descriptions.delete_server'))
+                                            ->visible(fn (?Server $record): bool => $record !== null && ServerResource::canDelete($record))
                                             ->schema([
                                                 Actions::make([
                                                     Action::make('delete_server')
                                                         ->label(trans('admin/server.edit.actions.delete_server'))
                                                         ->color('danger')
+                                                        ->authorize(fn (Server $record): bool => ServerResource::canDelete($record))
                                                         ->requiresConfirmation()
                                                         ->action(fn (Server $record) => self::delete($record, false)),
 
                                                     Action::make('force_delete_server')
                                                         ->label(trans('admin/server.edit.actions.forcibly_delete_server'))
                                                         ->color('danger')
+                                                        ->authorize(fn (Server $record): bool => ServerResource::canDelete($record))
                                                         ->requiresConfirmation()
                                                         ->action(fn (Server $record) => self::delete($record, true)),
                                                 ]),
@@ -360,20 +364,20 @@ class EditServerForm
                 ->label(trans('admin/server.edit.fields.cpu_pinning.label'))
                 ->regex('/^[0-9-,]+$/')
                 ->helperText(trans('admin/server.edit.fields.cpu_pinning.helper')),
-            TextInput::make('memory')
+            StorageUnit::megabyteInput(TextInput::make('memory'))
                 ->label(trans('admin/server.edit.fields.allocated_memory.label'))
                 ->required()
-                ->numeric()->minValue(0)->suffix('MiB')
+                ->numeric()->minValue(0)
                 ->helperText(trans('admin/server.edit.fields.allocated_memory.helper')),
-            TextInput::make('swap')
+            StorageUnit::megabyteInput(TextInput::make('swap'))
                 ->label(trans('admin/server.edit.fields.allocated_swap.label'))
                 ->required()
-                ->numeric()->minValue(-1)->suffix('MiB')
+                ->numeric()->minValue(-1)
                 ->helperText(trans('admin/server.edit.fields.allocated_swap.helper')),
-            TextInput::make('disk')
+            StorageUnit::megabyteInput(TextInput::make('disk'))
                 ->label(trans('admin/server.edit.fields.disk_space_limit.label'))
                 ->required()
-                ->numeric()->minValue(0)->suffix('MiB')
+                ->numeric()->minValue(0)
                 ->helperText(trans('admin/server.edit.fields.disk_space_limit.helper')),
             TextInput::make('io')
                 ->label(trans('admin/server.edit.fields.block_io_proportion.label'))
@@ -381,9 +385,9 @@ class EditServerForm
                 ->numeric()->minValue(10)->maxValue(1000)
                 ->helperText(trans('admin/server.edit.fields.block_io_proportion.helper')),
             Toggle::make('oom_disabled')
-                ->label(trans('admin/server.edit.fields.disable_oom_killer.label'))
+                ->label(trans('admin/server.fields.oom_disabled.label'))
                 ->default(true)
-                ->helperText(trans('admin/server.edit.fields.disable_oom_killer.helper')),
+                ->helperText(trans('admin/server.fields.oom_disabled.helper')),
         ];
     }
 
@@ -507,7 +511,8 @@ class EditServerForm
             ->orderBy('name')
             ->get()
             ->map(fn (EggVariable $variable) => TextInput::make('environment.'.$variable->env_variable)
-                ->label($variable->name.($variable->required ? ' *' : ''))
+                ->label($variable->name)
+                ->password($variable->is_secret)
                 ->default($variable->server_value ?? $variable->default_value)
                 ->required((bool) $variable->required)
                 ->helperText(trim($variable->description.' Startup Command Variable: '.$variable->env_variable.'. Input Rules: '.$variable->rules)))
@@ -559,7 +564,8 @@ class EditServerForm
 
         try {
             app(ServerRepository::class)->update($server->id, [
-                'status' => $server->isInstalled() ? Server::STATUS_INSTALLING : null,
+                'status' => $server->isSuspended() ? Server::STATUS_SUSPENDED : ($server->isInstalled() ? Server::STATUS_INSTALLING : null),
+                'is_reinstalling' => false,
             ], true, true);
 
             app(ActivityLogService::class)->subject($server)->event('server:toggle-install')->log();

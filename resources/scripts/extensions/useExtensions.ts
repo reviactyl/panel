@@ -1,6 +1,7 @@
 import useSWR from 'swr';
 import http from '@/api/http';
 import type { ExtensionRegistryRecord } from '@/extensions/types';
+import { useStoreState } from '@/state/hooks';
 
 interface ExtensionsApiResponse {
     object: string;
@@ -8,8 +9,9 @@ interface ExtensionsApiResponse {
 }
 
 export const useExtensions = () => {
+    const authenticated = useStoreState((state) => !!state.user.data?.uuid);
     return useSWR<ExtensionRegistryRecord[]>(
-        '/api/client/extensions',
+        authenticated ? '/api/client/extensions' : null,
         async () => {
             const { data } = await http.get<ExtensionsApiResponse>('/api/client/extensions');
 
@@ -20,6 +22,8 @@ export const useExtensions = () => {
             revalidateOnReconnect: false,
             dedupingInterval: 3_000,
             refreshWhenHidden: false,
-        }
+            // Already revalidated on focus; switching pages should not ask again.
+            revalidateIfStale: false,
+        },
     );
 };

@@ -2,12 +2,16 @@
 
 namespace App\Filament\Resources\Nodes\Schemas;
 
+use App\Filament\AdminAccess;
+use App\Helpers\StorageUnit;
 use App\Models\ApiKey;
 use App\Models\Node;
 use App\Repositories\Agent\DaemonConfigurationRepository;
 use App\Repositories\Agent\DaemonMonitoringRepository;
+use App\Rules\NodeFqdn;
+use App\Services\Acl\Api\AdminAcl;
+use App\Services\Acl\RolePermission;
 use App\Services\Api\KeyCreationService;
-use App\Services\Helpers\SoftwareVersionService;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -30,8 +34,43 @@ class EditNodeForm
 {
     public static function configure(Schema $schema): Schema
     {
-        $softwareVersionService = app(SoftwareVersionService::class);
-        $isLatest = $softwareVersionService->isLatestPanel();
+        // Fetch node monitoring data at most once per request instead of once
+        // per TextEntry state/color closure.
+        $monitoring = null;
+        $systemInformation = null;
+        $getSystemInformation = function ($record) use (&$systemInformation): ?array {
+            if (! $record) {
+                return null;
+            }
+            if ($systemInformation === null) {
+                try {
+                    // The edit page should remain usable while an agent is booting or offline.
+                    $systemInformation = app(DaemonConfigurationRepository::class)
+                        ->setNode($record)
+                        ->getSystemInformation(timeout: 1);
+                } catch (\Throwable) {
+                    $systemInformation = [];
+                }
+            }
+
+            return $systemInformation ?: null;
+        };
+        $getMonitoring = function ($record) use (&$monitoring): ?array {
+            if (! $record) {
+                return null;
+            }
+            if ($monitoring === null) {
+                try {
+                    $monitoring = app(DaemonMonitoringRepository::class)
+                        ->setNode($record)
+                        ->getSystemMonitoring(timeout: 1);
+                } catch (\Throwable) {
+                    $monitoring = [];
+                }
+            }
+
+            return $monitoring ?: null;
+        };
 
         return $schema
             ->components([
@@ -41,7 +80,8 @@ class EditNodeForm
                             ->icon('tabler-layout-dashboard')
                             ->schema([
                                 ViewField::make('health')
-                                    ->view('filament.components.wings-warning'),
+                                    ->view('filament.components.wings-warning')
+                                    ->dehydrated(false),
                                 Fieldset::make()
                                     ->label(trans('admin/node.sections.overview.information-label'))
                                     ->columns(4)
@@ -49,14 +89,13 @@ class EditNodeForm
                                     ->schema([
                                         TextEntry::make('version')
                                             ->label(trans('admin/node.sections.overview.version-label'))
-                                            ->state(function ($record) {
+                                            ->state(function ($record) use ($getSystemInformation) {
                                                 if (! $record) {
                                                     return trans('admin/node.general.na');
                                                 }
 
                                                 try {
-                                                    $repository = app(DaemonConfigurationRepository::class);
-                                                    $data = $repository->setNode($record)->getSystemInformation();
+                                                    $data = $getSystemInformation($record) ?? [];
 
                                                     return $data['version'] ?? trans('admin/node.general.na');
                                                 } catch (\Exception $e) {
@@ -66,14 +105,13 @@ class EditNodeForm
 
                                         TextEntry::make('arch')
                                             ->label(trans('admin/node.sections.overview.architecture-label'))
-                                            ->state(function ($record) {
+                                            ->state(function ($record) use ($getSystemInformation) {
                                                 if (! $record) {
                                                     return trans('admin/node.general.na');
                                                 }
 
                                                 try {
-                                                    $repository = app(DaemonConfigurationRepository::class);
-                                                    $data = $repository->setNode($record)->getSystemInformation();
+                                                    $data = $getSystemInformation($record) ?? [];
 
                                                     return $data['architecture'] ?? trans('admin/node.general.na');
                                                 } catch (\Exception $e) {
@@ -83,14 +121,13 @@ class EditNodeForm
 
                                         TextEntry::make('kernel')
                                             ->label(trans('admin/node.sections.overview.kernel-label'))
-                                            ->state(function ($record) {
+                                            ->state(function ($record) use ($getSystemInformation) {
                                                 if (! $record) {
                                                     return trans('admin/node.general.na');
                                                 }
 
                                                 try {
-                                                    $repository = app(DaemonConfigurationRepository::class);
-                                                    $data = $repository->setNode($record)->getSystemInformation();
+                                                    $data = $getSystemInformation($record) ?? [];
 
                                                     return $data['kernel_version'] ?? trans('admin/node.general.na');
                                                 } catch (\Exception $e) {
@@ -100,16 +137,15 @@ class EditNodeForm
 
                                         TextEntry::make('cpus')
                                             ->label(trans('admin/node.sections.overview.cpus-label'))
-                                            ->state(function ($record) {
+                                            ->state(function ($record) use ($getSystemInformation) {
                                                 if (! $record) {
                                                     return trans('admin/node.general.na');
                                                 }
 
                                                 try {
-                                                    $repository = app(DaemonConfigurationRepository::class);
-                                                    $data = $repository->setNode($record)->getSystemInformation();
+                                                    $data = $getSystemInformation($record) ?? [];
 
-                                                    return $data['cpu_count'] ?? trans('admin/node.general.na');
+                                                    return (int) ($data['cpu_count'] ?? 0);
                                                 } catch (\Exception $e) {
                                                     return trans('admin/node.general.unavailable');
                                                 }
@@ -118,103 +154,97 @@ class EditNodeForm
                                         TextEntry::make('cpu_usage')
                                             ->label(trans('admin/node.sections.overview.cpu-usage-label'))
                                             ->badge()
-                                            ->color(function ($record) {
-                                                try {
-                                                    $repository = app(DaemonMonitoringRepository::class);
-                                                    $data = $repository->setNode($record)->getSystemMonitoring();
+                                            ->color(function ($record) use ($getMonitoring) {
+                                                $data = $getMonitoring($record);
 
-                                                    $usage = (float) ($data['cpu']['usage_percent'] ?? 0);
-
-                                                    return match (true) {
-                                                        $usage >= 80 => 'danger',
-                                                        $usage >= 50 => 'warning',
-                                                        default => 'success',
-                                                    };
-                                                } catch (\Throwable $e) {
+                                                if (! $data) {
                                                     return 'gray';
                                                 }
+
+                                                $usage = (float) ($data['cpu']['usage_percent'] ?? 0);
+
+                                                return match (true) {
+                                                    $usage >= 80 => 'danger',
+                                                    $usage >= 50 => 'warning',
+                                                    default => 'success',
+                                                };
                                             })
-                                            ->state(function ($record) {
+                                            ->state(function ($record) use ($getMonitoring) {
                                                 if (! $record) {
                                                     return trans('admin/node.general.na');
                                                 }
 
-                                                try {
-                                                    $repository = app(DaemonMonitoringRepository::class);
-                                                    $data = $repository->setNode($record)->getSystemMonitoring();
+                                                $data = $getMonitoring($record);
 
-                                                    return number_format($data['cpu']['usage_percent'] ?? 0, 2).'%';
-                                                } catch (\Throwable $e) {
+                                                if (! $data) {
                                                     return trans('admin/node.general.unavailable');
                                                 }
+
+                                                return number_format($data['cpu']['usage_percent'] ?? 0, 2).'%';
                                             }),
 
                                         TextEntry::make('memory_usage')
                                             ->label(trans('admin/node.sections.overview.memory-usage-label'))
                                             ->badge()
-                                            ->color(function ($record) {
-                                                try {
-                                                    $repository = app(DaemonMonitoringRepository::class);
-                                                    $data = $repository->setNode($record)->getSystemMonitoring();
+                                            ->color(function ($record) use ($getMonitoring) {
+                                                $data = $getMonitoring($record);
 
-                                                    $usage = (float) ($data['memory']['usage_percent'] ?? 0);
-
-                                                    return match (true) {
-                                                        $usage >= 80 => 'danger',
-                                                        $usage >= 50 => 'warning',
-                                                        default => 'success',
-                                                    };
-                                                } catch (\Throwable $e) {
+                                                if (! $data) {
                                                     return 'gray';
                                                 }
+
+                                                $usage = (float) ($data['memory']['usage_percent'] ?? 0);
+
+                                                return match (true) {
+                                                    $usage >= 80 => 'danger',
+                                                    $usage >= 50 => 'warning',
+                                                    default => 'success',
+                                                };
                                             })
-                                            ->state(function ($record) {
+                                            ->state(function ($record) use ($getMonitoring) {
                                                 if (! $record) {
                                                     return trans('admin/node.general.na');
                                                 }
 
-                                                try {
-                                                    $repository = app(DaemonMonitoringRepository::class);
-                                                    $data = $repository->setNode($record)->getSystemMonitoring();
+                                                $data = $getMonitoring($record);
 
-                                                    return number_format($data['memory']['usage_percent'] ?? 0, 2).'%';
-                                                } catch (\Throwable $e) {
+                                                if (! $data) {
                                                     return trans('admin/node.general.unavailable');
                                                 }
+
+                                                return number_format($data['memory']['usage_percent'] ?? 0, 2).'%';
                                             }),
 
                                         TextEntry::make('disk_usage')
                                             ->label(trans('admin/node.sections.overview.disk-usage-label'))
                                             ->badge()
-                                            ->color(function ($record) {
-                                                try {
-                                                    $repository = app(DaemonMonitoringRepository::class);
-                                                    $data = $repository->setNode($record)->getSystemMonitoring();
+                                            ->color(function ($record) use ($getMonitoring) {
+                                                $data = $getMonitoring($record);
 
-                                                    $usage = (float) ($data['disk']['usage_percent'] ?? 0);
-
-                                                    return match (true) {
-                                                        $usage >= 80 => 'danger',
-                                                        $usage >= 50 => 'warning',
-                                                        default => 'success',
-                                                    };
-                                                } catch (\Throwable $e) {
+                                                if (! $data) {
                                                     return 'gray';
                                                 }
+
+                                                $usage = (float) ($data['disk']['usage_percent'] ?? 0);
+
+                                                return match (true) {
+                                                    $usage >= 80 => 'danger',
+                                                    $usage >= 50 => 'warning',
+                                                    default => 'success',
+                                                };
                                             })
-                                            ->state(function ($record) {
+                                            ->state(function ($record) use ($getMonitoring) {
                                                 if (! $record) {
                                                     return trans('admin/node.general.na');
                                                 }
 
-                                                try {
-                                                    $repository = app(DaemonMonitoringRepository::class);
-                                                    $data = $repository->setNode($record)->getSystemMonitoring();
+                                                $data = $getMonitoring($record);
 
-                                                    return number_format($data['disk']['usage_percent'] ?? 0, 2).'%';
-                                                } catch (\Throwable $e) {
+                                                if (! $data) {
                                                     return trans('admin/node.general.unavailable');
                                                 }
+
+                                                return number_format($data['disk']['usage_percent'] ?? 0, 2).'%';
                                             }),
 
                                         Actions::make([
@@ -222,6 +252,7 @@ class EditNodeForm
                                                 ->label(trans('admin/node.actions.view_monitoring'))
                                                 ->icon('heroicon-o-chart-bar')
                                                 ->color('primary')
+                                                ->visible(fn (): bool => AdminAccess::allows(RolePermission::RESOURCE_MONITORING))
                                                 ->url(fn ($record) => "/admin/monitoring?node={$record->id}")
                                                 ->openUrlInNewTab(false),
                                         ])
@@ -279,13 +310,12 @@ class EditNodeForm
                                 Section::make()
                                     ->description(trans('admin/node.sections.resources.description'))
                                     ->schema([
-                                        TextInput::make('memory')
+                                        StorageUnit::megabyteInput(TextInput::make('memory'))
                                             ->label(trans('admin/node.fields.memory.label'))
                                             ->required()
                                             ->numeric()
                                             ->minValue(1)
-                                            ->suffix('MiB')
-                                            ->helperText(trans('admin/node.fields.memory.helper')),
+                                            ->helperText(trans('admin/node.fields.memory.helper', ['unit' => StorageUnit::megabyte()])),
 
                                         TextInput::make('memory_overallocate')
                                             ->label(trans('admin/node.fields.memory_overallocate.label'))
@@ -295,13 +325,12 @@ class EditNodeForm
                                             ->suffix('%')
                                             ->helperText(trans('admin/node.fields.memory_overallocate.helper')),
 
-                                        TextInput::make('disk')
+                                        StorageUnit::megabyteInput(TextInput::make('disk'))
                                             ->label(trans('admin/node.fields.disk.label'))
                                             ->required()
                                             ->numeric()
                                             ->minValue(1)
-                                            ->suffix('MiB')
-                                            ->helperText(trans('admin/node.fields.disk.helper')),
+                                            ->helperText(trans('admin/node.fields.disk.helper', ['unit' => StorageUnit::megabyte()])),
 
                                         TextInput::make('disk_overallocate')
                                             ->label(trans('admin/node.fields.disk_overallocate.label'))
@@ -311,13 +340,12 @@ class EditNodeForm
                                             ->suffix('%')
                                             ->helperText(trans('admin/node.fields.disk_overallocate.helper')),
 
-                                        TextInput::make('upload_size')
+                                        StorageUnit::megabyteInput(TextInput::make('upload_size'))
                                             ->label(trans('admin/node.fields.upload_size.label'))
                                             ->required()
                                             ->numeric()
                                             ->minValue(1)
                                             ->default(100)
-                                            ->suffix('MiB')
                                             ->helperText(trans('admin/node.fields.upload_size.helper')),
                                     ])
                                     ->columns(2),
@@ -371,6 +399,7 @@ class EditNodeForm
                                     ->description(trans('admin/node.sections.connection.description'))
                                     ->schema([
                                         TextInput::make('fqdn')
+                                            ->rules([new NodeFqdn()])
                                             ->label(trans('admin/node.fields.fqdn.label'))
                                             ->required()
                                             ->maxLength(255)
@@ -430,9 +459,12 @@ class EditNodeForm
                                     ->visible(fn ($record) => $record && $record->id),
                                 Section::make()
                                     ->description(trans('admin/node.sections.configuration.deploy_description'))
+                                    ->visible(fn (): bool => AdminAccess::isRoot())
                                     ->schema([
                                         Actions::make([
+                                            // The command embeds an application API key, which only works for root administrators.
                                             Action::make('generateToken')
+                                                ->authorize(fn (): bool => AdminAccess::isRoot())
                                                 ->label(trans('admin/node.deployment.generate_label'))
                                                 ->icon('heroicon-o-key')
                                                 ->color('success')
@@ -460,15 +492,7 @@ class EditNodeForm
                                                             ->where('user_id', $user->id)
                                                             ->where('key_type', ApiKey::TYPE_APPLICATION)
                                                             ->get()
-                                                            ->filter(function (ApiKey $key) {
-                                                                foreach ($key->getAttributes() as $permission => $value) {
-                                                                    if ($permission === 'r_nodes' && $value === 1) {
-                                                                        return true;
-                                                                    }
-                                                                }
-
-                                                                return false;
-                                                            })
+                                                            ->filter(fn (ApiKey $key): bool => AdminAcl::check($key, AdminAcl::RESOURCE_NODES, AdminAcl::WRITE))
                                                             ->first();
 
                                                         // Create a Deployment Key if one doesn't exist
@@ -478,7 +502,7 @@ class EditNodeForm
                                                                 'user_id' => $user->id,
                                                                 'memo' => trans('admin/node.deployment.auto_generated_key'),
                                                                 'allowed_ips' => [],
-                                                            ], ['r_nodes' => 1]);
+                                                            ], ['r_nodes' => AdminAcl::READ | AdminAcl::WRITE]);
                                                         }
 
                                                         $encrypter = app(Encrypter::class);

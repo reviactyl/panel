@@ -2,7 +2,10 @@
 
 namespace App\Filament\Resources\Extensions\Pages;
 
+use App\Filament\AdminAccess;
 use App\Filament\Resources\Extensions\ExtensionResource;
+use App\Filament\Widgets\ExtensionsListWidget;
+use App\Services\Acl\RolePermission;
 use App\Services\Extensions\ExtensionManager;
 use Filament\Actions\Action;
 use Filament\Forms\Components\FileUpload;
@@ -21,68 +24,86 @@ class ListExtensions extends ListRecords
             Action::make('uploadInstall')
                 ->label(trans('admin/extensions.actions.upload'))
                 ->icon('heroicon-o-arrow-up-tray')
-                ->disabled() // TODO: not finished yet, so disable for now
+                ->visible(fn (): bool => ! config('extensions.disable_upload', false))
+                ->authorize(fn (): bool => AdminAccess::allows(RolePermission::RESOURCE_EXTENSIONS, RolePermission::UPDATE))
                 ->form([
                     FileUpload::make('file')
+                        ->extraAttributes([
+                            'data-compatible-file-picker' => 'any',
+                            'data-file-picker-select-error' => trans('generic.file-picker-select-error'),
+                            'data-file-picker-read-error' => trans('generic.file-picker-read-error'),
+                            'data-file-picker-fallback' => trans('generic.file-picker-fallback'),
+                        ])
                         ->label(trans('admin/extensions.columns.file'))
                         ->helperText(trans('admin/extensions.alerts.upload_hint'))
                         ->required()
                         ->storeFiles(false),
                 ])
                 ->action(function (array $data): void {
-                    $path = $this->resolveUploadPath(Arr::get($data, 'file'));
+                    $uploaded = Arr::get($data, 'file');
+                    $path = $this->resolveUploadPath($uploaded);
 
                     if ($path === null) {
                         Notification::make()
                             ->title(trans('admin/extensions.alerts.could_not_locate_file'))
                             ->danger()
-                            ->send();
+                            ->sendToDatabase(auth()->user())->send();
 
                         return;
                     }
 
-                    // check if .rext
-                    if (strtolower(pathinfo($path, PATHINFO_EXTENSION)) !== 'rext') {
+                    $clientName = $uploaded instanceof TemporaryUploadedFile
+                        ? $uploaded->getClientOriginalName()
+                        : basename($path);
+
+                    if (strtolower(pathinfo($clientName, PATHINFO_EXTENSION)) !== 'rext') {
                         Notification::make()
                             ->title(trans('admin/extensions.alerts.invalid_file_type'))
                             ->danger()
-                            ->send();
+                            ->sendToDatabase(auth()->user())->send();
 
                         return;
                     }
 
                     // validation
+                    $needsCopy = strtolower(pathinfo($path, PATHINFO_EXTENSION)) !== 'rext';
+                    $archivePath = $path;
+
+                    if ($needsCopy) {
+                        $archivePath = sys_get_temp_dir().DIRECTORY_SEPARATOR.uniqid('rext_', true).'.rext';
+                        copy($path, $archivePath);
+                    }
+
                     try {
-                        $zip = new \ZipArchive();
-
-                        if ($zip->open($path) !== true) {
-                            throw new \Exception('Invalid extension archive.');
-                        }
-
-                        if ($zip->locateName('extension.json') === false) {
-                            $zip->close();
-                            throw new \Exception('Invalid .rext package: extension.json missing.');
-                        }
-
-                        $zip->close();
-
                         /** @var ExtensionManager $manager */
                         $manager = app(ExtensionManager::class);
-                        $extension = $manager->installFromArchive($path, basename($path));
+                        $extension = $manager->installFromArchive($archivePath, $clientName);
 
                         Notification::make()
-                            ->title(trans('admin/extensions.alerts.install_success', ['name' => $extension->name, 'version' => $extension->version]))
+                            ->title($extension->wasRecentlyCreated
+                                ? trans('admin/extensions.alerts.install_success', ['name' => $extension->name, 'version' => $extension->version])
+                                : trans('notifications.events.extension-updated').' — '.$extension->name.' '.$extension->version)
                             ->success()
-                            ->send();
-
+                            ->sendToDatabase(auth()->user())->send();
                     } catch (\Throwable $exception) {
                         Notification::make()
                             ->title(trans('admin/extensions.alerts.install_failed'))
                             ->body($exception->getMessage())
                             ->danger()
-                            ->send();
+                            ->sendToDatabase(auth()->user())->send();
+                    } finally {
+                        if ($needsCopy && is_file($archivePath)) {
+                            @unlink($archivePath);
+                        }
                     }
                 }),
+        ];
+    }
+
+    protected function getFooterWidgets(): array
+    {
+        return [
+            ExtensionsListWidget::class,
         ];
     }
 

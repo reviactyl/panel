@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Nests\Pages;
 
+use App\Filament\Resources\Nests\EggResource;
 use App\Filament\Resources\Nests\NestResource;
 use App\Models\Nest;
 use App\Services\Eggs\Sharing\EggImporterService;
@@ -22,11 +23,22 @@ class ListNests extends ListRecords
     {
         return [
             CreateAction::make(),
+            Action::make('browseEggs')
+                ->label(trans('admin/catalog.browse'))->icon('tabler-egg')->color('gray')
+                ->authorize(fn (): bool => EggResource::canViewAny())
+                ->url(EggResource::getUrl('catalog')),
             Action::make('import')
                 ->label(trans('admin/nests.actions.import'))
+                ->authorize(fn (): bool => EggResource::canCreate())
                 ->color('gray')
                 ->form([
                     FileUpload::make('file')
+                        ->extraAttributes([
+                            'data-compatible-file-picker' => 'json',
+                            'data-file-picker-select-error' => trans('generic.file-picker-select-error'),
+                            'data-file-picker-read-error' => trans('generic.file-picker-read-error'),
+                            'data-file-picker-fallback' => trans('generic.file-picker-fallback'),
+                        ])
                         ->label(trans('admin/nests.import.file_label'))
                         ->acceptedFileTypes(['application/json'])
                         ->required()

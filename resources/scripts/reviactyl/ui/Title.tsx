@@ -1,28 +1,30 @@
 import React from 'react';
 import classNames from 'classnames';
-import tw from 'twin.macro';
-import styled from 'styled-components';
 
-interface TitleProps extends React.HTMLAttributes<HTMLDivElement> {
+interface TitleProps extends React.HTMLAttributes<HTMLElement> {
     scheme?: 'gray' | 'primary';
+    as?: 'div' | 'h1' | 'h2';
 }
-
-const Gradient = styled.div`
-    ${tw`leading-tight bg-gradient-to-tl bg-clip-text text-transparent font-semibold`}
-`;
 
 const gradientClasses: Record<NonNullable<TitleProps['scheme']>, string> = {
     primary: 'from-reviactyl/60 via-reviactyl/80 to-reviactyl/90',
     gray: 'from-gray-50 via-gray-100 to-gray-200',
 };
 
-export const Title = ({ className, children, scheme = 'gray', ...props }: TitleProps) => {
+export const Title = ({ className, children, scheme = 'gray', as: Element = 'div', ...props }: TitleProps) => {
     const colorClass = gradientClasses[scheme];
 
     return (
-        <Gradient className={classNames(colorClass, className)} {...props}>
+        <Element
+            className={classNames(
+                'leading-tight bg-linear-to-tl bg-clip-text font-semibold text-transparent',
+                colorClass,
+                className,
+            )}
+            {...props}
+        >
             {children}
-        </Gradient>
+        </Element>
     );
 };
 

@@ -28,7 +28,9 @@ docker-compose.yml
 misc
 .php-cs-fixer.cache
 coverage.xml
-resources/lang/locales.js
+/test-results/
+/playwright-report/
+lang/locales.js
 .phpunit.result.cache
 
 /public/build

@@ -24,8 +24,36 @@ class EggParserService
 
         /** @var array $parsed */
         $parsed = json_decode($file->openFile()->fread($file->getSize()), true, 512, JSON_THROW_ON_ERROR);
-        if (! in_array(Arr::get($parsed, 'meta.version') ?? '', ['PTDL_v1', 'PTDL_v2', 'RCYL_v26'])) {
+        if (! is_array($parsed) || ! is_array($parsed['meta'] ?? null)
+            || ! in_array($parsed['meta']['version'] ?? '', Egg::VERSIONS, true)) {
             throw new InvalidFileUploadException('The JSON file provided is not in a format that can be recognized.');
+        }
+
+        foreach (['config', 'scripts', 'docker_images', 'images', 'features', 'file_denylist'] as $field) {
+            if (isset($parsed[$field]) && ! is_array($parsed[$field])) {
+                throw new InvalidFileUploadException(trans('admin/catalog.errors.definition'));
+            }
+        }
+        if (isset($parsed['scripts']['installation']) && ! is_array($parsed['scripts']['installation'])) {
+            throw new InvalidFileUploadException(trans('admin/catalog.errors.definition'));
+        }
+        $parsed['variables'] ??= [];
+        if (! is_array($parsed['variables']) || ! array_is_list($parsed['variables'])) {
+            throw new InvalidFileUploadException(trans('admin/catalog.errors.definition'));
+        }
+        foreach ($parsed['variables'] as $index => $variable) {
+            if (! is_array($variable) || ! is_string($variable['env_variable'] ?? null)) {
+                throw new InvalidFileUploadException(trans('admin/catalog.errors.definition'));
+            }
+            if (array_key_exists('is_secret', $variable) && ! is_bool($variable['is_secret'])) {
+                throw new InvalidFileUploadException(trans('admin/catalog.errors.definition'));
+            }
+            $parsed['variables'][$index]['is_secret'] = $variable['is_secret'] ?? false;
+        }
+
+        $duplicates = Collection::make($parsed['variables'])->pluck('env_variable')->duplicatesStrict();
+        if ($duplicates->isNotEmpty()) {
+            throw new InvalidFileUploadException(trans('exceptions.service.variables.env_not_unique', ['name' => $duplicates->first()]));
         }
 
         return $this->convertToV2($parsed);
@@ -56,13 +84,13 @@ class EggParserService
     }
 
     /**
-     * Converts a PTDL_V1 egg into the expected PTDL_V2 egg format. This just handles
+     * Converts a PTDL_v1 egg into the expected modern egg format. This just handles
      * the "docker_images" field potentially not being present, and not being in the
      * expected "key => value" format.
      */
     protected function convertToV2(array $parsed): array
     {
-        if (Arr::get($parsed, 'meta.version') === Egg::EXPORT_VERSION) {
+        if (Arr::get($parsed, 'meta.version') !== 'PTDL_v1') {
             return $parsed;
         }
 
@@ -78,6 +106,9 @@ class EggParserService
 
         $parsed['docker_images'] = [];
         foreach ($images as $image) {
+            if (! is_string($image)) {
+                throw new InvalidFileUploadException(trans('admin/catalog.errors.definition'));
+            }
             $parsed['docker_images'][$image] = $image;
         }
 

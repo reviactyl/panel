@@ -13,17 +13,21 @@ use App\Http\Requests\Api\Client\Servers\Files\CreateFolderRequest;
 use App\Http\Requests\Api\Client\Servers\Files\DecompressFilesRequest;
 use App\Http\Requests\Api\Client\Servers\Files\DeleteFileRequest;
 use App\Http\Requests\Api\Client\Servers\Files\GetFileContentsRequest;
+use App\Http\Requests\Api\Client\Servers\Files\ListFileDownloadsRequest;
 use App\Http\Requests\Api\Client\Servers\Files\ListFilesRequest;
 use App\Http\Requests\Api\Client\Servers\Files\PullFileRequest;
 use App\Http\Requests\Api\Client\Servers\Files\RenameFileRequest;
+use App\Http\Requests\Api\Client\Servers\Files\UpdateFileContentRequest;
 use App\Http\Requests\Api\Client\Servers\Files\WriteFileContentRequest;
 use App\Models\Server;
 use App\Repositories\Agent\DaemonFileRepository;
 use App\Services\Nodes\NodeJWTService;
+use App\Services\Servers\RecycleBinService;
 use App\Transformers\Api\Client\FileObjectTransformer;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Cache;
 
 class FileController extends ClientApiController
 {
@@ -47,6 +51,10 @@ class FileController extends ClientApiController
         $contents = $this->fileRepository
             ->setServer($server)
             ->getDirectory($request->get('directory') ?? '/');
+
+        if (trim($request->get('directory') ?? '/', '/') === '') {
+            $contents = array_values(array_filter($contents, fn ($file) => $file['name'] !== RecycleBinService::DIRECTORY));
+        }
 
         return $this->fractal->collection($contents)
             ->transformWith($this->getTransformer(FileObjectTransformer::class))
@@ -82,7 +90,7 @@ class FileController extends ClientApiController
             ->setExpiresAt(CarbonImmutable::now()->addMinutes(15))
             ->setUser($request->user())
             ->setClaims([
-                'file_path' => rawurldecode($request->get('file')),
+                'file_path' => $request->get('file'),
                 'server_uuid' => $server->uuid,
             ])
             ->setScopes(JwtScope::FileDownload)
@@ -109,7 +117,31 @@ class FileController extends ClientApiController
      */
     public function write(WriteFileContentRequest $request, Server $server): JsonResponse
     {
-        $this->fileRepository->setServer($server)->putContent($request->get('file'), $request->getContent());
+        return $this->writeContent($request, $server);
+    }
+
+    public function createFile(WriteFileContentRequest $request, Server $server): JsonResponse
+    {
+        app(RecycleBinService::class)->write($server, $request->get('file'), $request->getContent(), true);
+
+        Activity::event('server:file.write')->property('file', $request->get('file'))->log();
+
+        return new JsonResponse([], Response::HTTP_NO_CONTENT);
+    }
+
+    /**
+     * Updates the contents of the specified file on the server.
+     *
+     * @throws DaemonConnectionException
+     */
+    public function update(UpdateFileContentRequest $request, Server $server): JsonResponse
+    {
+        return $this->writeContent($request, $server);
+    }
+
+    private function writeContent(WriteFileContentRequest $request, Server $server): JsonResponse
+    {
+        app(RecycleBinService::class)->write($server, $request->get('file'), $request->getContent());
 
         Activity::event('server:file.write')->property('file', $request->get('file'))->log();
 
@@ -177,7 +209,8 @@ class FileController extends ClientApiController
     {
         $file = $this->fileRepository->setServer($server)->compressFiles(
             $request->input('root'),
-            $request->input('files')
+            $request->input('files'),
+            $request->input('format', $request->user()->archive_format)
         );
 
         Activity::event('server:file.compress')
@@ -215,14 +248,20 @@ class FileController extends ClientApiController
      *
      * @throws DaemonConnectionException
      */
-    public function delete(DeleteFileRequest $request, Server $server): JsonResponse
+    public function delete(DeleteFileRequest $request, Server $server, RecycleBinService $bin): JsonResponse
     {
-        $this->fileRepository->setServer($server)->deleteFiles(
-            $request->input('root'),
-            $request->input('files')
-        );
+        Cache::lock('recycle-bin:'.$server->id, 300)->block(5, function () use ($request, $server, $bin) {
+            $paths = array_map(fn ($file) => $bin->path(($request->input('root') ?? '/').'/'.$file), $request->input('files'));
+            foreach (array_unique($paths) as $path) {
+                if ($request->boolean('permanent')) {
+                    $this->fileRepository->setServer($server)->deleteFiles(dirname($path), [basename($path)]);
+                } else {
+                    $bin->recycle($server, $path);
+                }
+            }
+        });
 
-        Activity::event('server:file.delete')
+        Activity::event($request->boolean('permanent') ? 'server:file.delete' : 'server:file.recycle')
             ->property('directory', $request->input('root'))
             ->property('files', $request->input('files'))
             ->log();
@@ -252,7 +291,7 @@ class FileController extends ClientApiController
      */
     public function pull(PullFileRequest $request, Server $server): JsonResponse
     {
-        $this->fileRepository->setServer($server)->pull(
+        $response = $this->fileRepository->setServer($server)->pull(
             $request->input('url'),
             $request->input('directory'),
             $request->safe(['filename', 'use_header', 'foreground'])
@@ -263,6 +302,24 @@ class FileController extends ClientApiController
             ->property('url', $request->input('url'))
             ->log();
 
-        return new JsonResponse([], Response::HTTP_NO_CONTENT);
+        return new JsonResponse(
+            json_decode($response->getBody()->__toString(), true) ?? [],
+            $response->getStatusCode()
+        );
+    }
+
+    /**
+     * Returns all remote file downloads currently being processed by Agent.
+     *
+     * @throws DaemonConnectionException
+     */
+    public function pulls(ListFileDownloadsRequest $request, Server $server): JsonResponse
+    {
+        $response = $this->fileRepository->setServer($server)->getPulls();
+
+        return new JsonResponse(
+            json_decode($response->getBody()->__toString(), true) ?? [],
+            $response->getStatusCode()
+        );
     }
 }

@@ -7,10 +7,9 @@ import { useStoreState } from 'easy-peasy';
 import Field from '@/reviactyl/elements/Field';
 import { Formik, FormikHelpers } from 'formik';
 import { object, string } from 'yup';
-import tw from 'twin.macro';
 import { Button } from '@/reviactyl/components/button/index';
 import Reaptcha from 'reaptcha';
-import Turnstile from '@/reviactyl/elements/Turnstile';
+import Turnstile, { type TurnstileHandle } from '@/reviactyl/elements/Turnstile';
 import useFlash from '@/plugins/useFlash';
 import { AtSymbolIcon } from '@heroicons/react/solid';
 import { useTranslation } from 'react-i18next';
@@ -22,6 +21,7 @@ interface Values {
 export default () => {
     const { t } = useTranslation('auth');
     const ref = useRef<Reaptcha>(null);
+    const turnstileRef = useRef<TurnstileHandle>(null);
     const [token, setToken] = useState('');
 
     const { clearFlashes, addFlash } = useFlash();
@@ -62,6 +62,7 @@ export default () => {
             .then(() => {
                 setToken('');
                 if (ref.current) ref.current.reset();
+                turnstileRef.current?.reset();
 
                 setSubmitting(false);
             });
@@ -76,7 +77,7 @@ export default () => {
             })}
         >
             {({ isSubmitting, setSubmitting, submitForm }) => (
-                <LoginFormContainer title={t('forgot-password.title')} css={tw`w-full flex`}>
+                <LoginFormContainer title={t('forgot-password.title')} className='flex w-full'>
                     <Field
                         icon={AtSymbolIcon}
                         label={t('forgot-password.email-label')}
@@ -84,8 +85,8 @@ export default () => {
                         name={'email'}
                         type={'email'}
                     />
-                    <div css={tw`mt-6`}>
-                        <Button css={tw`w-full !py-3`} type={'submit'} disabled={isSubmitting}>
+                    <div className='mt-6'>
+                        <Button className='w-full py-3!' type='submit' disabled={isSubmitting}>
                             {t('forgot-password.send-email')}
                         </Button>
                     </div>
@@ -105,18 +106,19 @@ export default () => {
                         />
                     )}
                     {provider === 'turnstile' && (
-                        <div css={tw`mt-4 flex justify-center`}>
+                        <div className='mt-4 flex justify-center'>
                             <Turnstile
+                                ref={turnstileRef}
                                 siteKey={turnstile.siteKey}
                                 onVerify={(response) => setToken(response)}
                                 onExpire={() => setToken('')}
                             />
                         </div>
                     )}
-                    <div css={tw`mt-3 text-center`}>
+                    <div className='mt-3 text-center'>
                         <Link
                             to={'/auth/login'}
-                            css={tw`text-sm text-reviactyl/80 tracking-wide no-underline hover:text-reviactyl/50`}
+                            className='text-sm tracking-wide text-accent no-underline hover:underline'
                         >
                             {t('return')}
                         </Link>

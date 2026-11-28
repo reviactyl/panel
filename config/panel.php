@@ -1,6 +1,14 @@
 <?php
 
 return [
+    'installation_type' => env('PANEL_INSTALLATION_TYPE', 'native'),
+
+    'disable_support_popups' => filter_var(env('DISABLE_SUPPORT_POPUPS', false), FILTER_VALIDATE_BOOLEAN),
+
+    'updates' => [
+        'backups_to_keep' => 3,
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Restricted Environment
@@ -12,6 +20,18 @@ return [
     */
 
     'load_environment_only' => (bool) env('APP_ENVIRONMENT_ONLY', false),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Storage Unit
+    |--------------------------------------------------------------------------
+    |
+    | Determines if memory and disk sizes use binary prefixes (MiB/GiB, where
+    | each unit is 1024 of the previous one) or decimal prefixes (MB/GB, where
+    | each unit is 1000 of the previous one).
+    */
+
+    'use_binary_prefix' => filter_var(env('PANEL_USE_BINARY_PREFIX', true), FILTER_VALIDATE_BOOLEAN),
 
     /*
     |--------------------------------------------------------------------------
@@ -37,6 +57,7 @@ return [
 
     'auth' => [
         '2fa_required' => env('APP_2FA_REQUIRED', 0),
+        'passkey_login_requires_username' => env('PANEL_PASSKEY_LOGIN_REQUIRES_USERNAME', false),
         'registration_enabled' => env('PANEL_REGISTRATION_ENABLED', true),
         '2fa' => [
             'bytes' => 32,
@@ -108,6 +129,8 @@ return [
         'databases' => [
             'enabled' => env('PANEL_CLIENT_DATABASES_ENABLED', true),
             'allow_random' => env('PANEL_CLIENT_DATABASES_ALLOW_RANDOM', true),
+            'max_import_size' => env('PANEL_CLIENT_DATABASES_MAX_IMPORT_SIZE', 1024),
+            'allow_private_remote_import' => filter_var(env('PANEL_CLIENT_DATABASES_ALLOW_PRIVATE_REMOTE_IMPORT', false), FILTER_VALIDATE_BOOLEAN),
         ],
 
         'schedules' => [
@@ -131,7 +154,9 @@ return [
     */
 
     'files' => [
+        'recycle_bin_retention_days' => env('RECYCLE_BIN_RETENTION_DAYS', 31),
         'max_edit_size' => env('PANEL_FILES_MAX_EDIT_SIZE', 1024 * 1024 * 4),
+        'max_preview_state_size' => env('PANEL_FILES_MAX_PREVIEW_STATE_SIZE', 1024 * 1024 * 16),
     ],
 
     /*

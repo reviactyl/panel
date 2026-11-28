@@ -2,20 +2,25 @@ import { action, Action } from 'easy-peasy';
 import { cleanDirectoryPath } from '@/helpers';
 
 export interface FileUploadData {
+    readonly name: string;
     loaded: number;
     readonly abort: AbortController;
     readonly total: number;
+    readonly group?: string;
+    readonly groupId?: string;
 }
 
 export interface ServerFileStore {
     directory: string;
     selectedFiles: string[];
+    massActionFiles: string[];
     uploads: Record<string, FileUploadData>;
 
     setDirectory: Action<ServerFileStore, string>;
     setSelectedFiles: Action<ServerFileStore, string[]>;
     appendSelectedFile: Action<ServerFileStore, string>;
     removeSelectedFile: Action<ServerFileStore, string>;
+    setMassActionFiles: Action<ServerFileStore, string[]>;
 
     pushFileUpload: Action<ServerFileStore, { name: string; data: FileUploadData }>;
     setUploadProgress: Action<ServerFileStore, { name: string; loaded: number }>;
@@ -27,6 +32,7 @@ export interface ServerFileStore {
 const files: ServerFileStore = {
     directory: '/',
     selectedFiles: [],
+    massActionFiles: [],
     uploads: {},
 
     setDirectory: action((state, payload) => {
@@ -43,6 +49,10 @@ const files: ServerFileStore = {
 
     removeSelectedFile: action((state, payload) => {
         state.selectedFiles = state.selectedFiles.filter((f) => f !== payload);
+    }),
+
+    setMassActionFiles: action((state, payload) => {
+        state.massActionFiles = payload;
     }),
 
     clearFileUploads: action((state) => {

@@ -34,7 +34,7 @@ SOFTWARE.
         <meta name="robots" content="noindex">
         <meta name="title" content="{{ $panelConfiguration['site_title'] }}" />
         <meta name="description" content="{{ $panelConfiguration['site_description'] }}" />
-        <link rel="icon" type="image/x-icon" href="{{ $siteConfiguration['icon'] }}">
+        <link rel="icon" href="{{ $panelConfiguration['site_favicon'] }}">
         @if ($siteConfiguration['pwa'])
         <link rel="manifest" href="{{ url('manifest.json') }}">
         <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('favicons/apple-touch-icon.png') }}">
@@ -64,6 +64,7 @@ SOFTWARE.
                 window.PanelConfiguration = {!! json_encode($panelConfiguration) !!};
             </script>
         @endif
+        @include('templates.partials.prefetch')
         <script>
             window.SessionFlashes = {
                 error: "{{ session('error') }}",
@@ -81,49 +82,85 @@ SOFTWARE.
         </script>
     @show
     @php
-    use Illuminate\Support\Str;
-        function reviactyl($hex)
-        {
-            $hex = Str::replace('#', '', $hex);
+        $fontFamily = str_replace('+', ' ', $panelConfiguration['fontFamily']);
+        $toHex = function ($hex) {
+            $hex = str_replace('#', '', $hex);
+
             if (strlen($hex) === 3) {
-                $r = hexdec(Str::repeat($hex[0], 2));
-                $g = hexdec(Str::repeat($hex[1], 2));
-                $b = hexdec(Str::repeat($hex[2], 2));
+                $r = hexdec(str_repeat($hex[0], 2));
+                $g = hexdec(str_repeat($hex[1], 2));
+                $b = hexdec(str_repeat($hex[2], 2));
             } else {
                 $r = hexdec(substr($hex, 0, 2));
                 $g = hexdec(substr($hex, 2, 2));
                 $b = hexdec(substr($hex, 4, 2));
             }
             return "$r $g $b";
-        }
+        };
     @endphp
+    @php
+        $headerFontUrl = 'https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@500&display=swap';
+        $designifyFontUrl = 'https://fonts.googleapis.com/css2?family=' . urlencode($fontFamily) . ':ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap';
+    @endphp
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    {{-- Web fonts must never block the first paint: text renders in the fallback font and swaps once they arrive. --}}
+    <link rel="preload" as="style" href="{{ $headerFontUrl }}">
+    <link rel="preload" as="style" href="{{ $designifyFontUrl }}">
+    <link rel="stylesheet" href="{{ $headerFontUrl }}" media="print" onload="this.media='all'">
+    <link rel="stylesheet" data-designify-font href="{{ $designifyFontUrl }}" media="print" onload="this.media='all'">
+    <noscript>
+        <link rel="stylesheet" href="{{ $headerFontUrl }}">
+        <link rel="stylesheet" href="{{ $designifyFontUrl }}">
+    </noscript>
     <style>
-        @import url('//fonts.googleapis.com/css?family=Rubik:300,400,500&display=swap');
-        @import url('//fonts.googleapis.com/css?family=IBM+Plex+Mono|IBM+Plex+Sans:500&display=swap');
-        @import url('//fonts.googleapis.com/css2?family={{ $panelConfiguration['fontFamily'] }}:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap');
-
         :root {
-            --background: url({{ $panelConfiguration['background'] }});
+            --background: {{ empty($panelConfiguration['background']) || $panelConfiguration['background'] === 'none' ? 'none' : 'url('.$panelConfiguration['background'].')' }};
+            --background-overlay-color: {{ $panelConfiguration['backgroundOverlayColor'] ? $toHex($panelConfiguration['backgroundOverlayColor']) : 'var(--color-950)' }};
+            --background-overlay-opacity: {{ $panelConfiguration['backgroundOverlay'] ? $panelConfiguration['backgroundOverlayOpacity'] / 100 : 0 }};
             --radius: {{ $panelConfiguration['radius'] }};
-            --font-family: "{{ $panelConfiguration['fontFamily'] }}", sans-serif;
-            --color-primary: {{ reviactyl($panelConfiguration['colorPrimary']) }};
-            --color-success: {{ reviactyl($panelConfiguration['colorSuccess']) }};
-            --color-danger: {{ reviactyl($panelConfiguration['colorDanger']) }};
-            --color-secondary: {{ reviactyl($panelConfiguration['colorSecondary']) }};
-            --color-discord: {{ reviactyl($panelConfiguration['colorDiscord']) }};
-            --color-50: {{ reviactyl($panelConfiguration['color50']) }};
-            --color-100: {{ reviactyl($panelConfiguration['color100']) }};
-            --color-200: {{ reviactyl($panelConfiguration['color200']) }};
-            --color-300: {{ reviactyl($panelConfiguration['color300']) }};
-            --color-400: {{ reviactyl($panelConfiguration['color400']) }};
-            --color-500: {{ reviactyl($panelConfiguration['color500']) }};
-            --color-600: {{ reviactyl($panelConfiguration['color600']) }};
-            --color-700: {{ reviactyl($panelConfiguration['color700']) }};
-            --color-800: {{ reviactyl($panelConfiguration['color800']) }};
-            --color-900: {{ reviactyl($panelConfiguration['color900']) }};
-            --color-950: {{ reviactyl($panelConfiguration['color950']) }};
+            --font-family: "{{ $fontFamily }}", sans-serif;
+            --color-primary: {{ $toHex($panelConfiguration['colorPrimary']) }};
+            --color-success: {{ $toHex($panelConfiguration['colorSuccess']) }};
+            --color-danger: {{ $toHex($panelConfiguration['colorDanger']) }};
+            --color-secondary: {{ $toHex($panelConfiguration['colorSecondary']) }};
+            --color-discord: {{ $toHex($panelConfiguration['colorDiscord']) }};
+            --color-50: {{ $toHex($panelConfiguration['color50L']) }};
+            --color-100: {{ $toHex($panelConfiguration['color100L']) }};
+            --color-200: {{ $toHex($panelConfiguration['color200L']) }};
+            --color-300: {{ $toHex($panelConfiguration['color300L']) }};
+            --color-400: {{ $toHex($panelConfiguration['color400L']) }};
+            --color-500: {{ $toHex($panelConfiguration['color500L']) }};
+            --color-600: {{ $toHex($panelConfiguration['color600L']) }};
+            --color-700: {{ $toHex($panelConfiguration['color700L']) }};
+            --color-800: {{ $toHex($panelConfiguration['color800L']) }};
+            --color-900: {{ $toHex($panelConfiguration['color900L']) }};
+            --color-950: {{ $toHex($panelConfiguration['color950L']) }};
+            --color-muted-text: {{ $toHex($panelConfiguration['colorMutedText']) }};
+        }
+
+        .dark {
+            --color-50: {{ $toHex($panelConfiguration['color50']) }};
+            --color-100: {{ $toHex($panelConfiguration['color100']) }};
+            --color-200: {{ $toHex($panelConfiguration['color200']) }};
+            --color-300: {{ $toHex($panelConfiguration['color300']) }};
+            --color-400: {{ $toHex($panelConfiguration['color400']) }};
+            --color-500: {{ $toHex($panelConfiguration['color500']) }};
+            --color-600: {{ $toHex($panelConfiguration['color600']) }};
+            --color-700: {{ $toHex($panelConfiguration['color700']) }};
+            --color-800: {{ $toHex($panelConfiguration['color800']) }};
+            --color-900: {{ $toHex($panelConfiguration['color900']) }};
+            --color-950: {{ $toHex($panelConfiguration['color950']) }};
         }
     </style>
+
+    <script>
+        (function () {
+            var t = localStorage.getItem('theme') || 'system';
+            var dark = t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+            document.documentElement.classList.toggle('dark', dark);
+        })();
+    </script>
 
     @yield('assets')
 
@@ -131,9 +168,16 @@ SOFTWARE.
     
     @viteReactRefresh
     @vite('resources/scripts/index.tsx')
+    @foreach ($frontendPreloads['scripts'] ?? [] as $chunk)
+        <link rel="modulepreload" href="{{ asset('build/' . $chunk) }}" />
+    @endforeach
+    @foreach ($frontendPreloads['styles'] ?? [] as $chunk)
+        {{-- Vite loads chunk stylesheets in CORS mode; the hint has to match or it is downloaded twice. --}}
+        <link rel="preload" as="style" href="{{ asset('build/' . $chunk) }}" crossorigin />
+    @endforeach
 </head>
 
-<body class="{{ $css['body'] ?? 'bg-gray-950' }}" style="{{ $css['style'] ?? '' }}">
+<body class="bg-gray-950 text-gray-100 {{ $css['body'] ?? '' }}">
     @section('content')
         @yield('above-container')
         @yield('container')

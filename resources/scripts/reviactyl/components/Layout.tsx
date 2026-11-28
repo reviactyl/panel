@@ -1,3 +1,5 @@
+import FlashMessageRender from '@/components/FlashMessageRender';
+import NotificationCenter from '@/reviactyl/components/NotificationCenter';
 import React from 'react';
 import { NavbarModern, SidebarModern } from '@/reviactyl/components/layouts/SidebarModern';
 import { NavbarClassic, SidebarClassic } from '@/reviactyl/components/layouts/SidebarClassic';
@@ -12,14 +14,23 @@ export const Sidebar: React.FC<Props> = ({ ...props }) => {
     const layoutType = useStoreState((state: ApplicationStore) => state.designify.data!.layoutType);
     return (
         <>
+            <FlashMessageRender byKey='logout' className='fixed bottom-4 right-4 z-50 max-w-sm' />
             {layoutType === 'modern' ? (
-                <SidebarModern {...props} />
+                <SidebarModern {...props} footer={<NotificationCenter />}>
+                    {props.children}
+                </SidebarModern>
             ) : layoutType === 'compact' ? (
-                <SidebarCompact {...props} />
+                <SidebarCompact {...props} footer={<NotificationCenter />}>
+                    {props.children}
+                </SidebarCompact>
             ) : layoutType === 'accent' ? (
-                <SidebarAccent {...props} />
+                <SidebarAccent {...props} footer={<NotificationCenter />}>
+                    {props.children}
+                </SidebarAccent>
             ) : (
-                <SidebarClassic {...props} />
+                <SidebarClassic {...props} footer={<NotificationCenter />}>
+                    {props.children}
+                </SidebarClassic>
             )}
         </>
     );

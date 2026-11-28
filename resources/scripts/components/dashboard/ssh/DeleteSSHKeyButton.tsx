@@ -1,4 +1,3 @@
-import tw from 'twin.macro';
 import { FaTrash } from 'react-icons/fa6';
 import { useState } from 'react';
 import { useFlashKey } from '@/plugins/useFlash';
@@ -34,10 +33,15 @@ export default ({ name, fingerprint }: { name: string; fingerprint: string }) =>
                 onConfirmed={onClick}
                 onClose={() => setVisible(false)}
             >
-                {t('ssh.delete.info')} <Code>{name}</Code>
+                {t('ssh.delete.info')} <Code>{name || fingerprint}</Code>
             </Dialog.Confirm>
-            <button css={tw`ml-4 p-2 text-sm`} onClick={() => setVisible(true)}>
-                <FaTrash className={'text-gray-400 hover:text-red-400 transition-colors duration-150'} />
+            <button
+                type='button'
+                aria-label={`${t('ssh.delete.delete-ssh-key')}: ${name || fingerprint}`}
+                className='ml-4 p-2 text-sm text-muted transition-colors duration-150 hover:text-danger-text focus-visible:text-danger-text'
+                onClick={() => setVisible(true)}
+            >
+                <FaTrash aria-hidden='true' />
             </button>
         </>
     );

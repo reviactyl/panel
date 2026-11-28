@@ -12,7 +12,7 @@ class SoftwareVersionService
 {
     public const VERSION_CACHE_KEY = 'panel:versioning_data';
 
-    private static array $result;
+    private ?array $result = null;
 
     /**
      * SoftwareVersionService constructor.
@@ -20,24 +20,22 @@ class SoftwareVersionService
     public function __construct(
         protected CacheRepository $cache,
         protected Client $client,
-    ) {
-        self::$result = $this->cacheVersionData();
+    ) {}
+
+    /**
+     * Get the latest Panel version from the CDN or the selected official release channel.
+     */
+    public function getPanel(?string $channel = null): string
+    {
+        return $channel !== null ? $this->releaseVersion('panel', $channel) : Arr::get($this->versionData(), 'panel') ?? 'error';
     }
 
     /**
-     * Get the latest version of the panel from the CDN servers.
+     * Get the latest Agent version from the CDN or the selected official release channel.
      */
-    public function getPanel(): string
+    public function getDaemon(?string $channel = null): string
     {
-        return Arr::get(self::$result, 'panel') ?? 'error';
-    }
-
-    /**
-     * Get the latest version of the daemon from the CDN servers.
-     */
-    public function getDaemon(): string
-    {
-        return Arr::get(self::$result, 'agent') ?? 'error';
+        return $channel !== null ? $this->releaseVersion('agent', $channel) : Arr::get($this->versionData(), 'agent') ?? 'error';
     }
 
     /**
@@ -45,7 +43,7 @@ class SoftwareVersionService
      */
     public function getDiscord(): string
     {
-        return Arr::get(self::$result, 'discord') ?? 'https://reviactyl.app/discord';
+        return Arr::get($this->versionData(), 'discord') ?? 'https://reviactyl.app/discord';
     }
 
     /**
@@ -53,31 +51,82 @@ class SoftwareVersionService
      */
     public function getDonations(): string
     {
-        return Arr::get(self::$result, 'donations') ?? 'https://github.com/sponsors/reviactyl';
+        return Arr::get($this->versionData(), 'donations') ?? 'https://github.com/sponsors/reviactyl';
     }
 
     /**
      * Determine if the current version of the panel is the latest.
      */
-    public function isLatestPanel(): bool
+    public function isLatestPanel(?string $channel = null): bool
     {
         if (config('app.version') === 'canary') {
             return true;
         }
 
-        return version_compare(config('app.version'), $this->getPanel()) >= 0;
+        return version_compare(config('app.version'), $this->getPanel($channel)) >= 0;
     }
 
     /**
      * Determine if a passed daemon version string is the latest.
      */
-    public function isLatestDaemon(string $version): bool
+    public function isLatestDaemon(string $version, ?string $channel = null): bool
     {
         if ($version === 'develop') {
             return true;
         }
 
-        return version_compare($version, $this->getDaemon()) >= 0;
+        return version_compare($version, $this->getDaemon($channel)) >= 0;
+    }
+
+    private function releaseVersion(string $component, string $channel): string
+    {
+        if (! in_array($channel, ['stable', 'beta'], true)) {
+            throw new \InvalidArgumentException('Invalid software update channel.');
+        }
+
+        return $this->cache->remember("panel:releases:{$component}:{$channel}", 300, function () use ($component, $channel): string {
+            try {
+                $latest = 'error';
+                for ($page = 1; $page <= 10; $page++) {
+                    $response = $this->client->request('GET', "https://api.github.com/repos/reviactyl/{$component}/releases", [
+                        'query' => ['per_page' => 100, 'page' => $page],
+                        'headers' => ['Accept' => 'application/vnd.github+json', 'User-Agent' => 'Reviactyl-Panel-Updater'],
+                        'connect_timeout' => 5,
+                        'timeout' => 15,
+                    ]);
+                    $releases = json_decode((string) $response->getBody(), true, flags: JSON_THROW_ON_ERROR);
+                    if ($response->getStatusCode() !== 200 || ! is_array($releases) || ! array_is_list($releases)) {
+                        return 'error';
+                    }
+                    foreach ($releases as $release) {
+                        $tag = $release['tag_name'] ?? '';
+                        if (($release['draft'] ?? false) || ! is_string($tag)
+                            || ! preg_match('/^v([0-9]+\.[0-9]+\.[0-9]+(?:-(?:beta|rc)[0-9]*(?:\.[0-9]+)*)?)$/i', $tag, $matches)) {
+                            continue;
+                        }
+                        $version = $matches[1];
+                        if ($channel === 'stable' && (($release['prerelease'] ?? false) || str_contains($version, '-'))) {
+                            continue;
+                        }
+                        if ($latest === 'error' || version_compare($version, $latest, '>')) {
+                            $latest = $version;
+                        }
+                    }
+                    if (count($releases) < 100) {
+                        return $latest;
+                    }
+                }
+            } catch (\Throwable) {
+                return 'error';
+            }
+
+            return $latest;
+        });
+    }
+
+    private function versionData(): array
+    {
+        return $this->result ??= $this->cacheVersionData();
     }
 
     /**
@@ -87,10 +136,15 @@ class SoftwareVersionService
     {
         return $this->cache->remember(self::VERSION_CACHE_KEY, CarbonImmutable::now()->addMinutes(config('panel.cdn.cache_time', 60)), function () {
             try {
-                $response = $this->client->request('GET', config('panel.cdn.url'));
+                $response = $this->client->request('GET', config('panel.cdn.url'), [
+                    'connect_timeout' => 2,
+                    'timeout' => 3,
+                ]);
 
                 if ($response->getStatusCode() === 200) {
-                    return json_decode($response->getBody(), true);
+                    $data = json_decode((string) $response->getBody(), true, flags: JSON_THROW_ON_ERROR);
+
+                    return is_array($data) ? $data : [];
                 }
 
                 throw new CdnVersionFetchingException();

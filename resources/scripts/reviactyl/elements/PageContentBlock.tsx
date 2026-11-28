@@ -1,31 +1,46 @@
 import React, { useEffect } from 'react';
+import classNames from 'classnames';
 import ContentContainer from '@/reviactyl/elements/ContentContainer';
 import { motion } from 'framer-motion';
-import tw from 'twin.macro';
 import FlashMessageRender from '@/components/FlashMessageRender';
 import Footer from '@/reviactyl/ui/Footer';
 
 export interface PageContentBlockProps {
     title?: string;
+    inset?: boolean;
+    animate?: boolean;
     className?: string;
     showFlashKey?: string;
     children?: React.ReactNode;
 }
 
-const PageContentBlock = ({ title, showFlashKey, className, children }: PageContentBlockProps) => {
+const PageContentBlock = ({
+    title,
+    inset = false,
+    animate = false,
+    showFlashKey,
+    className,
+    children,
+}: PageContentBlockProps) => {
     useEffect(() => {
         if (title) {
             document.title = title;
         }
     }, [title]);
 
+    const insetClass = inset ? 'mx-auto! my-2! w-[calc(100%-1rem)]' : undefined;
+
     return (
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.15, ease: 'easeIn' }}>
-            <ContentContainer className={className}>
-                {showFlashKey && <FlashMessageRender byKey={showFlashKey} css={tw`mb-4`} />}
+        <motion.div
+            initial={animate ? { opacity: 0 } : false}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.15, ease: 'easeIn' }}
+        >
+            <ContentContainer className={classNames(insetClass, className)}>
+                {showFlashKey && <FlashMessageRender byKey={showFlashKey} className='mb-4' />}
                 {children}
             </ContentContainer>
-            <ContentContainer css={tw`mb-4`}>
+            <ContentContainer className={classNames(insetClass, 'mb-4')}>
                 <Footer />
             </ContentContainer>
         </motion.div>

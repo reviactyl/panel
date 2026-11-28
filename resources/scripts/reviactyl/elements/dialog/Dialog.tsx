@@ -4,6 +4,7 @@ import { Button } from '@/reviactyl/components/button/index';
 import { XIcon } from '@heroicons/react/solid';
 import { AnimatePresence, motion } from 'framer-motion';
 import { DialogContext, IconPosition, RenderDialogProps, styles } from './';
+import { useTranslation } from 'react-i18next';
 
 const variants = {
     open: {
@@ -14,6 +15,7 @@ const variants = {
             damping: 15,
             stiffness: 300,
             duration: 0.15,
+            opacity: { type: 'tween', duration: 0.15, ease: 'easeOut' },
         },
     },
     closed: {
@@ -40,7 +42,9 @@ export default ({
     preventExternalClose,
     children,
 }: RenderDialogProps) => {
+    const { t } = useTranslation('strings');
     const container = useRef<HTMLDivElement>(null);
+    const panel = useRef<HTMLDivElement>(null);
     const [icon, setIcon] = useState<React.ReactNode>();
     const [footer, setFooter] = useState<React.ReactNode>();
     const [iconPosition, setIconPosition] = useState<IconPosition>('title');
@@ -65,22 +69,29 @@ export default ({
                     <HDialog
                         static
                         as={motion.div}
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        transition={{ duration: 0.15 } as any}
+                        initial={false}
+                        animate={{ opacity: 1, transition: { duration: 0.15 } }}
+                        exit={{ opacity: 0, transition: { duration: 0.15 } }}
                         open={open}
                         onClose={onDialogClose}
                     >
                         <div className={'fixed inset-0 overflow-y-auto z-50'}>
                             <div
                                 ref={container}
+                                data-wallpaper-backdrop
                                 className={styles.container}
                                 onMouseDown={onContainerClick.bind(this, true)}
                                 onMouseUp={onContainerClick.bind(this, false)}
                             >
                                 <HDialog.Panel
+                                    ref={panel}
                                     as={motion.div as any}
+                                    onUpdate={(latest: { opacity?: number | string }) => {
+                                        // Keep opacity on the same frame clock as the spring to avoid a finishing flash.
+                                        if (panel.current && typeof latest.opacity === 'number') {
+                                            panel.current.style.opacity = String(latest.opacity);
+                                        }
+                                    }}
                                     initial={'closed'}
                                     animate={down ? 'bounce' : 'open'}
                                     exit={'closed'}
@@ -108,11 +119,12 @@ export default ({
                                     {footer}
                                     {/* Keep this below the other buttons so that it isn't the default focus if they're present. */}
                                     {!hideCloseIcon && (
-                                        <div className={'absolute right-0 top-0 m-4'}>
+                                        <div className={'absolute end-0 top-0 m-4'}>
                                             <Button.Text
                                                 size={Button.Sizes.Small}
                                                 shape={Button.Shapes.IconSquare}
                                                 onClick={onClose}
+                                                aria-label={t('close')}
                                                 className={'group'}
                                             >
                                                 <XIcon className={styles.close_icon} />

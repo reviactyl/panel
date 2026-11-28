@@ -35,7 +35,7 @@ class StartupController extends ClientApiController
         $startup = $this->startupCommandService->handle($server);
 
         return $this->fractal->collection(
-            $server->variables()->where('user_viewable', true)->get()
+            $server->variables->keyBy('env_variable')->filter(fn ($variable) => $variable->user_viewable)->values()
         )
             ->transformWith($this->getTransformer(EggVariableTransformer::class))
             ->addMeta([
@@ -55,7 +55,7 @@ class StartupController extends ClientApiController
      */
     public function update(UpdateStartupVariableRequest $request, Server $server): array
     {
-        $variable = $server->variables()->where('env_variable', $request->input('key'))->first();
+        $variable = $server->variables->last(fn ($variable) => $variable->env_variable === $request->input('key'));
 
         if (is_null($variable) || ! $variable->user_viewable) {
             throw new BadRequestHttpException('The environment variable you are trying to edit does not exist.');
@@ -76,8 +76,9 @@ class StartupController extends ClientApiController
         ]);
 
         $variable = $variable->refresh();
-        $variable->server_value = $request->input('value');
+        $variable->server_value = $variable->is_secret ? ($request->input('value') ?? '') : $request->input('value');
 
+        $server->unsetRelation('variables');
         $startup = $this->startupCommandService->handle($server);
 
         if ($original !== $request->input('value')) {
@@ -85,8 +86,8 @@ class StartupController extends ClientApiController
                 ->subject($variable)
                 ->property([
                     'variable' => $variable->env_variable,
-                    'old' => $original,
-                    'new' => $request->input('value') ?? '',
+                    'old' => $variable->is_secret ? '[hidden]' : $original,
+                    'new' => $variable->is_secret ? '[hidden]' : ($request->input('value') ?? ''),
                 ])
                 ->log();
         }

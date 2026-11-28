@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Server } from '@/api/server/getServer';
 import getServerResourceUsage, { ServerStats } from '@/api/server/getServerResourceUsage';
+import { mbToBytes } from '@/lib/formatters';
 
 // Determines if the current value is in an alarm threshold so we can show it in red rather
 // than the more faded default style.
-const isAlarmState = (current: number, limit: number): boolean => limit > 0 && current / (limit * 1024 * 1024) >= 0.9;
+const isAlarmState = (current: number, limit: number): boolean => limit > 0 && current / mbToBytes(limit) >= 0.9;
 
 type Timer = ReturnType<typeof setInterval>;
 
@@ -48,26 +49,26 @@ export default ({ server }: { server: Server }) => {
                 className={`py-1 px-3 text-xs font-medium rounded-ui
                         ${
                             stats?.status === 'offline'
-                                ? 'bg-danger/20 text-danger border border-danger/30'
+                                ? 'bg-danger/20 text-danger-text border border-danger/30'
                                 : stats?.status === 'running'
-                                ? 'bg-success/20 text-success border border-success/30'
-                                : stats?.status === 'starting'
-                                ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
-                                : stats?.status === 'stopping'
-                                ? 'bg-orange-500/20 text-orange-400 border border-orange-500/30'
-                                : ''
+                                  ? 'bg-success/20 text-success-text border border-success/30'
+                                  : stats?.status === 'starting'
+                                    ? 'bg-amber-500/20 text-amber-700 dark:text-amber-400 border border-amber-500/30'
+                                    : stats?.status === 'stopping'
+                                      ? 'bg-orange-500/20 text-orange-700 dark:text-orange-400 border border-orange-500/30'
+                                      : ''
                         }
                     `}
             >
                 {stats?.status === 'offline'
                     ? 'Offline'
                     : stats?.status === 'running'
-                    ? 'Online'
-                    : stats?.status === 'starting'
-                    ? 'Starting'
-                    : stats?.status === 'stopping'
-                    ? 'Stopping'
-                    : ''}
+                      ? 'Online'
+                      : stats?.status === 'starting'
+                        ? 'Starting'
+                        : stats?.status === 'stopping'
+                          ? 'Stopping'
+                          : ''}
             </span>
         </>
     );

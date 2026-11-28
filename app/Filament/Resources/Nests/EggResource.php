@@ -2,9 +2,13 @@
 
 namespace App\Filament\Resources\Nests;
 
-use App\Filament\Components\ImageInput;
+use App\Filament\Components\EggImageUpload;
+use App\Filament\Concerns\AuthorizesAdminResource;
 use App\Filament\Resources\Nests\Eggs\Pages;
 use App\Models\Egg;
+use App\Rules\EggVariableDefaultValue;
+use App\Rules\EggVariableRules;
+use App\Services\Acl\RolePermission;
 use App\Services\Eggs\Sharing\EggExporterService;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
@@ -17,12 +21,17 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Tables;
 use Filament\Tables\Table;
 
 class EggResource extends Resource
 {
+    use AuthorizesAdminResource;
+
+    protected static string $permissionResource = RolePermission::RESOURCE_EGGS;
+
     protected static ?string $model = Egg::class;
 
     protected static ?string $slug = 'nests/egg';
@@ -49,6 +58,7 @@ class EggResource extends Resource
                                         Forms\Components\Select::make('nest_id')
                                             ->label(trans('admin/eggs.fields.nest'))
                                             ->relationship('nest', 'name')
+                                            ->default(fn () => request()->query('nest_id'))
                                             ->required()
                                             ->searchable()
                                             ->preload()
@@ -65,9 +75,8 @@ class EggResource extends Resource
                                             ->label(trans('admin/eggs.fields.author'))
                                             ->email()
                                             ->disabled(),
-                                        ImageInput::make('image')
-                                            ->label(trans('admin/eggs.fields.image'))
-                                            ->maxLength(191),
+                                        EggImageUpload::make('image')
+                                            ->label(trans('admin/eggs.fields.image')),
                                         Forms\Components\Textarea::make('description')
                                             ->label(trans('admin/eggs.fields.description'))
                                             ->columnSpanFull(),
@@ -99,22 +108,27 @@ class EggResource extends Resource
                                             ->required()
                                             ->columnSpanFull(),
                                         Forms\Components\TextInput::make('config_stop')
-                                            ->label(trans('admin/eggs.fields.config_stop')),
+                                            ->label(trans('admin/eggs.fields.config_stop'))
+                                            ->required(fn (Get $get): bool => blank($get('config_from'))),
                                         Forms\Components\Select::make('config_from')
                                             ->label(trans('admin/eggs.fields.config_from'))
                                             ->relationship('configFrom', 'name')
+                                            ->live()
                                             ->searchable()
                                             ->preload(),
                                         Forms\Components\Textarea::make('config_startup')
                                             ->label(trans('admin/eggs.fields.config_startup'))
+                                            ->required(fn (Get $get): bool => blank($get('config_from')))
                                             ->json()
                                             ->columnSpanFull(),
                                         Forms\Components\Textarea::make('config_logs')
                                             ->label(trans('admin/eggs.fields.config_logs'))
+                                            ->required(fn (Get $get): bool => blank($get('config_from')))
                                             ->json()
                                             ->columnSpanFull(),
                                         Forms\Components\Textarea::make('config_files')
                                             ->label(trans('admin/eggs.fields.config_files'))
+                                            ->required(fn (Get $get): bool => blank($get('config_from')))
                                             ->json()
                                             ->columnSpanFull(),
                                         Forms\Components\TagsInput::make('file_denylist')
@@ -139,11 +153,18 @@ class EggResource extends Resource
                                         Forms\Components\TextInput::make('env_variable')
                                             ->label(trans('admin/eggs.fields.env_variable'))
                                             ->required()
+                                            ->distinct()
                                             ->maxLength(191),
                                         Forms\Components\TextInput::make('default_value')
                                             ->label(trans('admin/eggs.fields.default_value'))
+                                            ->password(fn (Get $get): bool => (bool) $get('is_secret'))
+                                            ->rules(fn (Get $get): array => [new EggVariableDefaultValue($get('rules'))])
                                             ->dehydrateStateUsing(fn ($state) => $state ?? '')
                                             ->maxLength(191),
+                                        Forms\Components\Toggle::make('is_secret')
+                                            ->label(trans('admin/eggs.fields.is_secret'))
+                                            ->default(false)
+                                            ->live(),
                                         Forms\Components\Toggle::make('user_viewable')
                                             ->label(trans('admin/eggs.fields.user_viewable'))
                                             ->default(true),
@@ -153,6 +174,7 @@ class EggResource extends Resource
                                         Forms\Components\TagsInput::make('rules')
                                             ->label(trans('admin/eggs.fields.rules'))
                                             ->required()
+                                            ->rules([new EggVariableRules()])
                                             ->suggestions([
                                                 'required',
                                                 'nullable',
@@ -296,6 +318,7 @@ class EggResource extends Resource
         return [
             'index' => Pages\ListEggs::route('/'),
             'create' => Pages\CreateEgg::route('/create'),
+            'catalog' => Pages\EggCatalog::route('/catalog'),
             'edit' => Pages\EditEgg::route('/{record}'),
         ];
     }

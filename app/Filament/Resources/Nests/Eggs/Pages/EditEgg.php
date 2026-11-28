@@ -13,6 +13,8 @@ use Filament\Resources\Pages\EditRecord;
 
 class EditEgg extends EditRecord
 {
+    use HandlesEggImageUpload;
+
     protected static string $resource = EggResource::class;
 
     protected ?int $redirectNestId = null;
@@ -59,6 +61,16 @@ class EditEgg extends EditRecord
                         Notification::make()
                             ->title(trans('admin/eggs.notices.cannot_delete'))
                             ->body(trans('admin/eggs.notices.cannot_delete_body', ['count' => $record->servers()->count()]))
+                            ->danger()
+                            ->send();
+
+                        $action->cancel();
+                    }
+
+                    if (Egg::query()->where('config_from', $record->id)->exists()) {
+                        Notification::make()
+                            ->title(trans('admin/eggs.notices.cannot_delete'))
+                            ->body(trans('exceptions.nest.egg.has_children'))
                             ->danger()
                             ->send();
 

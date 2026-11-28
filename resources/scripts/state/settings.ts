@@ -5,6 +5,8 @@ export interface SiteSettings {
     logo: string;
     locale: string;
     registrationEnabled: boolean;
+    useBinaryPrefix?: boolean;
+    recycleBinRetentionDays?: number;
     captcha: {
         provider: 'none' | 'recaptcha' | 'turnstile';
         recaptcha: {
@@ -13,6 +15,9 @@ export interface SiteSettings {
         turnstile: {
             siteKey: string;
         };
+    };
+    passkeys?: {
+        loginRequiresUsername: boolean;
     };
 }
 

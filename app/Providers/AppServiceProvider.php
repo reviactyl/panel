@@ -2,7 +2,11 @@
 
 namespace App\Providers;
 
+use App\Extensions\Scramble\FractalResponseTypeInfer;
+use App\Http\Responses\AdminLogoutResponse;
 use App\Models;
+use Dedoc\Scramble\Scramble;
+use Filament\Auth\Http\Responses\Contracts\LogoutResponse as LogoutResponseContract;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Cache;
@@ -11,6 +15,7 @@ use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
+use Laravel\Passkeys\Passkeys;
 use Laravel\Sanctum\Sanctum;
 
 class AppServiceProvider extends ServiceProvider
@@ -20,6 +25,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Scramble::registerExtension(FractalResponseTypeInfer::class);
+
         Schema::defaultStringLength(191);
 
         Sanctum::usePersonalAccessTokenModel(Models\ApiKey::class);
@@ -29,16 +36,22 @@ class AppServiceProvider extends ServiceProvider
 
         Paginator::useBootstrap();
 
-        // If the APP_URL value is set with https:// make sure we force it here. Theoretically
-        // this should just work with the proxy logic, but there are a lot of cases where it
-        // doesn't, and it triggers a lot of support requests, so lets just head it off here.
+        // Force URL generation to APP_URL to avoid proxy/localhost host leakage
+        // in generated links and Livewire script/update endpoints.
         //
         // @see https://github.com/pterodactyl/panel/issues/3623
-        if (Str::startsWith(config('app.url') ?? '', 'https://')) {
+        $appUrl = config('app.url') ?? '';
+        if ($appUrl !== '') {
+            URL::forceRootUrl($appUrl);
+        }
+
+        if (Str::startsWith($appUrl, 'https://')) {
             URL::forceScheme('https');
         }
 
         Relation::enforceMorphMap([
+            'role' => Models\Role::class,
+            'alert' => Models\Alert::class,
             'allocation' => Models\Allocation::class,
             'api_key' => Models\ApiKey::class,
             'backup' => Models\Backup::class,
@@ -53,6 +66,7 @@ class AppServiceProvider extends ServiceProvider
             'ssh_key' => Models\UserSSHKey::class,
             'task' => Models\Task::class,
             'user' => Models\User::class,
+            'webhook' => Models\Webhook::class,
         ]);
     }
 
@@ -61,7 +75,22 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        Passkeys::ignoreRoutes();
+
+        Scramble::ignoreDefaultRoutes();
+
+        Scramble::registerApi('client', [
+            'api_path' => 'api/client',
+            'export_path' => 'client.json',
+        ]);
+
+        Scramble::registerApi('application', [
+            'api_path' => 'api/application',
+            'export_path' => 'application.json',
+        ]);
+
         $this->app->register(SettingsServiceProvider::class);
+        $this->app->bind(LogoutResponseContract::class, AdminLogoutResponse::class);
     }
 
     /**
@@ -69,7 +98,7 @@ class AppServiceProvider extends ServiceProvider
      */
     protected function versionData(): array
     {
-        return Cache::remember('git-version', 5, function () {
+        return Cache::store('file')->remember('git-version', 5, function () {
             $headPath = base_path('.git/HEAD');
 
             if (is_file($headPath)) {

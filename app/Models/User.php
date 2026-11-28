@@ -8,6 +8,7 @@ use App\Models\Traits\HasAccessTokens;
 use App\Models\Traits\HasRealtimeIdentifier;
 use App\Notifications\SendPasswordReset as ResetPasswordNotification;
 use App\Rules\Username;
+use App\Services\Acl\RolePermission;
 use App\Traits\Helpers\AvailableLanguages;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\HasAvatar;
@@ -18,6 +19,7 @@ use Illuminate\Contracts\Auth\Authenticatable as AuthenticatableContract;
 use Illuminate\Contracts\Auth\CanResetPassword as CanResetPasswordContract;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Illuminate\Foundation\Auth\Access\Authorizable;
@@ -27,6 +29,8 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\Rules\In;
+use Laravel\Passkeys\Contracts\PasskeyUser;
+use Laravel\Passkeys\PasskeyAuthenticatable;
 
 /**
  * App\Models\User.
@@ -46,8 +50,12 @@ use Illuminate\Validation\Rules\In;
  * @property string|null $totp_secret
  * @property Carbon|null $totp_authenticated_at
  * @property bool $gravatar
+ * @property string $avatar_style
+ * @property bool $avatar_animated
+ * @property string $archive_format
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
+ * @property \Illuminate\Database\Eloquent\Collection|Role[] $roles
  * @property \Illuminate\Database\Eloquent\Collection|ApiKey[] $apiKeys
  * @property int|null $api_keys_count
  * @property string $name
@@ -87,8 +95,12 @@ use Illuminate\Validation\Rules\In;
  * @mixin \Eloquent
  */
 #[Attributes\Identifiable('user')]
-class User extends Model implements AuthenticatableContract, AuthorizableContract, CanResetPasswordContract, HasAvatar, Identifiable
+class User extends Model implements AuthenticatableContract, AuthorizableContract, CanResetPasswordContract, HasAvatar, Identifiable, PasskeyUser
 {
+    public const AVATAR_STYLES = ['gravatar', 'initials', 'identicon', 'loops', 'waves', 'critters', 'pixelbot', 'thumbs'];
+
+    private const ANIMATED_AVATAR_STYLES = ['loops', 'waves', 'critters', 'pixelbot', 'thumbs'];
+
     use Authenticatable;
     use Authorizable;
     use AvailableLanguages;
@@ -102,10 +114,20 @@ class User extends Model implements AuthenticatableContract, AuthorizableContrac
 
     use HasRealtimeIdentifier;
     use Notifiable;
+    use PasskeyAuthenticatable;
 
     public const USER_LEVEL_USER = 0;
 
     public const USER_LEVEL_ADMIN = 1;
+
+    protected static function booted(): void
+    {
+        static::saved(function (User $user) {
+            if ($user->wasRecentlyCreated ? $user->root_admin : $user->wasChanged('root_admin')) {
+                $user->syncRootRole();
+            }
+        });
+    }
 
     public function socialLogins(): HasMany
     {
@@ -151,6 +173,9 @@ class User extends Model implements AuthenticatableContract, AuthorizableContrac
         'totp_secret',
         'totp_authenticated_at',
         'gravatar',
+        'avatar_style',
+        'avatar_animated',
+        'archive_format',
         'root_admin',
         'editor',
         'last_seen',
@@ -163,6 +188,7 @@ class User extends Model implements AuthenticatableContract, AuthorizableContrac
         'root_admin' => 'boolean',
         'use_totp' => 'boolean',
         'gravatar' => 'boolean',
+        'avatar_animated' => 'boolean',
         'totp_authenticated_at' => 'datetime',
         'editor' => 'string',
         'last_seen' => 'datetime',
@@ -182,6 +208,9 @@ class User extends Model implements AuthenticatableContract, AuthorizableContrac
         'language' => 'en',
         'use_totp' => false,
         'totp_secret' => null,
+        'avatar_style' => 'gravatar',
+        'avatar_animated' => true,
+        'archive_format' => 'tar.gz',
     ];
 
     /**
@@ -189,7 +218,7 @@ class User extends Model implements AuthenticatableContract, AuthorizableContrac
      */
     public static array $validationRules = [
         'uuid' => 'required|string|size:36|unique:users,uuid',
-        'email' => 'required|email|between:1,191|unique:users,email',
+        'email' => 'required|email:strict|between:1,191|unique:users,email',
         'external_id' => 'sometimes|nullable|string|max:191|unique:users,external_id',
         'username' => 'required|between:1,191|unique:users,username',
         'name_first' => 'required|string|between:1,191',
@@ -199,6 +228,9 @@ class User extends Model implements AuthenticatableContract, AuthorizableContrac
         'language' => 'string',
         'use_totp' => 'boolean',
         'totp_secret' => 'nullable|string',
+        'avatar_style' => 'string|in:gravatar,identicon,loops,initials,waves,critters,pixelbot,thumbs',
+        'avatar_animated' => 'boolean',
+        'archive_format' => 'string|in:tar.gz,zip',
     ];
 
     /**
@@ -220,8 +252,8 @@ class User extends Model implements AuthenticatableContract, AuthorizableContrac
      */
     public function toVueObject(): array
     {
-        return Collection::make($this->toArray())->except(['id', 'external_id'])
-            ->merge(['identifier' => $this->identifier])
+        return Collection::make($this->toArray())->except(['id', 'external_id', 'roles'])
+            ->merge(['identifier' => $this->identifier, 'admin' => $this->isAdmin(), 'permissions' => $this->rolePermissions()])
             ->toArray();
     }
 
@@ -284,6 +316,11 @@ class User extends Model implements AuthenticatableContract, AuthorizableContrac
         return trim($this->name_first.' '.$this->name_last);
     }
 
+    public function getEditorAttribute(?string $value): ?string
+    {
+        return $value === null ? null : rtrim($value);
+    }
+
     /**
      * Returns all servers that a user owns.
      *
@@ -301,6 +338,85 @@ class User extends Model implements AuthenticatableContract, AuthorizableContrac
     {
         return $this->hasMany(ApiKey::class)
             ->where('key_type', ApiKey::TYPE_ACCOUNT);
+    }
+
+    /**
+     * Returns the roles this user holds. A root administrator always holds the
+     * built-in root role, which is kept in step with the root_admin flag.
+     *
+     * @return BelongsToMany<Role, $this>
+     */
+    public function roles(): BelongsToMany
+    {
+        return $this->belongsToMany(Role::class, 'role_user');
+    }
+
+    public function syncRootRole(): void
+    {
+        if ($this->root_admin) {
+            $this->roles()->syncWithoutDetaching([Role::root()->id]);
+        } else {
+            $this->roles()->detach(Role::query()->where('root', true)->pluck('id')->all());
+        }
+
+        $this->unsetRelation('roles');
+    }
+
+    /**
+     * Returns every permission this user has been granted across all of their roles.
+     *
+     * @return string[]
+     */
+    public function rolePermissions(): array
+    {
+        if ($this->root_admin) {
+            return RolePermission::all();
+        }
+
+        if (! $this->exists) {
+            return [];
+        }
+
+        return RolePermission::filter($this->roles->where('root', false)->pluck('permissions')->flatten()->all());
+    }
+
+    public function hasRolePermission(string $resource, string $action = RolePermission::READ): bool
+    {
+        return $this->root_admin || in_array(RolePermission::key($resource, $action), $this->rolePermissions(), true);
+    }
+
+    /**
+     * Returns the permissions the user's roles give them on every server in the client area:
+     * everything when they may edit servers, a read-only set when they may only view them.
+     *
+     * @return string[]
+     */
+    public function roleServerPermissions(): array
+    {
+        return RolePermission::serverPermissions($this->rolePermissions());
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->root_admin || $this->rolePermissions() !== [];
+    }
+
+    public function canManageUser(User $target): bool
+    {
+        if ($this->root_admin) {
+            return true;
+        }
+
+        return ! $target->root_admin && array_diff($target->rolePermissions(), $this->rolePermissions()) === [];
+    }
+
+    public function canGrantRole(Role $role): bool
+    {
+        if ($this->root_admin || $role->root) {
+            return $this->root_admin;
+        }
+
+        return array_diff($role->permissions, $this->rolePermissions()) === [];
     }
 
     /**
@@ -358,9 +474,38 @@ class User extends Model implements AuthenticatableContract, AuthorizableContrac
         return "https://www.gravatar.com/avatar/{$hash}?s=200";
     }
 
+    public function getAvatarUrlAttribute(): string
+    {
+        $style = in_array($this->avatar_style, self::AVATAR_STYLES, true) ? $this->avatar_style : 'gravatar';
+
+        if ($style === 'gravatar') {
+            return $this->gravatar_url;
+        }
+
+        $seed = $this->uuid;
+
+        if ($style === 'initials') {
+            $words = preg_split('/\s+/u', $this->name, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+            $initials = count($words) === 2
+                ? mb_substr($words[0], 0, 1).mb_substr($words[1], 0, 1)
+                : mb_substr(implode('', $words), 0, 2);
+
+            $seed = mb_strtoupper($initials) ?: $seed;
+        }
+
+        $query = http_build_query(array_filter([
+            'seed' => $seed,
+            'animationVariant' => $this->avatar_animated && in_array($style, self::ANIMATED_AVATAR_STYLES, true)
+                ? 'medium'
+                : null,
+        ]));
+
+        return "https://api.dicebear.com/10.x/{$style}/svg?{$query}";
+    }
+
     public function getFilamentAvatarUrl(): ?string
     {
-        return $this->gravatar_url;
+        return $this->avatar_url;
     }
 
     /**

@@ -3,8 +3,12 @@
 namespace App\Filament\Pages;
 
 use App\Contracts\Repository\SettingsRepositoryInterface;
+use App\Filament\AdminAccess;
+use App\Filament\Components\Alert;
 use App\Filament\Components\ImageInput;
-use App\Filament\Widgets\PreviewWidget;
+use App\Filament\Components\SiteImageInput;
+use App\Services\Acl\RolePermission;
+use App\Services\Designify\SiteImageService;
 use App\Traits\Helpers\AvailableLanguages;
 use Filament\Actions\Action;
 use Filament\Forms\Components\ColorPicker;
@@ -18,21 +22,31 @@ use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Notifications\Notification;
 use Filament\Pages\Concerns\InteractsWithHeaderActions;
 use Filament\Pages\Page;
-use Filament\Schemas\Components\Group;
+use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Contracts\HasSchemas;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 class Designify extends Page implements HasSchemas
 {
     use AvailableLanguages;
     use InteractsWithForms;
     use InteractsWithHeaderActions;
+
+    public static function canAccess(): bool
+    {
+        return AdminAccess::allows(RolePermission::RESOURCE_DESIGNIFY, RolePermission::UPDATE);
+    }
 
     protected static string|\BackedEnum|null $navigationIcon = 'tabler-palette';
 
@@ -43,6 +57,10 @@ class Designify extends Page implements HasSchemas
     protected string $view = 'filament.pages.designify';
 
     public ?array $data = [];
+
+    public array $siteImageFiles = [];
+
+    public bool $hasSelectedBackgroundIcon = false;
 
     protected array $settingKeys = [
         'designify:customCopyright',
@@ -64,119 +82,41 @@ class Designify extends Page implements HasSchemas
         'designify:color800',
         'designify:color900',
         'designify:color950',
-        'designify:themeSelector',
+        'designify:color50L',
+        'designify:color100L',
+        'designify:color200L',
+        'designify:color300L',
+        'designify:color400L',
+        'designify:color500L',
+        'designify:color600L',
+        'designify:color700L',
+        'designify:color800L',
+        'designify:color900L',
+        'designify:color950L',
         'designify:sidebarLogout',
         'designify:sidebarButtons',
         'designify:background',
+        'designify:backgroundScope',
+        'designify:backgroundOverlay',
+        'designify:backgroundOverlayOpacity',
+        'designify:backgroundOverlayColor',
         'designify:radius',
         'designify:allocationBlur',
         'designify:fontFamily',
-        'designify:alertType',
-        'designify:alertMessage',
-        'designify:alerts',
         'designify:site_color',
         'designify:site_title',
         'designify:site_description',
         'designify:site_image',
         'designify:site_favicon',
-        'designify:statusCardLink',
-        'designify:supportCardLink',
-        'designify:billingCardLink',
         'designify:alwaysShowKillButton',
         'designify:cardType',
+        'designify:cardIconStyle',
+        'designify:cardIconSize',
+        'designify:fileLayout',
+        'designify:serverOrganization',
         'designify:layoutType',
+        'designify:headerStyle',
         'designify:avatarType',
-        'designify:theme1:name',
-        'designify:theme1:colorPrimary',
-        'designify:theme1:color50',
-        'designify:theme1:color100',
-        'designify:theme1:color200',
-        'designify:theme1:color300',
-        'designify:theme1:color400',
-        'designify:theme1:color500',
-        'designify:theme1:color600',
-        'designify:theme1:color700',
-        'designify:theme1:color800',
-        'designify:theme1:color900',
-        'designify:theme1:color950',
-        'designify:theme2:name',
-        'designify:theme2:colorPrimary',
-        'designify:theme2:color50',
-        'designify:theme2:color100',
-        'designify:theme2:color200',
-        'designify:theme2:color300',
-        'designify:theme2:color400',
-        'designify:theme2:color500',
-        'designify:theme2:color600',
-        'designify:theme2:color700',
-        'designify:theme2:color800',
-        'designify:theme2:color900',
-        'designify:theme2:color950',
-        'designify:theme3:name',
-        'designify:theme3:colorPrimary',
-        'designify:theme3:color50',
-        'designify:theme3:color100',
-        'designify:theme3:color200',
-        'designify:theme3:color300',
-        'designify:theme3:color400',
-        'designify:theme3:color500',
-        'designify:theme3:color600',
-        'designify:theme3:color700',
-        'designify:theme3:color800',
-        'designify:theme3:color900',
-        'designify:theme3:color950',
-        'designify:theme4:name',
-        'designify:theme4:colorPrimary',
-        'designify:theme4:color50',
-        'designify:theme4:color100',
-        'designify:theme4:color200',
-        'designify:theme4:color300',
-        'designify:theme4:color400',
-        'designify:theme4:color500',
-        'designify:theme4:color600',
-        'designify:theme4:color700',
-        'designify:theme4:color800',
-        'designify:theme4:color900',
-        'designify:theme4:color950',
-        'designify:theme5:name',
-        'designify:theme5:colorPrimary',
-        'designify:theme5:color50',
-        'designify:theme5:color100',
-        'designify:theme5:color200',
-        'designify:theme5:color300',
-        'designify:theme5:color400',
-        'designify:theme5:color500',
-        'designify:theme5:color600',
-        'designify:theme5:color700',
-        'designify:theme5:color800',
-        'designify:theme5:color900',
-        'designify:theme5:color950',
-        'designify:theme6:name',
-        'designify:theme6:colorPrimary',
-        'designify:theme6:color50',
-        'designify:theme6:color100',
-        'designify:theme6:color200',
-        'designify:theme6:color300',
-        'designify:theme6:color400',
-        'designify:theme6:color500',
-        'designify:theme6:color600',
-        'designify:theme6:color700',
-        'designify:theme6:color800',
-        'designify:theme6:color900',
-        'designify:theme6:color950',
-        'designify:theme7:name',
-        'designify:theme7:colorPrimary',
-        'designify:theme7:color50',
-        'designify:theme7:color100',
-        'designify:theme7:color200',
-        'designify:theme7:color300',
-        'designify:theme7:color400',
-        'designify:theme7:color500',
-        'designify:theme7:color600',
-        'designify:theme7:color700',
-        'designify:theme7:color800',
-        'designify:theme7:color900',
-        'designify:theme7:color950',
         'designify:errors:403:title',
         'designify:errors:403:message',
         'designify:errors:403:button',
@@ -223,7 +163,7 @@ class Designify extends Page implements HasSchemas
 
         foreach ($this->settingKeys as $key) {
 
-            $value = $settings->get('settings::'.$key);
+            $value = $settings->get("settings::$key", null);
 
             if ($value === null) {
                 $value = $config->get(Str::replace(':', '.', $key));
@@ -237,7 +177,7 @@ class Designify extends Page implements HasSchemas
             }
 
             // Decode JSON for fields that should be arrays
-            if (in_array($key, ['designify:alerts', 'designify:sidebarButtons'])) {
+            if ($key === 'designify:sidebarButtons') {
                 $value = is_string($value) ? json_decode($value, true) ?? [] : $value;
             }
 
@@ -249,14 +189,19 @@ class Designify extends Page implements HasSchemas
         if ($form !== null) {
             $form->fill($formData);
         }
+
+        $this->hasSelectedBackgroundIcon = ($formData['designify:cardIconStyle'] ?? 'classic') === 'background';
     }
 
     protected function getFormSchema(): array
     {
         return [
             Tabs::make('settings-tabs')
+                ->disabled(fn (): bool => config('panel.load_environment_only'))
+                ->live(debounce: 300)
                 ->persistTabInQueryString()
                 ->vertical()
+                ->extraAttributes(['class' => 'designify-settings-tabs', 'x-effect' => "\$dispatch('designify-tab-changed', { emails: tab === 'emails' })"])
                 ->tabs([
                     Tab::make('general')
                         ->label(trans('admin/settings.designify.general'))
@@ -278,11 +223,6 @@ class Designify extends Page implements HasSchemas
                         ->icon('tabler-layout-grid')
                         ->schema($this->layoutSettings()),
 
-                    Tab::make('alerts')
-                        ->label(trans('admin/settings.designify.alerts'))
-                        ->icon('tabler-bell')
-                        ->schema($this->alertSettings()),
-
                     Tab::make('meta')
                         ->label(trans('admin/settings.designify.meta-options'))
                         ->icon('tabler-link')
@@ -293,19 +233,41 @@ class Designify extends Page implements HasSchemas
                         ->icon('tabler-device-imac-exclamation')
                         ->schema($this->errorSettings()),
 
+                    Tab::make('emails')
+                        ->key('emails')
+                        ->label(trans('admin/email.emails'))
+                        ->icon('tabler-mail')
+                        ->schema([]),
+
                     Tab::make('sidebar')
                         ->label(trans('admin/settings.designify.sidebar'))
                         ->icon('tabler-layout-sidebar')
                         ->schema($this->sidebarSettings()),
                 ]),
+            ...$this->environmentNotice(),
+        ];
+    }
+
+    private function environmentNotice(): array
+    {
+        return [
+            Alert::make()
+                ->title('App Environment Only Mode Enabled')
+                ->description(new HtmlString('Your Panel is currently configured to read settings from the environment only. You will need to set <code>APP_ENVIRONMENT_ONLY=false</code> in your environment file in order to load settings dynamically.'))
+                ->warning()
+                ->columnSpanFull()
+                ->visible(fn (): bool => config('panel.load_environment_only')),
+
         ];
     }
 
     private function generalSettings(): array
     {
         return [
-            Group::make()
-                ->columns(2)
+            Section::make(trans('admin/settings.designify.section-footer'))
+                ->description(trans('admin/settings.designify.section-footer-description'))
+                ->icon('tabler-copyright')
+                ->columns(1)
                 ->schema([
                     Toggle::make('designify:customCopyright')
                         ->label(trans('admin/settings.designify.custom-copyright'))
@@ -319,8 +281,10 @@ class Designify extends Page implements HasSchemas
                         ->columnSpan(1),
                 ]),
 
-            Group::make()
-                ->columns(2)
+            Section::make(trans('admin/settings.designify.section-maintenance'))
+                ->description(trans('admin/settings.designify.section-maintenance-description'))
+                ->icon('tabler-tool')
+                ->columns(1)
                 ->schema([
                     Toggle::make('designify:isUnderMaintenance')
                         ->label(trans('admin/settings.designify.maintenance-mode'))
@@ -334,8 +298,10 @@ class Designify extends Page implements HasSchemas
                         ->columnSpan(1),
                 ]),
 
-            Group::make()
-                ->columns(2)
+            Section::make(trans('admin/settings.designify.section-behavior'))
+                ->description(trans('admin/settings.designify.section-behavior-description'))
+                ->icon('tabler-adjustments-horizontal')
+                ->columns(1)
                 ->schema([
                     Toggle::make('designify:alwaysShowKillButton')
                         ->label(trans('admin/settings.designify.always-show-kill-button'))
@@ -344,31 +310,18 @@ class Designify extends Page implements HasSchemas
 
                     Select::make('designify:avatarType')
                         ->label(trans('admin/settings.designify.avatar-type'))
+                        ->helperText(trans('admin/settings.designify.avatar-type-description'))
                         ->options([
                             'gravatar' => 'Gravatar',
                             'initials' => 'Initials',
                             'identicon' => 'Identicon',
+                            'loops' => 'Loops',
+                            'waves' => 'Waves',
+                            'critters' => 'Critters',
+                            'pixelbot' => 'Pixelbot',
                             'thumbs' => 'Thumbs',
-                            'rings' => 'Rings',
-                        ]),
-                ]),
-
-            Group::make()
-                ->columns(3)
-                ->schema([
-                    TextInput::make('designify:statusCardLink')
-                        ->label(trans('admin/settings.designify.status-card-link'))
-                        ->placeholder('https://status.reviactyl.app')
-                        ->columnSpan(1),
-
-                    TextInput::make('designify:supportCardLink')
-                        ->label(trans('admin/settings.designify.support-card-link'))
-                        ->placeholder('https://support.reviactyl.app')
-                        ->columnSpan(1),
-
-                    TextInput::make('designify:billingCardLink')
-                        ->label(trans('admin/settings.designify.billing-card-link'))
-                        ->placeholder('https://billing.reviactyl.app')
+                        ])
+                        ->required()
                         ->columnSpan(1),
                 ]),
         ];
@@ -378,7 +331,7 @@ class Designify extends Page implements HasSchemas
     {
         return [
             Section::make(trans('admin/settings.designify.basic-colors'))
-                ->columns(4)
+                ->columns(2)
                 ->icon('tabler-palette')
                 ->schema([
                     ColorPicker::make('designify:colorPrimary')->label(trans('admin/settings.designify.primary')),
@@ -387,8 +340,8 @@ class Designify extends Page implements HasSchemas
                     ColorPicker::make('designify:colorSecondary')->label(trans('admin/settings.designify.secondary')),
                 ]),
 
-            Section::make(trans('admin/settings.designify.system-colors'))
-                ->columns(5)
+            Section::make(trans('admin/settings.designify.dark-colors'))
+                ->columns(2)
                 ->icon('tabler-color-swatch')
                 ->schema([
                     ColorPicker::make('designify:color50')->label('50'),
@@ -404,68 +357,90 @@ class Designify extends Page implements HasSchemas
                     ColorPicker::make('designify:color950')->label('950'),
                 ]),
 
-            $this->themeSection(1),
-            $this->themeSection(2),
-            $this->themeSection(3),
-            $this->themeSection(4),
-            $this->themeSection(5),
-            $this->themeSection(6),
-            $this->themeSection(7),
+            Section::make(trans('admin/settings.designify.light-colors'))
+                ->columns(2)
+                ->icon('tabler-color-swatch')
+                ->schema([
+                    ColorPicker::make('designify:color50L')->label('50'),
+                    ColorPicker::make('designify:color100L')->label('100'),
+                    ColorPicker::make('designify:color200L')->label('200'),
+                    ColorPicker::make('designify:color300L')->label('300'),
+                    ColorPicker::make('designify:color400L')->label('400'),
+                    ColorPicker::make('designify:color500L')->label('500'),
+                    ColorPicker::make('designify:color600L')->label('600'),
+                    ColorPicker::make('designify:color700L')->label('700'),
+                    ColorPicker::make('designify:color800L')->label('800'),
+                    ColorPicker::make('designify:color900L')->label('900'),
+                    ColorPicker::make('designify:color950L')->label('950'),
+                ]),
         ];
-    }
-
-    private function themeSection(int $index): Section
-    {
-        return Section::make(trans('admin/settings.designify.theme-section', ['index' => $index]))
-            ->columns(5)
-            ->schema([
-                TextInput::make("designify:theme{$index}:name")
-                    ->label(trans('admin/settings.designify.theme-name'))
-                    ->columnSpanFull(),
-
-                ColorPicker::make("designify:theme{$index}:colorPrimary")->label(trans('admin/settings.designify.primary')),
-
-                ColorPicker::make("designify:theme{$index}:color50")->label('50'),
-                ColorPicker::make("designify:theme{$index}:color100")->label('100'),
-                ColorPicker::make("designify:theme{$index}:color200")->label('200'),
-                ColorPicker::make("designify:theme{$index}:color300")->label('300'),
-                ColorPicker::make("designify:theme{$index}:color400")->label('400'),
-                ColorPicker::make("designify:theme{$index}:color500")->label('500'),
-                ColorPicker::make("designify:theme{$index}:color600")->label('600'),
-                ColorPicker::make("designify:theme{$index}:color700")->label('700'),
-                ColorPicker::make("designify:theme{$index}:color800")->label('800'),
-                ColorPicker::make("designify:theme{$index}:color900")->label('900'),
-                ColorPicker::make("designify:theme{$index}:color950")->label('950'),
-            ])
-            ->collapsed()
-            ->icon('tabler-color-swatch')
-            ->collapsible();
     }
 
     private function lookAndFeelSettings(): array
     {
         return [
-            Group::make()
-                ->columns(4)
+            Section::make(trans('admin/settings.designify.section-navigation'))
+                ->description(trans('admin/settings.designify.section-navigation-description'))
+                ->icon('tabler-layout-sidebar')
+                ->columns(1)
                 ->schema([
-                    Toggle::make('designify:themeSelector')
-                        ->label(trans('admin/settings.designify.theme-selector'))
-                        ->inline(false)
-                        ->columnSpan(1),
 
                     Toggle::make('designify:sidebarLogout')
                         ->label(trans('admin/settings.designify.sidebar-logout-button'))
                         ->inline(false)
                         ->columnSpan(1),
-
-                    TextInput::make('designify:background')
+                ]),
+            Section::make(trans('admin/settings.designify.background-settings'))
+                ->icon('tabler-photo')
+                ->columns(2)
+                ->schema([
+                    SiteImageInput::make('designify:background')
                         ->label(trans('admin/settings.designify.panel-background'))
                         ->helperText(trans('admin/settings.designify.panel-background-helper'))
                         ->maxLength(255)
-                        ->columnSpan(2),
+                        ->columnSpanFull(),
+
+                    Select::make('designify:backgroundScope')
+                        ->label(trans('admin/settings.designify.background-scope'))
+                        ->options([
+                            'page' => trans('admin/settings.designify.background-scope-page'),
+                            'all' => trans('admin/settings.designify.background-scope-all'),
+                        ])
+                        ->helperText(trans('admin/settings.designify.background-scope-helper'))
+                        ->required()
+                        ->columnSpanFull(),
+
+                    Toggle::make('designify:backgroundOverlay')
+                        ->label(trans('admin/settings.designify.background-overlay'))
+                        ->helperText(trans('admin/settings.designify.background-overlay-helper'))
+                        ->inline(false)
+                        ->live()
+                        ->columnSpanFull(),
+
+                    TextInput::make('designify:backgroundOverlayOpacity')
+                        ->label(trans('admin/settings.designify.background-overlay-opacity'))
+                        ->numeric()
+                        ->integer()
+                        ->minValue(0)
+                        ->maxValue(100)
+                        ->suffix('%')
+                        ->required()
+                        ->visible(fn (Get $get): bool => (bool) $get('designify:backgroundOverlay'))
+                        ->dehydratedWhenHidden(),
+
+                    ColorPicker::make('designify:backgroundOverlayColor')
+                        ->label(trans('admin/settings.designify.background-overlay-color'))
+                        ->placeholder(trans('admin/settings.designify.background-overlay-theme'))
+                        ->helperText(trans('admin/settings.designify.background-overlay-color-helper'))
+                        ->regex('/^#[0-9a-fA-F]{6}$/')
+                        ->nullable()
+                        ->visible(fn (Get $get): bool => (bool) $get('designify:backgroundOverlay'))
+                        ->dehydratedWhenHidden(),
                 ]),
-            Group::make()
-                ->columns(4)
+            Section::make(trans('admin/settings.designify.section-surface'))
+                ->description(trans('admin/settings.designify.section-surface-description'))
+                ->icon('tabler-brush')
+                ->columns(1)
                 ->schema([
                     Toggle::make('designify:allocationBlur')
                         ->label(trans('admin/settings.designify.allocation-blur'))
@@ -491,7 +466,7 @@ class Designify extends Page implements HasSchemas
                         ])
                         ->searchable()
                         ->native(false)
-                        ->columnSpan(2),
+                        ->columnSpanFull(),
                 ]),
         ];
     }
@@ -499,11 +474,23 @@ class Designify extends Page implements HasSchemas
     private function layoutSettings(): array
     {
         return [
-            Group::make()
+            Section::make(trans('admin/settings.designify.section-layout'))
+                ->description(trans('admin/settings.designify.section-layout-description'))
+                ->icon('tabler-layout-dashboard')
                 ->columns(1)
                 ->schema([
+                    ToggleButtons::make('designify:serverOrganization')
+                        ->label(trans('dashboard/index.folders.organization'))
+                        ->inline()
+                        ->options([
+                            'categories' => trans('dashboard/index.folders.categories'),
+                            'folders' => trans('dashboard/index.folders.folders'),
+                        ])
+                        ->required()
+                        ->columnSpanFull(),
                     ToggleButtons::make('designify:cardType')
                         ->label(trans('admin/settings.designify.server-card-layout'))
+                        ->live()
                         ->inline()
                         ->icons([
                             'grid' => 'tabler-layout-grid',
@@ -514,7 +501,60 @@ class Designify extends Page implements HasSchemas
                             'row' => trans('admin/settings.designify.row'),
                         ])
                         ->required()
-                        ->columnSpan(2),
+                        ->columnSpanFull(),
+                    Grid::make(1)
+                        ->dehydratedWhenHidden()
+                        ->visible(fn (Get $get): bool => $get('designify:cardType') === 'grid')
+                        ->schema([
+                            ToggleButtons::make('designify:cardIconStyle')
+                                ->dehydratedWhenHidden()
+                                ->label(trans('admin/settings.designify.card-icon-style'))
+                                ->live()
+                                ->afterStateUpdated(function (?string $state, Set $set): void {
+                                    if ($state === 'background' && ! $this->hasSelectedBackgroundIcon) {
+                                        $set('designify:cardIconSize', 'standard');
+                                        $this->hasSelectedBackgroundIcon = true;
+                                    }
+                                })
+                                ->inline()
+                                ->options([
+                                    'classic' => trans('admin/settings.designify.card-icon-classic'),
+                                    'background' => trans('admin/settings.designify.card-icon-background'),
+                                ])
+                                ->required(),
+                            ToggleButtons::make('designify:cardIconSize')
+                                ->dehydratedWhenHidden()
+                                ->label(trans('admin/settings.designify.card-icon-size'))
+                                ->inline()
+                                ->options([
+                                    'standard' => trans('admin/settings.designify.card-icon-centered'),
+                                    'enlarged' => trans('admin/settings.designify.card-icon-enlarged'),
+                                ])
+                                ->visible(fn (Get $get): bool => $get('designify:cardIconStyle') === 'background')
+                                ->required(),
+                        ]),
+                    ToggleButtons::make('designify:fileLayout')
+                        ->label(trans('admin/settings.designify.file-layout'))
+                        ->inline()
+                        ->icons([
+                            'list' => 'tabler-layout-list',
+                            'grid' => 'tabler-layout-grid',
+                        ])
+                        ->options([
+                            'list' => trans('admin/settings.designify.list'),
+                            'grid' => trans('admin/settings.designify.grid'),
+                        ])
+                        ->required()
+                        ->columnSpanFull(),
+                    ToggleButtons::make('designify:headerStyle')
+                        ->label(trans('admin/settings.designify.header-style'))
+                        ->inline()
+                        ->options([
+                            'classic' => trans('admin/settings.designify.classic'),
+                            'modern' => trans('admin/settings.designify.modern'),
+                        ])
+                        ->required()
+                        ->columnSpanFull(),
                     ToggleButtons::make('designify:layoutType')
                         ->label(trans('admin/settings.designify.navbar-sidebar-layout'))
                         ->inline()
@@ -531,41 +571,6 @@ class Designify extends Page implements HasSchemas
                             'accent' => trans('admin/settings.designify.accent'),
                         ])
                         ->required()
-                        ->columnSpan(2),
-                ]),
-        ];
-    }
-
-    private function alertSettings(): array
-    {
-        return [
-            Group::make()
-                ->schema([
-                    Repeater::make('designify:alerts')
-                        ->label(trans('admin/settings.designify.alert-messages'))
-                        ->defaultItems(1)
-                        ->minItems(1)
-                        ->schema([
-                            Select::make('type')
-                                ->label(trans('admin/settings.designify.type'))
-                                ->options([
-                                    'info' => trans('admin/settings.designify.info'),
-                                    'announcement' => trans('admin/settings.designify.announcement'),
-                                    'success' => trans('admin/settings.designify.success'),
-                                    'warning' => trans('admin/settings.designify.warning'),
-                                    'danger' => trans('admin/settings.designify.danger'),
-                                    'disabled' => trans('admin/settings.designify.disabled'),
-                                ])
-                                ->required()
-                                ->native(false),
-
-                            Textarea::make('message')
-                                ->label(trans('admin/settings.designify.message'))
-                                ->rows(4)
-                                ->required(),
-                        ])
-                        ->columns(2)
-                        ->addActionLabel(trans('admin/settings.designify.add-alert'))
                         ->columnSpanFull(),
                 ]),
         ];
@@ -574,8 +579,10 @@ class Designify extends Page implements HasSchemas
     private function siteSettings(): array
     {
         return [
-            Group::make()
-                ->columns(2)
+            Section::make(trans('admin/settings.designify.section-identity'))
+                ->description(trans('admin/settings.designify.section-identity-description'))
+                ->icon('tabler-world-www')
+                ->columns(1)
                 ->schema([
                     TextInput::make('designify:site_title')
                         ->label(trans('admin/settings.designify.site-title'))
@@ -589,13 +596,13 @@ class Designify extends Page implements HasSchemas
                         ->required()
                         ->columnSpan(1),
 
-                    ImageInput::make('designify:site_image')
+                    SiteImageInput::make('designify:site_image')
                         ->label(trans('admin/settings.designify.site-image'))
                         ->required()
                         ->maxLength(255)
                         ->columnSpan(1),
 
-                    ImageInput::make('designify:site_favicon')
+                    SiteImageInput::make('designify:site_favicon')
                         ->label(trans('admin/settings.designify.site-favicon'))
                         ->required()
                         ->maxLength(255)
@@ -609,11 +616,30 @@ class Designify extends Page implements HasSchemas
         ];
     }
 
+    public function updatedSiteImageFiles(mixed $value, string $key): void
+    {
+        abort_unless(static::canAccess() && ! config('panel.load_environment_only'), 403);
+        abort_unless(in_array($key, ['site_image', 'site_favicon', 'background'], true), 422);
+        if (! $value instanceof TemporaryUploadedFile) {
+            return;
+        }
+
+        $attribute = 'siteImageFiles.'.$key;
+        $this->resetValidation($attribute);
+        $this->data['designify:'.$key] = app(SiteImageService::class)->store(
+            $value,
+            $attribute,
+            trans('admin/settings.designify.'.($key === 'background' ? 'panel-background' : str_replace('_', '-', $key))),
+        );
+        unset($this->siteImageFiles[$key]);
+        $this->updatedData();
+    }
+
     private function errorSettings(): array
     {
         return [
             Section::make(trans('admin/settings.designify.error-404'))
-                ->columns(2)
+                ->columns(1)
                 ->iconColor('warning')
                 ->icon('tabler-device-imac-exclamation')
                 ->schema([
@@ -629,11 +655,15 @@ class Designify extends Page implements HasSchemas
                         ->label(trans('admin/settings.designify.message'))
                         ->rows(3)
                         ->required()
-                        ->columnSpan(2),
+                        ->columnSpanFull(),
+                    ImageInput::make('designify:errors:404:image')
+                        ->label(trans('admin/settings.designify.site-image')),
+                    ColorPicker::make('designify:errors:404:color')
+                        ->label(trans('admin/settings.designify.site-color')),
                 ]),
 
             Section::make(trans('admin/settings.designify.error-403'))
-                ->columns(2)
+                ->columns(1)
                 ->icon('tabler-device-imac-exclamation')
                 ->iconColor('primary')
                 ->schema([
@@ -649,13 +679,17 @@ class Designify extends Page implements HasSchemas
                         ->label(trans('admin/settings.designify.message'))
                         ->rows(3)
                         ->required()
-                        ->columnSpan(2),
+                        ->columnSpanFull(),
+                    ImageInput::make('designify:errors:403:image')
+                        ->label(trans('admin/settings.designify.site-image')),
+                    ColorPicker::make('designify:errors:403:color')
+                        ->label(trans('admin/settings.designify.site-color')),
                 ]),
 
             Section::make(trans('admin/settings.designify.error-500'))
                 ->iconColor('danger')
                 ->icon('tabler-device-imac-exclamation')
-                ->columns(2)
+                ->columns(1)
                 ->schema([
                     TextInput::make('designify:errors:500:title')
                         ->label(trans('admin/settings.designify.title'))
@@ -669,7 +703,11 @@ class Designify extends Page implements HasSchemas
                         ->label(trans('admin/settings.designify.message'))
                         ->rows(3)
                         ->required()
-                        ->columnSpan(2),
+                        ->columnSpanFull(),
+                    ImageInput::make('designify:errors:500:image')
+                        ->label(trans('admin/settings.designify.site-image')),
+                    ColorPicker::make('designify:errors:500:color')
+                        ->label(trans('admin/settings.designify.site-color')),
                 ]),
         ];
     }
@@ -677,7 +715,9 @@ class Designify extends Page implements HasSchemas
     private function sidebarSettings(): array
     {
         return [
-            Group::make()
+            Section::make(trans('admin/settings.designify.section-sidebar-links'))
+                ->description(trans('admin/settings.designify.section-sidebar-links-description'))
+                ->icon('tabler-link-plus')
                 ->schema([
                     Repeater::make('designify:sidebarButtons')
                         ->label(trans('admin/settings.designify.sidebar-links'))
@@ -697,7 +737,7 @@ class Designify extends Page implements HasSchemas
                                 ->label(trans('admin/settings.designify.open-in-new-tab'))
                                 ->inline(false),
                         ])
-                        ->columns(3)
+                        ->columns(1)
                         ->addActionLabel(trans('admin/settings.designify.add-link'))
                         ->columnSpanFull(),
                 ]),
@@ -709,8 +749,43 @@ class Designify extends Page implements HasSchemas
         return 'data';
     }
 
+    public function updatedData(): void
+    {
+        $this->dispatch('designify-preview-updated', settings: $this->getPreviewSettings());
+    }
+
+    public function getPreviewSettings(): array
+    {
+        $preview = [];
+
+        foreach ($this->data ?? [] as $key => $value) {
+            if (! is_string($key) || ! str_starts_with($key, 'designify:')) {
+                continue;
+            }
+
+            if (in_array($key, [
+                'designify:site_image',
+                'designify:site_favicon',
+                'designify:background',
+                'designify:errors:403:image',
+                'designify:errors:404:image',
+                'designify:errors:500:image',
+            ], true)) {
+                $value = SiteImageService::normalizeUrl($value);
+            }
+
+            Arr::set($preview, str_replace(':', '.', Str::after($key, 'designify:')), $value);
+        }
+
+        return $preview;
+    }
+
     public function save(): void
     {
+        if (config('panel.load_environment_only')) {
+            return;
+        }
+
         $settings = app(SettingsRepositoryInterface::class);
         $kernel = app(Kernel::class);
         $form = $this->getForm('form');
@@ -718,7 +793,7 @@ class Designify extends Page implements HasSchemas
 
         foreach ($data as $key => $value) {
             // JSON encode arrays for storage
-            if (in_array($key, ['designify:alerts', 'designify:sidebarButtons'])) {
+            if ($key === 'designify:sidebarButtons') {
                 $value = is_array($value) ? json_encode($value) : $value;
             }
 
@@ -739,13 +814,18 @@ class Designify extends Page implements HasSchemas
             ->send();
 
         $this->dispatch('$refresh');
+        $this->dispatch('designify-saved', settings: $this->getPreviewSettings(), formData: $this->data);
         $this->js("window.dispatchEvent(new CustomEvent('reload-iframe'))");
     }
 
     public function resetToDefaults(): void
     {
+        if (config('panel.load_environment_only')) {
+            return;
+        }
+
         DB::table('settings')
-            ->where('key', 'like', 'settings::designify:%')
+            ->where(fn ($query) => $query->where('key', 'like', 'settings::designify:%')->orWhere('key', 'like', 'settings::email-template:%'))
             ->delete();
 
         try {
@@ -760,9 +840,11 @@ class Designify extends Page implements HasSchemas
 
         $this->dispatch('$refresh');
 
+        $this->dispatch('designify-reset');
+
         // We have to reload the window after resetting designify settings.
         // Please open PR if there's another way without running js code.
-        $this->js('window.location.reload()');
+        $this->js('window.__designifySkipBeforeUnload = true; window.location.reload()');
     }
 
     protected function getHeaderActions(): array
@@ -772,6 +854,7 @@ class Designify extends Page implements HasSchemas
                 ->label(trans('admin/settings.overview.save-btn'))
                 ->icon('tabler-device-floppy')
                 ->action('save')
+                ->disabled(fn (): bool => config('panel.load_environment_only'))
                 ->keyBindings(['mod+s']),
 
             Action::make('reset')
@@ -779,16 +862,10 @@ class Designify extends Page implements HasSchemas
                 ->icon('tabler-restore')
                 ->color('danger')
                 ->requiresConfirmation()
+                ->disabled(fn (): bool => config('panel.load_environment_only'))
                 ->modalHeading(trans('admin/settings.designify.reset-designify'))
                 ->modalDescription(trans('admin/settings.designify.reset-description'))
                 ->action(fn () => $this->resetToDefaults()),
-        ];
-    }
-
-    protected function getFooterWidgets(): array
-    {
-        return [
-            PreviewWidget::class,
         ];
     }
 }

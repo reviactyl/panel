@@ -2,8 +2,7 @@ import { useEffect } from 'react';
 import ContentBox from '@/reviactyl/elements/ContentBox';
 import SpinnerOverlay from '@/reviactyl/elements/SpinnerOverlay';
 import FlashMessageRender from '@/components/FlashMessageRender';
-import PageContentBlock from '@/reviactyl/elements/PageContentBlock';
-import tw from 'twin.macro';
+import AccountContentBlock from '@/components/dashboard/AccountContentBlock';
 import GreyRowBox from '@/reviactyl/elements/GreyRowBox';
 import { useSSHKeys } from '@/api/account/ssh-keys';
 import { useFlashKey } from '@/plugins/useFlash';
@@ -12,53 +11,69 @@ import { format } from 'date-fns';
 import CreateSSHKeyForm from '@/components/dashboard/ssh/CreateSSHKeyForm';
 import DeleteSSHKeyButton from '@/components/dashboard/ssh/DeleteSSHKeyButton';
 import { useTranslation } from 'react-i18next';
+import Button from '@/reviactyl/elements/Button';
+import { httpErrorToHuman } from '@/api/http';
 
 export default () => {
     const { t } = useTranslation('dashboard/account');
-    const { clearAndAddHttpError } = useFlashKey('account');
-    const { data, isValidating, error } = useSSHKeys({
+    const { clearFlashes: clearListError, addError: addListError } = useFlashKey('ssh-key-list');
+    const { data, error, isValidating, mutate } = useSSHKeys({
         revalidateOnMount: true,
         revalidateOnFocus: false,
     });
+    const loadFailed = Boolean(error);
 
     useEffect(() => {
-        clearAndAddHttpError(error);
+        clearListError();
+        if (error) {
+            addListError(httpErrorToHuman(error));
+        }
     }, [error]);
 
+    const retry = () => {
+        void mutate().catch(() => undefined);
+    };
+
     return (
-        <PageContentBlock title={t('ssh.title')}>
+        <AccountContentBlock title={t('ssh.title')}>
             <FlashMessageRender byKey={'account'} />
-            <div css={tw`md:flex flex-nowrap my-10`}>
-                <ContentBox title={t('ssh.add-key')} css={tw`flex-none w-full md:w-1/2`}>
+            <div className='grid grid-cols-1 items-start gap-6 lg:grid-cols-2'>
+                <ContentBox insetTitle title={t('ssh.add-key')} className='min-w-0'>
                     <CreateSSHKeyForm />
                 </ContentBox>
-                <ContentBox title={t('ssh.title')} css={tw`flex-1 overflow-hidden mt-8 md:mt-0 md:ml-8`}>
+                <ContentBox insetTitle title={t('ssh.title')} className='min-w-0'>
+                    <FlashMessageRender byKey={'ssh-key-list'} />
                     <SpinnerOverlay visible={!data && isValidating} />
-                    {!data || !data.length ? (
-                        <p css={tw`text-center text-sm`}>{!data ? t('overview.loading') : t('ssh.not-exist')}</p>
-                    ) : (
-                        data.map((key, index) => (
-                            <GreyRowBox
-                                key={key.fingerprint}
-                                css={[tw`bg-gray-700 flex space-x-4 items-center`, index > 0 && tw`mt-2`]}
-                            >
-                                <FaKey className={'text-gray-300'} />
-                                <div css={tw`flex-1`}>
-                                    <p css={tw`text-sm break-words font-medium`}>{key.name}</p>
-                                    <p css={tw`text-xs mt-1 font-mono truncate`}>
-                                        {t('ssh.fingerprint')}:{key.fingerprint}
-                                    </p>
-                                    <p css={tw`text-xs mt-1 text-gray-300 uppercase`}>
-                                        {t('ssh.added-on')}:&nbsp;
-                                        {format(key.createdAt, 'MMM do, yyyy HH:mm')}
-                                    </p>
-                                </div>
-                                <DeleteSSHKeyButton name={key.name} fingerprint={key.fingerprint} />
-                            </GreyRowBox>
-                        ))
+                    {loadFailed && (
+                        <div className='text-center'>
+                            <Button type='button' disabled={isValidating} onClick={retry}>
+                                {t('api.retry')}
+                            </Button>
+                        </div>
                     )}
+                    {!data && !loadFailed && <p className='text-center text-sm'>{t('overview.loading')}</p>}
+                    {data?.length === 0 && !loadFailed && <p className='text-center text-sm'>{t('ssh.not-exist')}</p>}
+                    {data?.map((key, index) => (
+                        <GreyRowBox
+                            key={key.fingerprint}
+                            className={`flex space-x-4 items-center ${index > 0 ? ' mt-2' : ''}`}
+                        >
+                            <FaKey className={'shrink-0 text-gray-300'} />
+                            <div className='min-w-0 flex-1'>
+                                <p className='text-sm wrap-break-word font-medium'>{key.name}</p>
+                                <p className='text-xs mt-1 font-mono truncate' title={key.fingerprint}>
+                                    {t('ssh.fingerprint')}: {key.fingerprint}
+                                </p>
+                                <p className='text-xs mt-1 text-gray-300 uppercase'>
+                                    {t('ssh.added-on')}:&nbsp;
+                                    {format(key.createdAt, 'MMM do, yyyy HH:mm')}
+                                </p>
+                            </div>
+                            <DeleteSSHKeyButton name={key.name} fingerprint={key.fingerprint} />
+                        </GreyRowBox>
+                    ))}
                 </ContentBox>
             </div>
-        </PageContentBlock>
+        </AccountContentBlock>
     );
 };

@@ -2,8 +2,8 @@
 
 namespace App\Jobs\Schedule;
 
-use App\Exceptions\Http\Connection\DaemonConnectionException;
 use App\Jobs\Job;
+use App\Models\Schedule;
 use App\Models\Task;
 use App\Repositories\Agent\DaemonCommandRepository;
 use App\Repositories\Agent\DaemonPowerRepository;
@@ -14,35 +14,74 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\DispatchesJobs;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Throwable;
 
 class RunTaskJob extends Job implements ShouldQueue
 {
     use DispatchesJobs;
     use InteractsWithQueue;
-    use SerializesModels;
+    use SerializesModels {
+        __unserialize as private restoreProperties;
+    }
+
+    private ?Task $task = null;
+
+    public int $taskId;
+
+    private ?int $scheduleId = null;
 
     /**
      * RunTaskJob constructor.
      */
-    public function __construct(public Task $task, public bool $manualRun = false)
+    public function __construct(Task $task, public bool $manualRun = false, private ?string $processingToken = null)
     {
         $this->queue = 'standard';
+        $this->taskId = $task->id;
+        $this->scheduleId = $task->schedule_id;
+    }
+
+    public function __unserialize(array $values): void
+    {
+        if (isset($values['task']) && ! isset($values['taskId'])) {
+            $values['taskId'] = $values['task']->id;
+            unset($values['task']);
+            $task = Task::query()->find($values['taskId']);
+            $this->scheduleId = $task?->schedule_id;
+            $this->processingToken = $task?->schedule->processing_token;
+        }
+
+        $this->restoreProperties($values);
     }
 
     /**
      * Run the job and send actions to the daemon running the server.
      *
-     * @throws \Throwable
+     * @throws Throwable
      */
     public function handle(
         DaemonCommandRepository $commandRepository,
         InitiateBackupService $backupService,
         DaemonPowerRepository $powerRepository,
     ) {
+        $accepted = $this->withCurrentRun(function () {
+            $task = Task::query()->find($this->taskId);
+            $task?->update(['is_queued' => false]);
+
+            $this->task = $task;
+        });
+        if (! $accepted) {
+            return;
+        }
+
+        if (is_null($this->task)) {
+            $this->markScheduleComplete();
+
+            return;
+        }
+
         // Do not process a task that is not set to active, unless it's been manually triggered.
         if (! $this->task->schedule->is_active && ! $this->manualRun) {
-            $this->markTaskNotQueued();
-            $this->markScheduleComplete();
+            $this->failed();
 
             return;
         }
@@ -68,30 +107,46 @@ class RunTaskJob extends Job implements ShouldQueue
                     $commandRepository->setServer($server)->send($this->task->payload);
                     break;
                 case Task::ACTION_BACKUP:
-                    $backupService->setIgnoredFiles(explode(PHP_EOL, $this->task->payload))->handle($server, null, true);
+                    $backupService->setIgnoredFiles(explode(PHP_EOL, $this->task->payload))->handle($server, null, true, null, true);
                     break;
                 default:
                     throw new \InvalidArgumentException('Invalid task action provided: '.$this->task->action);
             }
         } catch (Exception $exception) {
-            // If this isn't a DaemonConnectionException on a task that allows for failures
-            // throw the exception back up the chain so that the task is stopped.
-            if (! ($this->task->continue_on_failure && $exception instanceof DaemonConnectionException)) {
+            if (! $this->task->continue_on_failure) {
                 throw $exception;
             }
         }
 
-        $this->markTaskNotQueued();
-        $this->queueNextTask();
+        $this->withCurrentRun(function () {
+            $this->markTaskNotQueued();
+            $this->queueNextTask();
+        });
     }
 
     /**
      * Handle a failure while sending the action to the daemon or otherwise processing the job.
      */
-    public function failed(?Exception $exception = null)
+    public function failed(?Throwable $exception = null)
     {
-        $this->markTaskNotQueued();
-        $this->markScheduleComplete();
+        $this->withCurrentRun(function () {
+            $this->markTaskNotQueued();
+            $this->markScheduleComplete();
+        });
+    }
+
+    private function withCurrentRun(callable $callback): bool
+    {
+        return (new Schedule())->getConnection()->transaction(function () use ($callback) {
+            $schedule = Schedule::query()->whereKey($this->scheduleId)->lockForUpdate()->first();
+            if (is_null($schedule) || $schedule->processing_token !== $this->processingToken) {
+                return false;
+            }
+
+            $callback();
+
+            return true;
+        });
     }
 
     /**
@@ -113,7 +168,7 @@ class RunTaskJob extends Job implements ShouldQueue
 
         $nextTask->update(['is_queued' => true]);
 
-        $this->dispatch((new self($nextTask, $this->manualRun))->delay($nextTask->time_offset));
+        $this->dispatch((new self($nextTask, $this->manualRun, $this->processingToken))->delay($nextTask->time_offset)->afterCommit());
     }
 
     /**
@@ -121,10 +176,12 @@ class RunTaskJob extends Job implements ShouldQueue
      */
     private function markScheduleComplete()
     {
-        $this->task->schedule()->update([
-            'is_processing' => false,
-            'last_run_at' => CarbonImmutable::now()->toDateTimeString(),
-        ]);
+        Schedule::query()->whereKey($this->scheduleId)
+            ->where('processing_token', $this->processingToken)
+            ->update([
+                'is_processing' => false,
+                'last_run_at' => CarbonImmutable::now()->toDateTimeString(),
+            ]);
     }
 
     /**
@@ -132,6 +189,6 @@ class RunTaskJob extends Job implements ShouldQueue
      */
     private function markTaskNotQueued()
     {
-        $this->task->update(['is_queued' => false]);
+        Task::query()->whereKey($this->taskId)->update(['is_queued' => false]);
     }
 }

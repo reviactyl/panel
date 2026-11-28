@@ -10,13 +10,20 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Validation\ValidationException;
+use LogicException;
 
 /**
  * @property int $id
  * @property string $uuid
+ * @property string|null $creation_source
+ * @property string $creation_source_label
+ * @property string|null $catalog_key
+ * @property array|null $catalog_origin
  * @property int $nest_id
  * @property string $author
  * @property string $name
+ * @property string|null $image_url
  * @property string|null $description
  * @property array|null $features
  * @property string $docker_image -- deprecated, use $docker_images
@@ -44,7 +51,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $inherit_config_startup
  * @property string|null $inherit_config_logs
  * @property string|null $inherit_config_stop
- * @property string $inherit_file_denylist
+ * @property array|null $inherit_file_denylist
  * @property array|null $inherit_features
  * @property Nest $nest
  * @property Collection|Server[] $servers
@@ -67,9 +74,15 @@ class Egg extends Model implements Identifiable
     public const RESOURCE_NAME = 'egg';
 
     /**
+     * Every egg version the panel can import sorted by newest first.
+     * Add to this list to release a new egg version.
+     */
+    public const VERSIONS = ['RCYL_v26', 'PTDL_v2', 'PTDL_v1'];
+
+    /**
      * Defines the current egg export version.
      */
-    public const EXPORT_VERSION = 'RCYL_v26';
+    public const EXPORT_VERSION = self::VERSIONS[0];
 
     /**
      * Different features that can be enabled on any given egg. These are used internally
@@ -117,6 +130,7 @@ class Egg extends Model implements Identifiable
      * Cast values to correct type.
      */
     protected $casts = [
+        'catalog_origin' => 'array',
         'nest_id' => 'integer',
         'config_from' => 'integer',
         'script_is_privileged' => 'boolean',
@@ -159,6 +173,33 @@ class Egg extends Model implements Identifiable
         'update_url' => null,
         'image' => null,
     ];
+
+    public function getImageUrlAttribute(): ?string
+    {
+        return str_starts_with($this->image ?? '', '/images/eggs/') ? url($this->image) : $this->image;
+    }
+
+    public function getCreationSourceLabelAttribute(): string
+    {
+        $provider = $this->catalog_origin['provider'] ?? null;
+        if (in_array($provider, ['Pterodactyl', 'Rextstore'], true)) {
+            return $provider;
+        }
+
+        return trans('admin/catalog.sources.'.(in_array($this->creation_source, ['Imported', 'Created'], true) ? strtolower($this->creation_source) : 'unknown'));
+    }
+
+    public function validate(): void
+    {
+        parent::validate();
+        if ($this->catalog_key !== null && $this->isDirty('nest_id') && static::query()
+            ->where('nest_id', $this->nest_id)->where('catalog_key', $this->catalog_key)
+            ->when($this->exists, fn ($query) => $query->where('id', '!=', $this->id))->exists()) {
+            throw ValidationException::withMessages([
+                'nest_id' => trans('admin/catalog.errors.move_conflict'),
+            ]);
+        }
+    }
 
     /**
      * Returns the install script for the egg; if egg is copying from another
@@ -204,11 +245,7 @@ class Egg extends Model implements Identifiable
      */
     public function getInheritConfigFilesAttribute(): ?string
     {
-        if (! is_null($this->config_files) || is_null($this->config_from)) {
-            return $this->config_files;
-        }
-
-        return $this->configFrom->config_files;
+        return $this->resolveInheritedAttribute('config_files');
     }
 
     /**
@@ -216,11 +253,7 @@ class Egg extends Model implements Identifiable
      */
     public function getInheritConfigStartupAttribute(): ?string
     {
-        if (! is_null($this->config_startup) || is_null($this->config_from)) {
-            return $this->config_startup;
-        }
-
-        return $this->configFrom->config_startup;
+        return $this->resolveInheritedAttribute('config_startup');
     }
 
     /**
@@ -228,11 +261,7 @@ class Egg extends Model implements Identifiable
      */
     public function getInheritConfigLogsAttribute(): ?string
     {
-        if (! is_null($this->config_logs) || is_null($this->config_from)) {
-            return $this->config_logs;
-        }
-
-        return $this->configFrom->config_logs;
+        return $this->resolveInheritedAttribute('config_logs');
     }
 
     /**
@@ -240,11 +269,7 @@ class Egg extends Model implements Identifiable
      */
     public function getInheritConfigStopAttribute(): ?string
     {
-        if (! is_null($this->config_stop) || is_null($this->config_from)) {
-            return $this->config_stop;
-        }
-
-        return $this->configFrom->config_stop;
+        return $this->resolveInheritedAttribute('config_stop');
     }
 
     /**
@@ -253,11 +278,7 @@ class Egg extends Model implements Identifiable
      */
     public function getInheritFeaturesAttribute(): ?array
     {
-        if (! is_null($this->features) || is_null($this->config_from)) {
-            return $this->features;
-        }
-
-        return $this->configFrom->features;
+        return $this->resolveInheritedAttribute('features');
     }
 
     /**
@@ -266,11 +287,28 @@ class Egg extends Model implements Identifiable
      */
     public function getInheritFileDenylistAttribute(): ?array
     {
-        if (is_null($this->config_from)) {
-            return $this->file_denylist;
+        return $this->resolveInheritedAttribute('file_denylist', true);
+    }
+
+    private function resolveInheritedAttribute(string $attribute, bool $alwaysInherit = false): mixed
+    {
+        $egg = $this;
+        $visited = [];
+
+        while (! is_null($egg->config_from) && ($alwaysInherit || is_null($egg->{$attribute}))) {
+            $key = $egg->id === null ? 'object:'.spl_object_id($egg) : 'id:'.$egg->id;
+            if (isset($visited[$key])) {
+                throw new LogicException('Egg configuration inheritance contains a cycle.');
+            }
+
+            $visited[$key] = true;
+            $egg = $egg->configFrom;
+            if ($egg === null) {
+                throw new LogicException('Egg configuration parent does not exist.');
+            }
         }
 
-        return $this->configFrom->file_denylist;
+        return $egg->{$attribute};
     }
 
     /**

@@ -2,7 +2,11 @@
 
 namespace App\Filament\Resources\Servers\Tables;
 
+use App\Filament\AdminAccess;
+use App\Helpers\StorageUnit;
 use App\Models\Server;
+use App\Services\Acl\RolePermission;
+use App\Services\Servers\ServerDeletionService;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -13,6 +17,8 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Grouping\Group;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
+use Throwable;
 
 class ServersTable
 {
@@ -57,7 +63,7 @@ class ServersTable
                         $email = strtolower(trim($record->user->email ?? ''));
                         $hash = md5($email);
                         $avatar = $record->user->getFilamentAvatarUrl();
-                        $name = $record->user->name_first.' '.$record->user->name_last;
+                        $name = e($record->user->name_first.' '.$record->user->name_last);
 
                         return "
                             <div style='display:flex;align-items:center;gap:8px'>
@@ -97,7 +103,7 @@ class ServersTable
                     ->label(trans('admin/server.table.egg'))
                     ->html()
                     ->formatStateUsing(function (Server $record) {
-                        $image = $record->egg->image;
+                        $image = e($record->egg->image_url);
                         $name = $record->egg->name;
 
                         return "
@@ -112,13 +118,13 @@ class ServersTable
 
                 TextColumn::make('memory')
                     ->label(trans('admin/server.table.memory'))
-                    ->formatStateUsing(fn (int $state): string => self::formatLimit($state, 'MiB'))
+                    ->formatStateUsing(fn (int $state): string => self::formatLimit($state))
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('disk')
                     ->label(trans('admin/server.table.disk'))
-                    ->formatStateUsing(fn (int $state): string => self::formatLimit($state, 'MiB'))
+                    ->formatStateUsing(fn (int $state): string => self::formatLimit($state))
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
 
@@ -158,27 +164,40 @@ class ServersTable
                 // Create an Action to open a new tab to the server's panel page
                 ViewAction::make('view')
                     ->label(trans('admin/server.actions.view'))
+                    ->visible(fn (): bool => AdminAccess::allows(RolePermission::RESOURCE_SERVERS))
                     ->url(fn (Server $record): string => url('/server/'.$record->uuidShort).'/')
                     ->openUrlInNewTab(),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make()
+                        ->using(function (DeleteBulkAction $action, Collection $records): void {
+                            foreach ($records as $record) {
+                                if (! $record instanceof Server) {
+                                    $action->reportBulkProcessingFailure();
+
+                                    continue;
+                                }
+
+                                try {
+                                    app(ServerDeletionService::class)->withForce(false)->handle($record);
+                                } catch (Throwable $exception) {
+                                    $action->reportBulkProcessingFailure();
+                                    report($exception);
+                                }
+                            }
+                        })
                         ->label(trans('admin/server.actions.delete')),
                 ]),
             ]);
     }
 
-    private static function formatLimit(int $value, string $unit): string
+    private static function formatLimit(int $value): string
     {
         if ($value === 0) {
             return '∞';
         }
 
-        if ($value >= 1024) {
-            return round($value / 1024, 2).' GiB';
-        }
-
-        return $value.' '.$unit;
+        return StorageUnit::formatMebibytes($value);
     }
 }

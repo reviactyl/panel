@@ -2,14 +2,23 @@
 
 namespace App\Filament\Widgets;
 
-use App\Filament\Resources\ActivityLogResource;
+use App\Filament\AdminAccess;
+use App\Filament\Resources\ActivityLog\ActivityLogResource;
 use App\Models\ActivityLog;
+use App\Services\Acl\RolePermission;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 
 class ActivityLogWidget extends BaseWidget
 {
+    protected static bool $isLazy = false;
+
+    public static function canView(): bool
+    {
+        return AdminAccess::allows(RolePermission::RESOURCE_ACTIVITY_LOG);
+    }
+
     protected int|string|array $columnSpan = 1;
 
     protected static ?int $sort = 5;
@@ -17,10 +26,12 @@ class ActivityLogWidget extends BaseWidget
     public function form(Schema $schema): Schema
     {
         $logs = ActivityLog::query()
+            ->without('subjects')
             ->with('actor')
             ->latest('timestamp')
+            ->latest('id')
             ->limit(5)
-            ->get();
+            ->get(['id', 'event', 'timestamp', 'actor_type', 'actor_id']);
 
         $entries = [];
 

@@ -8,12 +8,12 @@ import { ServerContext } from '@/state/server';
 import { httpErrorToHuman } from '@/api/http';
 import FlashMessageRender from '@/components/FlashMessageRender';
 import useFlash from '@/plugins/useFlash';
-import tw from 'twin.macro';
 import { Button } from '@/reviactyl/components/button/index';
 import ModalContext from '@/context/ModalContext';
 import asModal from '@/hoc/asModal';
 import Switch from '@/reviactyl/elements/Switch';
 import ScheduleCheatsheetCards from '@/components/server/schedules/ScheduleCheatsheetCards';
+import { getTimezoneOffset } from '@/lib/timezones';
 
 interface Props {
     schedule?: Schedule;
@@ -35,6 +35,9 @@ const EditScheduleModal = ({ schedule }: Props) => {
     const { dismiss } = useContext(ModalContext);
 
     const uuid = ServerContext.useStoreState((state) => state.server.data!.uuid);
+    const timezone = ServerContext.useStoreState(
+        (state) => state.server.data!.timezone ?? state.server.data!.defaultTimezone,
+    );
     const appendSchedule = ServerContext.useStoreActions((actions) => actions.schedules.appendSchedule);
     const [showCheatsheet, setShowCheetsheet] = useState(false);
 
@@ -90,25 +93,30 @@ const EditScheduleModal = ({ schedule }: Props) => {
         >
             {({ isSubmitting }) => (
                 <Form>
-                    <h3 css={tw`text-2xl mb-6`}>{schedule ? 'Edit schedule' : 'Create new schedule'}</h3>
-                    <FlashMessageRender byKey={'schedule:edit'} css={tw`mb-6`} />
+                    <h3 className='text-2xl mb-6'>{schedule ? 'Edit schedule' : 'Create new schedule'}</h3>
+                    <FlashMessageRender byKey={'schedule:edit'} className='mb-6' />
                     <Field
                         name={'name'}
                         label={'Schedule name'}
                         description={'A human readable identifier for this schedule.'}
                     />
-                    <div css={tw`grid grid-cols-2 sm:grid-cols-5 gap-4 mt-6`}>
+                    <div className='grid grid-cols-2 sm:grid-cols-5 gap-4 mt-6'>
                         <Field name={'minute'} label={'Minute'} />
                         <Field name={'hour'} label={'Hour'} />
                         <Field name={'dayOfMonth'} label={'Day of month'} />
                         <Field name={'month'} label={'Month'} />
                         <Field name={'dayOfWeek'} label={'Day of week'} />
                     </div>
-                    <p css={tw`text-gray-400 text-xs mt-2`}>
+                    <p className='text-gray-400 text-xs mt-2'>
                         The schedule system supports the use of Cronjob syntax when defining when tasks should begin
-                        running. Use the fields above to specify when these tasks should begin running.
+                        running. Use the fields above to specify when these tasks should begin running. Times are in the
+                        server&apos;s timezone,{' '}
+                        <span className='text-gray-200'>
+                            {timezone.replace(/_/g, ' ')} ({getTimezoneOffset(timezone)})
+                        </span>
+                        .
                     </p>
-                    <div css={tw`mt-6 bg-gray-900 border border-gray-900 shadow-inner p-4 rounded`}>
+                    <div className='mt-6 bg-gray-800 border border-gray-700 shadow-inner p-4 rounded-ui'>
                         <Switch
                             name={'show_cheatsheet'}
                             description={'Show the cron cheatsheet for some examples.'}
@@ -117,26 +125,26 @@ const EditScheduleModal = ({ schedule }: Props) => {
                             onChange={() => setShowCheetsheet((s) => !s)}
                         />
                         {showCheatsheet && (
-                            <div css={tw`block md:flex w-full`}>
+                            <div className='block md:flex w-full'>
                                 <ScheduleCheatsheetCards />
                             </div>
                         )}
                     </div>
-                    <div css={tw`mt-6 bg-gray-900 border border-gray-900 shadow-inner p-4 rounded`}>
+                    <div className='mt-6 bg-gray-800 border border-gray-700 shadow-inner p-4 rounded-ui'>
                         <FormikSwitch
                             name={'onlyWhenOnline'}
                             description={'Only execute this schedule when the server is in a running state.'}
                             label={'Only When Server Is Online'}
                         />
                     </div>
-                    <div css={tw`mt-6 bg-gray-900 border border-gray-900 shadow-inner p-4 rounded`}>
+                    <div className='mt-6 bg-gray-800 border border-gray-700 shadow-inner p-4 rounded-ui'>
                         <FormikSwitch
                             name={'enabled'}
                             description={'This schedule will be executed automatically if enabled.'}
                             label={'Schedule Enabled'}
                         />
                     </div>
-                    <div css={tw`mt-6 text-right`}>
+                    <div className='mt-6 text-right'>
                         <Button className={'w-full sm:w-auto'} type={'submit'} disabled={isSubmitting}>
                             {schedule ? 'Save changes' : 'Create schedule'}
                         </Button>

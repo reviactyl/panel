@@ -1,7 +1,5 @@
 import React from 'react';
 import { PaginatedResult } from '@/api/http';
-import tw from 'twin.macro';
-import styled from 'styled-components';
 import Button from '@/reviactyl/elements/Button';
 import { FaAnglesLeft, FaAnglesRight } from 'react-icons/fa6';
 
@@ -19,13 +17,9 @@ interface Props<T> {
     children: (props: RenderFuncProps<T>) => React.ReactNode;
 }
 
-const Block = styled(Button)`
-    ${tw`p-0 w-10 h-10`}
-
-    &:not(:last-of-type) {
-        ${tw`mr-2`};
-    }
-`;
+const Block = (props: React.ComponentProps<typeof Button>) => (
+    <Button type='button' className='h-10 min-w-10 shrink-0 px-2 py-0' {...props} />
+);
 
 function Pagination<T>({ data: { items, pagination }, onPageSelect, children }: Props<T>) {
     const isFirstPage = pagination.currentPage === 1;
@@ -46,10 +40,10 @@ function Pagination<T>({ data: { items, pagination }, onPageSelect, children }: 
         <>
             {children({ items, isFirstPage, isLastPage })}
             {pages.length > 1 && (
-                <div css={tw`mt-4 flex justify-center`}>
+                <div className='mt-4 flex flex-wrap justify-center gap-2'>
                     {(pages?.[0] ?? 0) > 1 && !isFirstPage && (
-                        <Block isSecondary color={'primary'} onClick={() => onPageSelect(1)}>
-                            <FaAnglesLeft />
+                        <Block isSecondary color={'primary'} aria-label='1' onClick={() => onPageSelect(1)}>
+                            <FaAnglesLeft className='rtl:rotate-180' />
                         </Block>
                     )}
                     {pages.map((i) => (
@@ -57,14 +51,20 @@ function Pagination<T>({ data: { items, pagination }, onPageSelect, children }: 
                             isSecondary={pagination.currentPage !== i}
                             color={'primary'}
                             key={`block_page_${i}`}
+                            aria-current={pagination.currentPage === i ? 'page' : undefined}
                             onClick={() => onPageSelect(i)}
                         >
                             {i}
                         </Block>
                     ))}
-                    {(pages?.[4] ?? 0) < pagination.totalPages && !isLastPage && (
-                        <Block isSecondary color={'primary'} onClick={() => onPageSelect(pagination.totalPages)}>
-                            <FaAnglesRight />
+                    {(pages[pages.length - 1] ?? 0) < pagination.totalPages && !isLastPage && (
+                        <Block
+                            isSecondary
+                            color={'primary'}
+                            aria-label={String(pagination.totalPages)}
+                            onClick={() => onPageSelect(pagination.totalPages)}
+                        >
+                            <FaAnglesRight className='rtl:rotate-180' />
                         </Block>
                     )}
                 </div>

@@ -1,10 +1,5 @@
 import { action, Action } from 'easy-peasy';
 
-export interface DesignifyAlert {
-    type: string;
-    message: string;
-}
-
 export interface DesignifySidebarButton {
     label: string;
     url: string;
@@ -12,24 +7,26 @@ export interface DesignifySidebarButton {
 }
 
 export interface DesignifySettings {
+    background?: string;
+    backgroundScope?: 'page' | 'all';
+    backgroundOverlay?: boolean;
+    backgroundOverlayOpacity?: number;
+    backgroundOverlayColor?: string;
     customCopyright: boolean;
     copyright: string;
     isUnderMaintenance: boolean;
     maintenance: string;
-    themeSelector: boolean;
     sidebarLogout: boolean;
     allocationBlur: boolean;
-    alertType: string;
-    alertMessage: string;
-    alerts?: DesignifyAlert[];
     sidebarButtons?: DesignifySidebarButton[];
-    statusCardLink: string;
-    supportCardLink: string;
-    billingCardLink: string;
     alwaysShowKillButton: boolean;
     cardType: 'grid' | 'row';
+    cardIconStyle?: 'classic' | 'background';
+    cardIconSize?: 'standard' | 'enlarged';
+    fileLayout?: 'list' | 'grid';
+    serverOrganization: 'categories' | 'folders';
+    headerStyle?: 'classic' | 'modern';
     layoutType: 'modern' | 'classic' | 'compact' | 'accent';
-    avatarType: string;
 }
 
 export interface DesignifySettingsStore {

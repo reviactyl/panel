@@ -1,10 +1,10 @@
-import { useContext, useEffect, useState } from 'react';
+import { useContext, useEffect, useId, useState } from 'react';
 import * as React from 'react';
 import { Dialog, DialogWrapperContext } from '@/reviactyl/elements/dialog';
 import getTwoFactorTokenData, { TwoFactorTokenData } from '@/api/account/getTwoFactorTokenData';
 import { useFlashKey } from '@/plugins/useFlash';
-import tw from 'twin.macro';
-import QRCode from 'qrcode.react';
+import { QRCodeSVG } from 'qrcode.react';
+import classNames from 'classnames';
 import { Button } from '@/reviactyl/components/button/index';
 import Spinner from '@/reviactyl/elements/Spinner';
 import { Input } from '@/reviactyl/elements/inputs';
@@ -23,6 +23,8 @@ interface Props {
 
 const ConfigureTwoFactorForm = ({ onTokens }: Props) => {
     const { t } = useTranslation('dashboard/account');
+    const codeId = useId();
+    const passwordId = useId();
     const [submitting, setSubmitting] = useState(false);
     const [value, setValue] = useState('');
     const [password, setPassword] = useState('');
@@ -64,11 +66,16 @@ const ConfigureTwoFactorForm = ({ onTokens }: Props) => {
     return (
         <form id={'enable-totp-form'} onSubmit={submit}>
             <FlashMessageRender byKey={'account:two-step'} className={'mt-4'} />
-            <div className={'flex items-center justify-center w-56 h-56 p-2 bg-gray-50 shadow mx-auto mt-6'}>
+            <div
+                className={classNames(
+                    'flex items-center justify-center w-56 h-56 p-2 mx-auto mt-6',
+                    token && 'bg-white shadow',
+                )}
+            >
                 {!token ? (
                     <Spinner />
                 ) : (
-                    <QRCode renderAs={'svg'} value={token.image_url_data} css={tw`w-full h-full shadow-none`} />
+                    <QRCodeSVG value={token.image_url_data} className={'w-full h-full shadow-none'} />
                 )}
             </div>
             <CopyOnClick text={token?.secret}>
@@ -76,11 +83,11 @@ const ConfigureTwoFactorForm = ({ onTokens }: Props) => {
                     {token?.secret.match(/.{1,4}/g)!.join(' ') || 'Loading...'}
                 </p>
             </CopyOnClick>
-            <p id={'totp-code-description'} className={'mt-6'}>
+            <label htmlFor={codeId} className={'block mt-6'}>
                 {t('2fa.setup.scan')}
-            </p>
+            </label>
             <Input.Text
-                aria-labelledby={'totp-code-description'}
+                id={codeId}
                 variant={Input.Text.Variants.Loose}
                 value={value}
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => setValue(e.currentTarget.value)}
@@ -91,10 +98,11 @@ const ConfigureTwoFactorForm = ({ onTokens }: Props) => {
                 autoComplete={'one-time-code'}
                 pattern={'\\d{6}'}
             />
-            <label htmlFor={'totp-password'} className={'block mt-3'}>
+            <label htmlFor={passwordId} className={'block mt-3'}>
                 {t('2fa.setup.password')}
             </label>
             <Input.Text
+                id={passwordId}
                 variant={Input.Text.Variants.Loose}
                 className={'mt-1'}
                 type={'password'}

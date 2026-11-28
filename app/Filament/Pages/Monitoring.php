@@ -2,11 +2,14 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\AdminAccess;
 use App\Filament\Widgets\MonitoringWidget;
 use App\Filament\Widgets\NodeSelectorWidget;
 use App\Filament\Widgets\ServersWidget;
+use App\Helpers\StorageUnit;
 use App\Models\Node;
-use App\Repositories\Agent\DaemonMonitoringRepository;
+use App\Services\Acl\RolePermission;
+use App\Services\Helpers\NodeMonitoringService;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Placeholder;
 use Filament\Pages\Page;
@@ -16,6 +19,11 @@ use Livewire\Attributes\On;
 
 class Monitoring extends Page
 {
+    public static function canAccess(): bool
+    {
+        return AdminAccess::allows(RolePermission::RESOURCE_MONITORING);
+    }
+
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-chart-bar';
 
     protected static string|\BackedEnum|null $activeNavigationIcon = 'heroicon-s-chart-bar';
@@ -29,9 +37,7 @@ class Monitoring extends Page
     #[On('nodeChanged')]
     public function updateSelectedNode(?int $nodeId = null): void
     {
-        if ($nodeId) {
-            $this->selectedNodeId = $nodeId;
-        }
+        $this->selectedNodeId = $nodeId;
     }
 
     public static function getNavigationLabel(): string
@@ -99,10 +105,7 @@ class Monitoring extends Page
     protected function getMonitoringData(Node $node): ?array
     {
         try {
-            $repository = app(DaemonMonitoringRepository::class);
-            $repository->setNode($node);
-
-            return $repository->getSystemMonitoring();
+            return app(NodeMonitoringService::class)->get($node);
         } catch (\Exception) {
             return null;
         }
@@ -137,12 +140,14 @@ class Monitoring extends Page
                         ->content(function () use ($data): HtmlString {
                             $cores = $data['cpu']['per_core'] ?? [];
                             if (empty($cores)) {
-                                return new HtmlString('<span class="text-gray-400">—</span>');
+                                return new HtmlString('<span class="text-gray-600 dark:text-gray-400">—</span>');
                             }
                             $items = array_map(function (int $i, float $pct): string {
-                                $color = $pct >= 80 ? 'text-danger-500' : ($pct >= 50 ? 'text-warning-500' : 'text-success-500');
+                                $color = $pct >= 80
+                                    ? 'monitoring-metric--danger'
+                                    : ($pct >= 50 ? 'monitoring-metric--warning' : 'monitoring-metric--success');
 
-                                return "<div class=\"text-xs\"><span class=\"text-gray-400\">Core {$i}</span> <span class=\"{$color} font-mono\">".number_format($pct, 1).'%</span></div>';
+                                return "<div class=\"text-xs\"><span class=\"text-gray-600 dark:text-gray-400\">Core {$i}</span> <span class=\"{$color} font-mono\">".number_format($pct, 1).'%</span></div>';
                             }, array_keys($cores), $cores);
 
                             return new HtmlString('<div class="grid grid-cols-4 gap-x-4 gap-y-1">'.implode('', $items).'</div>');
@@ -202,6 +207,72 @@ class Monitoring extends Page
                     ];
                 }),
 
+            Section::make(trans('admin/monitoring.details.partitions_section'))
+                ->icon('heroicon-o-server-stack')
+                ->schema([
+                    Placeholder::make('partitions')
+                        ->hiddenLabel()
+                        ->content(function () use ($data): HtmlString {
+                            $partitions = $data['disk']['partitions'] ?? [];
+
+                            if (empty($partitions)) {
+                                return new HtmlString('<span class="text-gray-600 dark:text-gray-400">'.e(trans('admin/monitoring.details.partitions_none')).'</span>');
+                            }
+
+                            $rows = '';
+                            foreach ($partitions as $partition) {
+                                $device = e((string) ($partition['device'] ?? '—'));
+                                $mount = e((string) ($partition['mountpoint'] ?? '—'));
+                                $filesystem = e((string) ($partition['filesystem'] ?? '—'));
+                                $used = $this->formatBytes((int) ($partition['used_bytes'] ?? 0));
+                                $total = $this->formatBytes((int) ($partition['total_bytes'] ?? 0));
+                                $pct = (float) ($partition['usage_percent'] ?? 0);
+                                $pctLabel = number_format($pct, 1).'%';
+                                $pctColor = $pct >= 80 ? '#ef4444' : ($pct >= 60 ? '#eab308' : '#22c55e');
+                                $pctWidth = min($pct, 100);
+
+                                $rows .= <<<HTML
+                                <tr class="monitoring-table__row">
+                                    <td class="monitoring-table__primary" style="padding:8px 12px;font-size:12px;font-family:monospace">{$device}</td>
+                                    <td class="monitoring-table__muted" style="padding:8px 12px;font-size:12px;font-family:monospace">{$mount}</td>
+                                    <td class="monitoring-table__info" style="padding:8px 12px;font-size:11px;font-family:monospace">{$filesystem}</td>
+                                    <td class="monitoring-table__muted" style="padding:8px 12px;font-size:12px;font-family:monospace">{$used} / {$total}</td>
+                                    <td style="padding:8px 12px;min-width:160px">
+                                        <div class="monitoring-table__muted" style="font-size:11px;font-family:monospace;margin-bottom:4px">{$pctLabel}</div>
+                                        <div class="monitoring-table__track" style="height:5px;width:100%;border-radius:9999px;overflow:hidden">
+                                            <div style="height:100%;width:{$pctWidth}%;background:{$pctColor};border-radius:9999px"></div>
+                                        </div>
+                                    </td>
+                                </tr>
+                                HTML;
+                            }
+
+                            $hDevice = e(trans('admin/monitoring.details.partitions_device'));
+                            $hMount = e(trans('admin/monitoring.details.partitions_mountpoint'));
+                            $hFs = e(trans('admin/monitoring.details.partitions_filesystem'));
+                            $hSize = e(trans('admin/monitoring.details.partitions_size'));
+                            $hUsage = e(trans('admin/monitoring.details.partitions_usage'));
+                            $thStyle = 'padding:8px 12px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em';
+
+                            return new HtmlString(<<<HTML
+                            <div style="overflow-x:auto;border-radius:8px">
+                                <table class="monitoring-table">
+                                    <thead>
+                                        <tr class="monitoring-table__row">
+                                            <th class="monitoring-table__header" style="{$thStyle}">{$hDevice}</th>
+                                            <th class="monitoring-table__header" style="{$thStyle}">{$hMount}</th>
+                                            <th class="monitoring-table__header" style="{$thStyle}">{$hFs}</th>
+                                            <th class="monitoring-table__header" style="{$thStyle}">{$hSize}</th>
+                                            <th class="monitoring-table__header" style="{$thStyle}">{$hUsage}</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>{$rows}</tbody>
+                                </table>
+                            </div>
+                            HTML);
+                        }),
+                ]),
+
             Section::make(trans('admin/monitoring.details.network_section'))
                 ->icon('heroicon-o-signal')
                 ->columns(2)
@@ -248,13 +319,7 @@ class Monitoring extends Page
 
     private function formatBytes(int $bytes): string
     {
-        $units = ['B', 'KB', 'MB', 'GB', 'TB'];
-        $bytes = max($bytes, 0);
-        $pow = floor(($bytes ? log($bytes) : 0) / log(1024));
-        $pow = min($pow, count($units) - 1);
-        $bytes /= (1 << (10 * $pow));
-
-        return round($bytes, 2).' '.$units[$pow];
+        return StorageUnit::formatBytes($bytes);
     }
 
     private function formatUptime(int $seconds): string

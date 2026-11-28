@@ -2,10 +2,13 @@
 
 namespace Tests\Integration\Api\Client;
 
+use App\Events\ActivityLogged;
 use App\Models\User;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 class AccountControllerTest extends ClientApiIntegrationTestCase
 {
@@ -29,8 +32,148 @@ class AccountControllerTest extends ClientApiIntegrationTestCase
                 'first_name' => $user->name_first,
                 'last_name' => $user->name_last,
                 'language' => $user->language,
+                'avatar_style' => 'gravatar',
+                'avatar_animated' => true,
+                'archive_format' => 'tar.gz',
             ],
         ]);
+    }
+
+    public function test_archive_format_preference_is_saved_on_account(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->putJson('/api/client/account/archive-format', ['format' => 'zip'])
+            ->assertNoContent();
+        $this->assertSame('zip', $user->refresh()->archive_format);
+        $this->actingAs($user)->get('/api/client/account')
+            ->assertJsonPath('attributes.archive_format', 'zip');
+
+        $this->actingAs($user)->putJson('/api/client/account/archive-format', ['format' => 'rar'])
+            ->assertUnprocessable();
+        $this->assertSame('zip', $user->refresh()->archive_format);
+    }
+
+    public function test_file_editor_rejects_an_unsupported_selection(): void
+    {
+        $user = User::factory()->create(['editor' => 'cm']);
+
+        $this->actingAs($user)->putJson('/api/client/account/file-editor', ['fileEditor' => 'vim'])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.0.meta.source_field', 'fileEditor')
+            ->assertJsonPath('errors.0.meta.rule', 'in');
+
+        $this->assertSame('cm', $user->refresh()->editor);
+        Event::assertNotDispatched(ActivityLogged::class);
+    }
+
+    #[DataProvider('fileEditorProvider')]
+    public function test_file_editor_updates_return_no_content_and_log_activity(string $original, string $editor, string $oldName, string $newName): void
+    {
+        $user = User::factory()->create(['editor' => $original]);
+
+        $this->actingAs($user)->putJson('/api/client/account/file-editor', ['fileEditor' => $editor])
+            ->assertNoContent();
+
+        $this->assertSame($editor, $user->refresh()->editor);
+        $this->assertActivityActor('user:account.file-editor-changed', $user);
+        Event::assertDispatched(ActivityLogged::class, fn (ActivityLogged $event) => $event->is('user:account.file-editor-changed')
+            && $event->model->properties->get('old') === $oldName
+            && $event->model->properties->get('new') === $newName);
+    }
+
+    public static function fileEditorProvider(): array
+    {
+        return [
+            'CodeMirror' => ['mo', 'cm', 'Monaco', 'CodeMirror'],
+            'Monaco' => ['cm', 'mo', 'CodeMirror', 'Monaco'],
+        ];
+    }
+
+    public function test_avatar_preferences_are_updated()
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->putJson('/api/client/account/avatar', [
+            'avatar_style' => 'critters',
+            'avatar_animated' => false,
+        ])->assertNoContent();
+
+        $this->assertDatabaseHas('users', [
+            'id' => $user->id,
+            'avatar_style' => 'critters',
+            'avatar_animated' => false,
+        ]);
+        $this->assertActivityLogged('user:account.avatar-changed');
+    }
+
+    public function test_avatar_preferences_reject_an_unknown_style()
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->putJson('/api/client/account/avatar', [
+            'avatar_style' => 'unknown',
+            'avatar_animated' => true,
+        ])
+            ->assertStatus(Response::HTTP_UNPROCESSABLE_ENTITY)
+            ->assertJsonPath('errors.0.meta.rule', 'in');
+
+        $this->assertDatabaseHas('users', [
+            'id' => $user->id,
+            'avatar_style' => 'gravatar',
+            'avatar_animated' => true,
+        ]);
+    }
+
+    public function test_avatar_url_uses_saved_preferences_and_rejects_invalid_stored_styles()
+    {
+        $user = User::factory()->make([
+            'uuid' => '00000000-0000-4000-8000-000000000001',
+            'avatar_style' => 'critters',
+            'avatar_animated' => true,
+        ]);
+
+        $this->assertSame(
+            'https://api.dicebear.com/10.x/critters/svg?seed=00000000-0000-4000-8000-000000000001&animationVariant=medium',
+            $user->avatar_url
+        );
+
+        $user->avatar_style = 'invalid/style';
+
+        $this->assertSame($user->gravatar_url, $user->avatar_url);
+    }
+
+    public function test_initials_avatar_seed_uses_the_name_only_for_initials(): void
+    {
+        $user = User::factory()->make(['uuid' => '00000000-0000-4000-8000-000000000001']);
+
+        foreach ([
+            ['John', 'Doe', 'JD'],
+            ['John', '', 'JO'],
+            ['John Michael', 'Doe', 'JO'],
+            ['John Michael', 'James Doe', 'JO'],
+            ['  john  ', "\t doe  ", 'JD'],
+            ['Élodie', 'Öberg', 'ÉÖ'],
+            ['李', '王', '李王'],
+            ['', '', $user->uuid],
+        ] as [$firstName, $lastName, $seed]) {
+            $user->name_first = $firstName;
+            $user->name_last = $lastName;
+            $user->avatar_style = 'initials';
+
+            $url = 'https://api.dicebear.com/10.x/initials/svg?'.http_build_query(['seed' => $seed]);
+            $this->assertSame($url, $user->avatar_url);
+            $this->assertSame($url, $user->getFilamentAvatarUrl());
+
+            foreach (array_diff(User::AVATAR_STYLES, ['initials', 'gravatar']) as $style) {
+                $user->avatar_style = $style;
+                parse_str(parse_url($user->avatar_url, PHP_URL_QUERY), $query);
+                $this->assertSame($user->uuid, $query['seed']);
+            }
+
+            $user->avatar_style = 'gravatar';
+            $this->assertSame($user->gravatar_url, $user->avatar_url);
+        }
     }
 
     /**
@@ -96,6 +239,31 @@ class AccountControllerTest extends ClientApiIntegrationTestCase
         $response->assertStatus(Response::HTTP_UNPROCESSABLE_ENTITY);
         $response->assertJsonPath('errors.0.meta.rule', 'email');
         $response->assertJsonPath('errors.0.detail', 'The email must be a valid email address.');
+
+        /*
+        * RFCs limit certain parts of an email to certain character limits.
+        * A limit of <= 64 for the local, then <= 63 for each domain label.
+        */
+        $local = str_repeat(Str::random(10), 6).'1234';
+        $label = str_repeat(Str::random(10), 6).'1';
+
+        $response = $this->actingAs($user)->putJson('/api/client/account/email', [
+            'email' => "1$local@$label.$label", // exceed RFC limit for local part
+            'password' => 'password',
+        ]);
+
+        $response->assertStatus(Response::HTTP_UNPROCESSABLE_ENTITY);
+        $response->assertJsonPath('errors.0.detail', 'The email must be a valid email address.');
+        $response->assertJsonPath('errors.0.meta.source_field', 'email');
+
+        $response = $this->actingAs($user)->putJson('/api/client/account/email', [
+            'email' => "$local@1234$label.$label", // exceed RFC limit for label part
+            'password' => 'password',
+        ]);
+
+        $response->assertStatus(Response::HTTP_UNPROCESSABLE_ENTITY);
+        $response->assertJsonPath('errors.0.detail', 'The email must be a valid email address.');
+        $response->assertJsonPath('errors.0.meta.source_field', 'email');
     }
 
     /**

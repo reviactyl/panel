@@ -1,11 +1,9 @@
-import type { ReactNode } from 'react';
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import type { HTMLAttributes, ReactNode } from 'react';
+import { Fragment, forwardRef, useCallback, useEffect, useMemo, useState } from 'react';
 import Spinner from '@/reviactyl/elements/Spinner';
-import tw from 'twin.macro';
-import styled, { css } from 'styled-components';
-import { breakpoint } from '@/theme';
 import FadeTransition from '@/reviactyl/elements/transitions/FadeTransition';
-import { createPortal } from 'react-dom';
+import { Dialog } from '@headlessui/react';
+import { useTranslation } from 'react-i18next';
 
 export interface RequiredModalProps {
     children?: ReactNode;
@@ -16,6 +14,7 @@ export interface RequiredModalProps {
 }
 
 export interface ModalProps extends RequiredModalProps {
+    accessibleName?: string;
     dismissable?: boolean;
     closeOnEscape?: boolean;
     closeOnBackground?: boolean;
@@ -24,56 +23,69 @@ export interface ModalProps extends RequiredModalProps {
     noScroll?: boolean;
 }
 
-export const ModalMask = styled.div`
-    ${tw`fixed z-[9999] overflow-auto flex w-full inset-0`};
-`;
+export const ModalMask = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
+    <div
+        data-wallpaper-backdrop
+        className={`fixed inset-0 z-9999 flex w-full overflow-auto ${className || ''}`}
+        {...props}
+    />
+);
+const sizes = {
+    sm: 'md:max-w-[50%] lg:max-w-[35%]',
+    md: 'md:max-w-[75%] lg:max-w-[50%]',
+    lg: 'md:max-w-[90%] lg:max-w-[80%]',
+};
 
-const ModalContainer = styled.div<{ alignTop?: boolean; size?: 'sm' | 'md' | 'lg' }>`
-    max-width: 95%;
-    max-height: calc(100vh - 8rem);
+type ModalDialogProps = Omit<HTMLAttributes<HTMLDivElement>, 'role'> &
+    Pick<ModalProps, 'accessibleName'> & { onEscape: () => void };
 
-    ${(props) =>
-        props.size === 'sm'
-            ? css`
-                  ${breakpoint('md')`max-width: 50%`};
-                  ${breakpoint('lg')`max-width: 35%`};
-              `
-            : props.size === 'lg'
-            ? css`
-                  ${breakpoint('md')`max-width: 90%`};
-                  ${breakpoint('lg')`max-width: 80%`};
-              `
-            : css`
-                  ${breakpoint('md')`max-width: 75%`};
-                  ${breakpoint('lg')`max-width: 50%`};
-              `};
+const ModalDialog = forwardRef<HTMLDivElement, ModalDialogProps>(function ModalDialog(
+    { children, onEscape, accessibleName, ...props },
+    ref,
+) {
+    const [title, setTitle] = useState('');
+    const [ready, setReady] = useState(false);
+    const setDialog = useCallback(
+        (node: HTMLDivElement | null) => {
+            if (typeof ref === 'function') ref(node);
+            else if (ref) ref.current = node;
+            // Activate after the portal mounts so background inertness includes the page.
+            if (node) setReady(true);
+            const heading = node?.querySelector('h1, h2, h3, h4, h5, h6');
+            if (heading) {
+                setTitle(heading.textContent || '');
+            }
+        },
+        [ref],
+    );
 
-    ${tw`relative flex flex-col w-full m-auto`};
-
-    ${(props) =>
-        props.alignTop &&
-        css`
-            margin-top: 20%;
-            ${breakpoint('md')`margin-top: 10%`};
-        `};
-
-    margin-bottom: auto;
-
-    & > .close-icon {
-        ${tw`absolute right-0 p-2 text-white cursor-pointer opacity-50 transition-all duration-150 ease-linear hover:opacity-100`};
-        top: -2.5rem;
-
-        &:hover {
-            ${tw`transform rotate-90`}
-        }
-
-        & > svg {
-            ${tw`w-6 h-6`};
-        }
-    }
-`;
+    return (
+        <Dialog
+            {...props}
+            ref={setDialog}
+            className={`fixed inset-0 z-9999 ${props.className || ''}`}
+            static
+            open={ready}
+            onClose={() => {}}
+            autoFocus={false}
+            onKeyDown={(event) => {
+                if (event.key === 'Escape') {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    onEscape();
+                }
+            }}
+        >
+            <Dialog.Title as='span' className='sr-only'>
+                {accessibleName ?? title}
+            </Dialog.Title>
+            {children}
+        </Dialog>
+    );
+});
 
 function Modal({
+    accessibleName,
     visible,
     appear,
     dismissable,
@@ -87,97 +99,92 @@ function Modal({
     children,
 }: ModalProps) {
     const [render, setRender] = useState(visible);
+    const { t } = useTranslation('strings');
 
     const isDismissable = useMemo(() => {
-        return (dismissable || true) && !(showSpinnerOverlay || false);
+        return (dismissable ?? true) && !(showSpinnerOverlay || false);
     }, [dismissable, showSpinnerOverlay]);
-
-    useEffect(() => {
-        if (!isDismissable || !closeOnEscape) return;
-
-        const handler = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') {
-                setRender(false);
-                onDismissed();
-            }
-        };
-
-        window.addEventListener('keydown', handler);
-        return () => {
-            window.removeEventListener('keydown', handler);
-        };
-    }, [isDismissable, closeOnEscape, render]);
 
     useEffect(() => {
         setRender(visible);
     }, [visible]);
 
     return (
-        <FadeTransition as={Fragment} show={render} duration='duration-150' appear={appear ?? true} unmount>
-            <ModalMask
-                className='bg-gray-900/40 backdrop-blur-sm transition-all duration-300 ease-in-out'
-                onClick={(e: React.MouseEvent) => e.stopPropagation()}
-                onContextMenu={(e: React.MouseEvent) => e.stopPropagation()}
-                onMouseDown={(e: React.MouseEvent) => {
-                    if (isDismissable && closeOnBackground) {
-                        e.stopPropagation();
-                        if (e.target === e.currentTarget) {
-                            setRender(false);
-                            onDismissed();
-                        }
-                    }
+        <FadeTransition
+            as={Fragment}
+            show={render}
+            duration='duration-150'
+            appear={appear ?? true}
+            unmount
+            afterLeave={onDismissed}
+        >
+            <ModalDialog
+                accessibleName={accessibleName}
+                onEscape={() => {
+                    if (isDismissable && closeOnEscape) setRender(false);
                 }}
             >
-                <ModalContainer alignTop={top} size={size}>
-                    {isDismissable && (
-                        <div
-                            className={'close-icon'}
-                            onClick={() => {
+                <ModalMask
+                    className='bg-scrim/40 backdrop-blur-xs transition-all duration-300 ease-in-out'
+                    onClick={(e: React.MouseEvent) => e.stopPropagation()}
+                    onContextMenu={(e: React.MouseEvent) => e.stopPropagation()}
+                    onMouseDown={(e: React.MouseEvent) => {
+                        if (isDismissable && closeOnBackground) {
+                            e.stopPropagation();
+                            if (e.target === e.currentTarget) {
                                 setRender(false);
-                                onDismissed();
-                            }}
-                        >
-                            <svg
-                                xmlns={'http://www.w3.org/2000/svg'}
-                                fill={'none'}
-                                viewBox={'0 0 24 24'}
-                                stroke={'currentColor'}
-                            >
-                                <path
-                                    strokeLinecap={'round'}
-                                    strokeLinejoin={'round'}
-                                    strokeWidth={'2'}
-                                    d={'M6 18L18 6M6 6l12 12'}
-                                />
-                            </svg>
-                        </div>
-                    )}
-                    <FadeTransition duration='duration-150' show={showSpinnerOverlay ?? false} appear>
-                        <div
-                            css={tw`absolute w-full h-full rounded flex items-center justify-center`}
-                            style={{ background: 'hsla(211, 10%, 53%, 0.35)', zIndex: 9999 }}
-                        >
-                            <Spinner />
-                        </div>
-                    </FadeTransition>
-                    <div
-                        css={[
-                            tw`bg-gray-900 border border-gray-800 p-3 sm:p-4 md:p-6 rounded-ui shadow-md transition-all duration-150`,
-                            noScroll ? tw`overflow-visible` : tw`overflow-y-scroll`,
-                        ]}
+                            }
+                        }
+                    }}
+                >
+                    <Dialog.Panel
+                        className={`relative m-auto mb-auto flex max-h-[calc(100vh-8rem)] w-full max-w-[95%] flex-col ${
+                            sizes[size]
+                        } ${top ? 'mt-[20%] md:mt-[10%]' : ''}`}
                     >
-                        {children}
-                    </div>
-                </ModalContainer>
-            </ModalMask>
+                        <FadeTransition duration='duration-150' show={showSpinnerOverlay ?? false} appear>
+                            <div
+                                className='absolute flex h-full w-full items-center justify-center rounded'
+                                style={{ background: 'hsla(211, 10%, 53%, 0.35)', zIndex: 9999 }}
+                            >
+                                <Spinner />
+                            </div>
+                        </FadeTransition>
+                        <div
+                            className={`rounded-ui border border-gray-800 bg-gray-900 p-3 shadow-md transition-all duration-150 sm:p-4 md:p-6 ${
+                                noScroll ? 'overflow-visible' : 'overflow-y-scroll'
+                            }`}
+                        >
+                            {children}
+                        </div>
+                        {isDismissable && (
+                            <button
+                                type='button'
+                                aria-label={t('close')}
+                                className='absolute -top-10 end-0 cursor-pointer p-2 text-gray-200 transition-all duration-150 ease-linear hover:rotate-90 hover:text-gray-50 [&>svg]:h-6 [&>svg]:w-6'
+                                onClick={() => setRender(false)}
+                            >
+                                <svg
+                                    xmlns='http://www.w3.org/2000/svg'
+                                    fill='none'
+                                    viewBox='0 0 24 24'
+                                    stroke='currentColor'
+                                    aria-hidden
+                                >
+                                    <path
+                                        strokeLinecap='round'
+                                        strokeLinejoin='round'
+                                        strokeWidth='2'
+                                        d='M6 18L18 6M6 6l12 12'
+                                    />
+                                </svg>
+                            </button>
+                        )}
+                    </Dialog.Panel>
+                </ModalMask>
+            </ModalDialog>
         </FadeTransition>
     );
 }
 
-function PortaledModal({ children, ...props }: ModalProps) {
-    const element = useRef(document.getElementById('modal-portal'));
-
-    return createPortal(<Modal {...props}>{children}</Modal>, element.current!);
-}
-
-export default PortaledModal;
+export default Modal;

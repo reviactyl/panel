@@ -10,8 +10,8 @@ use Database\Factories\ServerFactory;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Illuminate\Database\Query\JoinClause;
@@ -31,7 +31,9 @@ use Znck\Eloquent\Traits\BelongsToThrough;
  * @property int $node_id
  * @property string $name
  * @property string $description
+ * @property string|null $timezone
  * @property string|null $status
+ * @property bool $is_reinstalling
  * @property bool $skip_scripts
  * @property int $owner_id
  * @property int $memory
@@ -158,6 +160,7 @@ class Server extends Model implements Identifiable
         'status' => self::STATUS_INSTALLING,
         'oom_disabled' => true,
         'installed_at' => null,
+        'is_reinstalling' => false,
     ];
 
     /**
@@ -176,6 +179,7 @@ class Server extends Model implements Identifiable
         'name' => 'required|string|min:1|max:191',
         'node_id' => 'required|exists:nodes,id',
         'description' => 'string',
+        'timezone' => 'sometimes|nullable|string|max:64|timezone:all_with_bc',
         'status' => 'nullable|string',
         'memory' => 'required|numeric|min:0',
         'swap' => 'required|numeric|min:-1',
@@ -189,6 +193,7 @@ class Server extends Model implements Identifiable
         'egg_id' => 'required|exists:eggs,id',
         'startup' => 'required|string',
         'skip_scripts' => 'sometimes|boolean',
+        'is_reinstalling' => 'sometimes|boolean',
         'image' => ['required', 'string', 'max:191', 'regex:/^~?[\w\.\/\-:@ ]*$/'],
         'database_limit' => 'present|nullable|integer|min:0',
         'allocation_limit' => 'sometimes|nullable|integer|min:0',
@@ -201,6 +206,7 @@ class Server extends Model implements Identifiable
     protected $casts = [
         'node_id' => 'integer',
         'skip_scripts' => 'boolean',
+        'is_reinstalling' => 'boolean',
         'owner_id' => 'integer',
         'memory' => 'integer',
         'swap' => 'integer',
@@ -220,6 +226,11 @@ class Server extends Model implements Identifiable
         'installed_at' => 'datetime',
     ];
 
+    public function getScheduleTimezone(): string
+    {
+        return $this->timezone ?: config('app.timezone');
+    }
+
     /**
      * Returns the format for server allocations when communicating with the Daemon.
      */
@@ -232,7 +243,7 @@ class Server extends Model implements Identifiable
 
     public function isInstalled(): bool
     {
-        return $this->status !== self::STATUS_INSTALLING && $this->status !== self::STATUS_INSTALL_FAILED;
+        return ! $this->is_reinstalling && $this->status !== self::STATUS_INSTALLING && $this->status !== self::STATUS_INSTALL_FAILED;
     }
 
     public function isSuspended(): bool
@@ -242,6 +253,10 @@ class Server extends Model implements Identifiable
 
     public function getResolvedStatus(): ?string
     {
+        if ($this->is_reinstalling && ! $this->isSuspended()) {
+            return self::STATUS_INSTALLING;
+        }
+
         if (in_array($this->status, [
             self::STATUS_INSTALLING,
             self::STATUS_INSTALL_FAILED,
@@ -313,6 +328,19 @@ class Server extends Model implements Identifiable
     }
 
     /**
+     * A server that skips its egg's install script gains nothing from a reinstall. The one
+     * exception is a server sitting in a failed state, where that report is the way back out.
+     */
+    public function canBeReinstalled(): bool
+    {
+        return ! $this->skip_scripts || in_array($this->status, [
+            self::STATUS_INSTALLING,
+            self::STATUS_INSTALL_FAILED,
+            self::STATUS_REINSTALL_FAILED,
+        ], true);
+    }
+
+    /**
      * Gets the user who owns the server.
      *
      * @return BelongsTo<User, $this>
@@ -323,11 +351,11 @@ class Server extends Model implements Identifiable
     }
 
     /**
-     * @return BelongsTo<ServerCategory, $this>
+     * @return HasMany<ServerCategoryAssignment, $this>
      */
-    public function category(): BelongsTo
+    public function categoryAssignments(): HasMany
     {
-        return $this->belongsTo(ServerCategory::class, 'category_id');
+        return $this->hasMany(ServerCategoryAssignment::class);
     }
 
     /**
@@ -464,11 +492,11 @@ class Server extends Model implements Identifiable
     /**
      * Returns all mounts that have this server has mounted.
      *
-     * @return HasManyThrough<Mount, MountServer, $this>
+     * @return BelongsToMany<Mount, $this>
      */
-    public function mounts(): HasManyThrough
+    public function mounts(): BelongsToMany
     {
-        return $this->hasManyThrough(Mount::class, MountServer::class, 'server_id', 'id', 'id', 'mount_id');
+        return $this->belongsToMany(Mount::class);
     }
 
     /**

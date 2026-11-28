@@ -9,11 +9,11 @@ import SpinnerOverlay from '@/reviactyl/elements/SpinnerOverlay';
 import { ApplicationStore } from '@/state';
 import { httpErrorToHuman } from '@/api/http';
 import { Button } from '@/reviactyl/components/button/index';
-import tw from 'twin.macro';
 import Label from '@/reviactyl/elements/Label';
 import FormikFieldWrapper from '@/reviactyl/elements/FormikFieldWrapper';
 import { Textarea } from '@/reviactyl/elements/Input';
 import { useTranslation } from 'react-i18next';
+import { FaEdit } from 'react-icons/fa';
 
 interface Values {
     name: string;
@@ -25,17 +25,17 @@ const RenameServerBox = () => {
     const { isSubmitting } = useFormikContext<Values>();
 
     return (
-        <TitledGreyBox title={t('rename.title')} css={tw`relative`}>
+        <TitledGreyBox icon={FaEdit} title={t('rename.title')} className='relative'>
             <SpinnerOverlay visible={isSubmitting} />
-            <Form css={tw`mb-0`}>
+            <Form className='mb-0'>
                 <Field id={'name'} name={'name'} label={t('rename.name')} type={'text'} />
-                <div css={tw`mt-6`}>
+                <div className='mt-6'>
                     <Label>{t('rename.description')}</Label>
                     <FormikFieldWrapper name={'description'}>
                         <FormikField as={Textarea} name={'description'} rows={3} />
                     </FormikFieldWrapper>
                 </div>
-                <div css={tw`mt-6 text-right`}>
+                <div className='mt-6 text-right'>
                     <Button type={'submit'}>{t('rename.button')}</Button>
                 </div>
             </Form>
@@ -45,13 +45,13 @@ const RenameServerBox = () => {
 
 export default () => {
     const server = ServerContext.useStoreState((state) => state.server.data!);
-    const setServer = ServerContext.useStoreActions((actions) => actions.server.setServer);
+    const setServerFromState = ServerContext.useStoreActions((actions) => actions.server.setServerFromState);
     const { addError, clearFlashes } = useStoreActions((actions: Actions<ApplicationStore>) => actions.flashes);
 
     const submit = ({ name, description }: Values, { setSubmitting }: FormikHelpers<Values>) => {
         clearFlashes('settings');
         renameServer(server.uuid, name, description)
-            .then(() => setServer({ ...server, name, description }))
+            .then(() => setServerFromState((current) => ({ ...current, name, description })))
             .catch((error) => {
                 console.error(error);
                 addError({ key: 'settings', message: httpErrorToHuman(error) });

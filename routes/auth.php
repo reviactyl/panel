@@ -19,6 +19,8 @@ Route::get('/register', [Auth\RegisterController::class, 'index'])->name('auth.r
 Route::get('/password', [Auth\LoginController::class, 'index'])->name('auth.forgot-password');
 Route::get('/password/reset/{token}', [Auth\LoginController::class, 'index'])->name('auth.reset');
 
+Route::get('/alerts', Auth\AlertController::class)->middleware('throttle:60,1')->name('auth.alerts');
+
 // Social Login Routes
 Route::get('/login/{provider}', [Auth\SocialLoginController::class, 'redirect'])
     ->withoutMiddleware('guest')
@@ -34,6 +36,8 @@ Route::get('/login/{provider}/callback', [Auth\SocialLoginController::class, 'ca
 Route::middleware(['throttle:authentication'])->group(function () {
     // Login endpoints.
     Route::post('/login', [Auth\LoginController::class, 'login'])->middleware('captcha');
+    Route::post('/login/passkey/options', [Auth\PasskeyLoginController::class, 'options'])->name('auth.passkey-options');
+    Route::post('/login/passkey', [Auth\PasskeyLoginController::class, 'store'])->name('auth.passkey-login');
     Route::post('/register', [Auth\RegisterController::class, 'register'])->middleware('captcha');
     Route::post('/login/checkpoint', Auth\LoginCheckpointController::class)->name('auth.login-checkpoint');
 

@@ -8,6 +8,7 @@ interface Props {
     duration?: Duration | [Duration, Duration];
     appear?: boolean;
     unmount?: boolean;
+    afterLeave?: () => void;
     show: boolean;
     children: ReactNode;
 }
@@ -16,8 +17,8 @@ function FadeTransition({ children, duration, ...props }: Props) {
     const [enterDuration, exitDuration] = Array.isArray(duration)
         ? duration
         : !duration
-        ? ['duration-200', 'duration-100']
-        : [duration, duration];
+          ? ['duration-200', 'duration-100']
+          : [duration, duration];
 
     return (
         <Transition

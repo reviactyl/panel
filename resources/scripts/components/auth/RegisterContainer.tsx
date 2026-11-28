@@ -1,16 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import LoginFormContainer from '@/components/auth/LoginFormContainer';
-import { Formik, FormikHelpers } from 'formik';
+import { Formik, FormikErrors, FormikHelpers } from 'formik';
 import { object, string, ref as yupRef } from 'yup';
 import Field from '@/reviactyl/elements/Field';
-import tw from 'twin.macro';
 import { Button } from '@/reviactyl/components/button/index';
 import useFlash from '@/plugins/useFlash';
-import Label from '@/reviactyl/elements/Label';
-import { KeyIcon, UserIcon, MailIcon, EyeIcon, EyeOffIcon } from '@heroicons/react/solid';
+import { KeyIcon, UserIcon, MailIcon } from '@heroicons/react/solid';
+import PasswordVisibilityButton from '@/components/auth/PasswordVisibilityButton';
 import Reaptcha from 'reaptcha';
-import Turnstile from '@/reviactyl/elements/Turnstile';
+import Turnstile, { type TurnstileHandle } from '@/reviactyl/elements/Turnstile';
 import { useStoreState } from 'easy-peasy';
 
 import register from '@/api/auth/register';
@@ -25,10 +24,23 @@ interface Values {
     passwordConfirmation: string;
 }
 
+const validationFields = new Map<string, keyof Values>([
+    ['email', 'email'],
+    ['username', 'username'],
+    ['first_name', 'firstName'],
+    ['name_first', 'firstName'],
+    ['last_name', 'lastName'],
+    ['name_last', 'lastName'],
+    ['password', 'password'],
+    ['password_confirmation', 'passwordConfirmation'],
+]);
+
 const RegisterContainer = () => {
     const { t } = useTranslation('auth');
     const ref = React.useRef<Reaptcha>(null);
-    const { clearFlashes, clearAndAddHttpError } = useFlash();
+    const pendingCaptcha = React.useRef<((token: string) => void) | null>(null);
+    const turnstileRef = React.useRef<TurnstileHandle>(null);
+    const { clearFlashes, clearAndAddHttpError, addError } = useFlash();
     const [show, setShow] = useState(false);
     const [token, setToken] = useState('');
 
@@ -38,24 +50,32 @@ const RegisterContainer = () => {
         clearFlashes();
 
         // Keep session alive for registration
-        const interval = setInterval(() => {
-            fetch('/').catch(() => {
-                /* ignore */
-            });
-        }, 1000 * 60 * 5); // 5 minutes
+        const interval = setInterval(
+            () => {
+                fetch('/').catch(() => {
+                    /* ignore */
+                });
+            },
+            1000 * 60 * 5,
+        ); // 5 minutes
 
         return () => clearInterval(interval);
     }, []);
 
-    const onSubmit = (values: Values, { setSubmitting, setErrors }: FormikHelpers<Values>) => {
-        clearFlashes();
+    const failCaptcha = (setSubmitting: (submitting: boolean) => void) => {
+        if (!pendingCaptcha.current) return;
+        pendingCaptcha.current = null;
+        setToken('');
+        setSubmitting(false);
+        addError({ message: t('captcha-failed') });
+        ref.current?.reset().catch(() => {});
+    };
 
-        // If using reCAPTCHA and no token yet, execute captcha
-        if (provider === 'recaptcha' && !token) {
-            ref.current?.execute();
-            return;
-        }
-
+    const performRegistration = (
+        values: Values,
+        { setSubmitting, setErrors }: FormikHelpers<Values>,
+        captchaToken: string,
+    ) => {
         register({
             email: values.email,
             username: values.username,
@@ -63,7 +83,7 @@ const RegisterContainer = () => {
             last_name: values.lastName,
             password: values.password,
             password_confirmation: values.passwordConfirmation,
-            'g-recaptcha-response': provider === 'recaptcha' ? token : undefined,
+            'g-recaptcha-response': provider === 'recaptcha' ? captchaToken : undefined,
             'cf-turnstile-response': provider === 'turnstile' ? token : undefined,
         })
             .then((response) => {
@@ -74,30 +94,59 @@ const RegisterContainer = () => {
             })
             .catch((error) => {
                 setToken('');
-                if (ref.current) ref.current.reset();
+                ref.current?.reset().catch(() => {});
+                turnstileRef.current?.reset();
 
                 const { response } = error;
-                if (response?.status === 422 && response?.data?.errors) {
-                    const errors: Record<string, string> = {};
-                    Object.keys(response.data.errors).forEach((key) => {
-                        const message = response.data.errors[key][0];
-                        if (key === 'name_first' || key === 'first_name') {
-                            errors.firstName = message;
-                        } else if (key === 'name_last' || key === 'last_name') {
-                            errors.lastName = message;
-                        } else if (key === 'password_confirmation') {
-                            errors.passwordConfirmation = message;
+                if (response?.status === 422 && Array.isArray(response?.data?.errors)) {
+                    const errors: FormikErrors<Values> = {};
+                    const unmapped: string[] = [];
+                    for (const validationError of response.data.errors) {
+                        const field = validationFields.get(validationError?.meta?.source_field);
+                        const message = validationError?.detail;
+                        if (typeof message !== 'string' || !message.trim()) continue;
+
+                        if (field) {
+                            errors[field] ??= message;
                         } else {
-                            errors[key] = message;
+                            unmapped.push(message);
                         }
-                    });
+                    }
                     setErrors(errors);
+                    if (unmapped.length) {
+                        addError({ message: unmapped.join(' ') });
+                    } else if (!Object.keys(errors).length) {
+                        clearAndAddHttpError({ error });
+                    }
                 } else {
                     clearAndAddHttpError({ error });
                 }
 
                 setSubmitting(false);
             });
+    };
+
+    const onSubmit = (values: Values, helpers: FormikHelpers<Values>) => {
+        clearFlashes();
+
+        if (provider === 'recaptcha') {
+            pendingCaptcha.current = (response) => performRegistration(values, helpers, response);
+            Promise.resolve()
+                .then(() => {
+                    if (!ref.current) throw new Error('reCAPTCHA is unavailable.');
+                    return ref.current.execute();
+                })
+                .catch(() => failCaptcha(helpers.setSubmitting));
+            return;
+        }
+
+        if (provider === 'turnstile' && !token.trim()) {
+            helpers.setSubmitting(false);
+            addError({ message: t('captcha-failed') });
+            return;
+        }
+
+        performRegistration(values, helpers, token);
     };
 
     return (
@@ -122,9 +171,9 @@ const RegisterContainer = () => {
                     .oneOf([yupRef('password')], t('register.no-match')),
             })}
         >
-            {({ isSubmitting, setSubmitting, submitForm }) => (
-                <LoginFormContainer title={'Create Account'} css={tw`w-full flex`}>
-                    <div css={tw`grid grid-cols-2 gap-4`}>
+            {({ isSubmitting, setSubmitting }) => (
+                <LoginFormContainer title={'Create Account'} className='flex w-full'>
+                    <div className='grid grid-cols-2 gap-4'>
                         <Field
                             label={t('register.namefirst-label')}
                             placeholder={'John'}
@@ -138,7 +187,7 @@ const RegisterContainer = () => {
                             disabled={isSubmitting}
                         />
                     </div>
-                    <div css={tw`mt-3`}>
+                    <div className='mt-3'>
                         <Field
                             icon={MailIcon}
                             type={'email'}
@@ -148,7 +197,7 @@ const RegisterContainer = () => {
                             disabled={isSubmitting}
                         />
                     </div>
-                    <div css={tw`mt-3`}>
+                    <div className='mt-3'>
                         <Field
                             icon={UserIcon}
                             label={t('register.username-label')}
@@ -157,27 +206,27 @@ const RegisterContainer = () => {
                             disabled={isSubmitting}
                         />
                     </div>
-                    <div css={tw`mt-3 relative`}>
-                        <Label>{t('register.password-label')}</Label>
+                    <div className='mt-3'>
                         <Field
+                            label={t('register.password-label')}
                             icon={KeyIcon}
                             type={show ? 'text' : 'password'}
                             name={'password'}
                             placeholder={'••••••••'}
                             description={t('reset-password.min-length')}
                             disabled={isSubmitting}
+                            endAdornment={
+                                <PasswordVisibilityButton
+                                    visible={show}
+                                    onToggle={() => setShow((visible) => !visible)}
+                                    disabled={isSubmitting}
+                                />
+                            }
                         />
-                        <button
-                            type={'button'}
-                            css={tw`absolute top-[36px] right-[6px] py-2 p-1 text-gray-500`}
-                            onClick={() => setShow(!show)}
-                        >
-                            {show ? <EyeOffIcon className='h-5 w-5' /> : <EyeIcon className='h-5 w-5' />}
-                        </button>
                     </div>
-                    <div css={tw`mt-3 relative`}>
-                        <Label>{t('register.confirm-label')}</Label>
+                    <div className='relative mt-3'>
                         <Field
+                            label={t('register.confirm-label')}
                             icon={KeyIcon}
                             type={show ? 'text' : 'password'}
                             placeholder={'••••••••'}
@@ -185,8 +234,8 @@ const RegisterContainer = () => {
                             disabled={isSubmitting}
                         />
                     </div>
-                    <div css={tw`mt-6`}>
-                        <Button css={tw`w-full !py-3`} type={'submit'} disabled={isSubmitting}>
+                    <div className='mt-6'>
+                        <Button className='w-full py-3!' type={'submit'} disabled={isSubmitting}>
                             {t('register.label')}
                         </Button>
                     </div>
@@ -196,28 +245,33 @@ const RegisterContainer = () => {
                             size={'invisible'}
                             sitekey={recaptcha.siteKey || '_invalid_key'}
                             onVerify={(response) => {
-                                setToken(response);
-                                submitForm();
+                                const submit = pendingCaptcha.current;
+                                if (!submit) return;
+                                if (!response?.trim()) {
+                                    failCaptcha(setSubmitting);
+                                    return;
+                                }
+                                pendingCaptcha.current = null;
+                                submit(response);
                             }}
-                            onExpire={() => {
-                                setSubmitting(false);
-                                setToken('');
-                            }}
+                            onError={() => failCaptcha(setSubmitting)}
+                            onExpire={() => failCaptcha(setSubmitting)}
                         />
                     )}
                     {provider === 'turnstile' && (
-                        <div css={tw`mt-4 flex justify-center`}>
+                        <div className='mt-4 flex justify-center'>
                             <Turnstile
+                                ref={turnstileRef}
                                 siteKey={turnstile.siteKey}
                                 onVerify={(response) => setToken(response)}
                                 onExpire={() => setToken('')}
                             />
                         </div>
                     )}
-                    <div css={tw`mt-4 text-center`}>
+                    <div className='mt-4 text-center'>
                         <Link
                             to={'/auth/login'}
-                            css={tw`text-sm text-reviactyl/80 tracking-wide no-underline hover:text-reviactyl/50`}
+                            className='text-sm tracking-wide text-accent no-underline hover:underline'
                         >
                             Already have an account? Login
                         </Link>

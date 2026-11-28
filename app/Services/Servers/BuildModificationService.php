@@ -47,9 +47,9 @@ class BuildModificationService
             $merge = Arr::only($data, ['oom_disabled', 'memory', 'swap', 'io', 'cpu', 'threads', 'disk', 'allocation_id']);
 
             $server->forceFill(array_merge($merge, [
-                'database_limit' => Arr::get($data, 'database_limit', 0) ?? null,
-                'allocation_limit' => Arr::get($data, 'allocation_limit', 0) ?? null,
-                'backup_limit' => Arr::get($data, 'backup_limit', 0) ?? 0,
+                'database_limit' => Arr::get($data, 'database_limit', $server->database_limit) ?? null,
+                'allocation_limit' => Arr::get($data, 'allocation_limit', $server->allocation_limit) ?? null,
+                'backup_limit' => Arr::get($data, 'backup_limit', $server->backup_limit) ?? 0,
             ]))->saveOrFail();
 
             return $server->refresh();
@@ -101,11 +101,11 @@ class BuildModificationService
         }
 
         if (! empty($data['remove_allocations'])) {
-            foreach ($data['remove_allocations'] as $allocation) {
+            foreach (array_diff($data['remove_allocations'], $data['add_allocations'] ?? []) as $allocation) {
                 // If we are attempting to remove the default allocation for the server, see if we can reassign
                 // to the first provided value in add_allocations. If there is no new first allocation then we
                 // will throw an exception back.
-                if ($allocation === ($data['allocation_id'] ?? $server->allocation_id)) {
+                if ((int) $allocation === (int) ($data['allocation_id'] ?? $server->allocation_id)) {
                     if (empty($freshlyAllocated)) {
                         throw new DisplayException('You are attempting to delete the default allocation for this server but there is no fallback allocation to use.');
                     }

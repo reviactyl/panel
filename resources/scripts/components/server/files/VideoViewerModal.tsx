@@ -1,40 +1,29 @@
 import Modal, { RequiredModalProps } from '@/reviactyl/elements/Modal';
 import { Plyr } from 'plyr-react';
 import 'plyr-react/plyr.css';
-import tw from 'twin.macro';
-import styled from 'styled-components';
-
-const PlayerContainer = styled.div`
-    ${tw`flex items-center justify-center bg-gray-900 rounded-ui overflow-hidden`};
-    min-height: 360px;
-    max-height: 80vh;
-
-    .plyr {
-        ${tw`w-[50%]`};
-    }
-`;
 
 interface Props extends RequiredModalProps {
     videoUrl: string;
     videoName: string;
+    videoMimeType: string;
 }
 
-const VideoViewerModal = ({ videoUrl, videoName, ...modalProps }: Props) => {
+const VideoViewerModal = ({ videoUrl, videoName, videoMimeType, ...modalProps }: Props) => {
     return (
-        <Modal {...modalProps}>
-            <div css={tw`max-w-5xl w-full`}>
-                <div css={tw`mb-4`}>
-                    <h2 css={tw`text-xl font-semibold text-gray-100`}>{videoName}</h2>
+        <Modal {...modalProps} size='lg'>
+            <div className='w-full'>
+                <div className='mb-4'>
+                    <h2 className='text-xl font-semibold break-all text-gray-100'>{videoName}</h2>
                 </div>
 
-                <PlayerContainer>
+                <div className='flex w-full min-w-0 items-center justify-center rounded-ui bg-gray-900 [&_.plyr]:w-full [&_.plyr]:min-w-0 [&_video]:max-h-[calc(100vh-16rem)] [&_video]:object-contain'>
                     <Plyr
                         source={{
                             type: 'video',
                             sources: [
                                 {
                                     src: videoUrl,
-                                    type: 'video/mp4',
+                                    type: videoMimeType,
                                 },
                             ],
                         }}
@@ -51,7 +40,7 @@ const VideoViewerModal = ({ videoUrl, videoName, ...modalProps }: Props) => {
                             ],
                         }}
                     />
-                </PlayerContainer>
+                </div>
             </div>
         </Modal>
     );

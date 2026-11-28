@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useId, useState } from 'react';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import performPasswordReset from '@/api/auth/performPasswordReset';
 import { httpErrorToHuman } from '@/api/http';
 import LoginFormContainer from '@/components/auth/LoginFormContainer';
@@ -9,7 +9,6 @@ import { Formik, FormikHelpers } from 'formik';
 import { object, ref, string } from 'yup';
 import Field from '@/reviactyl/elements/Field';
 import Input from '@/reviactyl/elements/Input';
-import tw from 'twin.macro';
 import Button from '@/reviactyl/elements/Button';
 import { useTranslation } from 'react-i18next';
 
@@ -20,14 +19,12 @@ interface Values {
 
 function ResetPasswordContainer() {
     const { t } = useTranslation('auth');
-    const [email, setEmail] = useState('');
+    const { search } = useLocation();
+    const providedEmail = new URLSearchParams(search).get('email') || '';
+    const [email, setEmail] = useState(providedEmail);
+    const emailId = useId();
 
     const { clearFlashes, addFlash } = useStoreActions((actions: Actions<ApplicationStore>) => actions.flashes);
-
-    const parsed = new URLSearchParams(location.search);
-    if (email.length === 0 && parsed.get('email')) {
-        setEmail(parsed.get('email') || '');
-    }
 
     const params = useParams<'token'>();
 
@@ -61,12 +58,21 @@ function ResetPasswordContainer() {
             })}
         >
             {({ isSubmitting }) => (
-                <LoginFormContainer title={t('reset-password.label')} css={tw`w-full flex`}>
+                <LoginFormContainer title={t('reset-password.label')} className='flex w-full'>
                     <div>
-                        <label>{t('reset-password.email-label')}</label>
-                        <Input value={email} disabled />
+                        <label htmlFor={emailId}>{t('reset-password.email-label')}</label>
+                        <Input
+                            id={emailId}
+                            name='email'
+                            type='email'
+                            autoComplete='email'
+                            required
+                            value={email}
+                            onChange={(event) => setEmail(event.currentTarget.value)}
+                            disabled={!!providedEmail}
+                        />
                     </div>
-                    <div css={tw`mt-6`}>
+                    <div className='mt-6'>
                         <Field
                             label={t('reset-password.new-label')}
                             name={'password'}
@@ -74,22 +80,22 @@ function ResetPasswordContainer() {
                             description={t('reset-password.min-length')}
                         />
                     </div>
-                    <div css={tw`mt-6`}>
+                    <div className='mt-6'>
                         <Field
                             label={t('reset-password.confirm-label')}
                             name={'passwordConfirmation'}
                             type={'password'}
                         />
                     </div>
-                    <div css={tw`mt-6`}>
+                    <div className='mt-6'>
                         <Button size={'xlarge'} type={'submit'} disabled={isSubmitting} isLoading={isSubmitting}>
                             {t('reset-password.label')}
                         </Button>
                     </div>
-                    <div css={tw`mt-3 text-center`}>
+                    <div className='mt-3 text-center'>
                         <Link
                             to={'/auth/login'}
-                            css={tw`text-sm text-reviactyl/80 tracking-wide no-underline hover:text-reviactyl/50`}
+                            className='text-sm tracking-wide text-accent no-underline hover:underline'
                         >
                             {t('return')}
                         </Link>

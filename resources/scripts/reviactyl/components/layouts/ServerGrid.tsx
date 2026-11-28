@@ -1,8 +1,9 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { FaExclamation, FaFloppyDisk, FaGlobe, FaMemory, FaMicrochip } from 'react-icons/fa6';
+import preloadServerConsole from '@/routers/preloadServerConsole';
+import React, { useState } from 'react';
+import { FaFloppyDisk, FaGlobe, FaMemory, FaMicrochip, FaTriangleExclamation } from 'react-icons/fa6';
 import { Link } from 'react-router-dom';
-import { Server } from '@/api/server/getServer';
-import getServerResourceUsage, { ServerStats } from '@/api/server/getServerResourceUsage';
+import { prepareServer, type Server } from '@/api/server/getServer';
+import useServerResources from '@/plugins/useServerResources';
 import { bytesToString, ip, mbToBytes } from '@/lib/formatters';
 import Spinner from '@/reviactyl/elements/Spinner';
 import Card from '@/reviactyl/ui/Card';
@@ -10,12 +11,11 @@ import Title from '@/reviactyl/ui/Title';
 import { StatBlock } from '@/reviactyl/ui/StatBlock';
 import { useTranslation } from 'react-i18next';
 import Blur from '@/reviactyl/ui/Blur';
+import { useStoreState } from '@/state/hooks';
 
 // Determines if the current value is in an alarm threshold so we can show it in red rather
 // than the more faded default style.
-const isAlarmState = (current: number, limit: number): boolean => limit > 0 && current / (limit * 1024 * 1024) >= 0.9;
-
-type Timer = ReturnType<typeof setInterval>;
+const isAlarmState = (current: number, limit: number): boolean => limit > 0 && current / mbToBytes(limit) >= 0.9;
 
 import ChangeCategoryModal from '@/components/dashboard/ChangeCategoryModal';
 
@@ -23,41 +23,20 @@ export default ({
     server,
     className,
     onCategoryChanged,
+    onMove,
     showCategory = true,
 }: {
     server: Server;
     className?: string;
     onCategoryChanged?: () => void;
+    onMove?: () => void;
     showCategory?: boolean;
 }) => {
     const { t } = useTranslation('dashboard/index');
-    const interval = useRef<Timer>(null) as React.MutableRefObject<Timer>;
-    const [isSuspended, setIsSuspended] = useState(server.status === 'suspended');
-    const [stats, setStats] = useState<ServerStats | null>(null);
+    const backgroundIcon = useStoreState((state) => state.designify.data?.cardIconStyle === 'background');
+    const enlargedIcon = useStoreState((state) => state.designify.data?.cardIconSize === 'enlarged');
+    const { ref, stats, isSuspended } = useServerResources(server);
     const [isCategoryModalVisible, setCategoryModalVisible] = useState(false);
-
-    const getStats = () =>
-        getServerResourceUsage(server.uuid)
-            .then((data) => setStats(data))
-            .catch((error) => console.error(error));
-
-    useEffect(() => {
-        setIsSuspended(stats?.isSuspended || server.status === 'suspended');
-    }, [stats?.isSuspended, server.status]);
-
-    useEffect(() => {
-        // Don't waste a HTTP request if there is nothing important to show to the user because
-        // the server is suspended.
-        if (isSuspended) return;
-
-        getStats().then(() => {
-            interval.current = setInterval(() => getStats(), 30000);
-        });
-
-        return () => {
-            void (interval.current && clearInterval(interval.current));
-        };
-    }, [isSuspended]);
 
     const alarms = { cpu: false, memory: false, disk: false };
     if (stats) {
@@ -71,8 +50,18 @@ export default ({
         server.limits.memory !== 0 ? bytesToString(mbToBytes(server.limits.memory)) : t('server.unlimited');
     const cpuLimit = server.limits.cpu !== 0 ? server.limits.cpu + ' %' : t('server.unlimited');
 
+    const statusLabel =
+        stats &&
+        {
+            offline: t('server.offline'),
+            running: t('server.online'),
+            starting: t('server.starting'),
+            stopping: t('server.stopping'),
+        }[stats.status];
+
     // Check if server is in a other state (suspended, transferring, etc.)
-    const isSpecialState = isSuspended || server.isTransferring || (server.status && !stats);
+    const isSpecialState =
+        isSuspended || server.isNodeUnderMaintenance || server.isTransferring || (server.status && !stats);
 
     return (
         <React.Fragment>
@@ -86,23 +75,59 @@ export default ({
                     }}
                 />
             )}
-            <Link to={`/server/${server.id}/`} className={className}>
-                <Card className='!p-6 relative overflow-hidden'>
+            <Link
+                onClick={(event) => {
+                    if (
+                        !event.defaultPrevented &&
+                        event.button === 0 &&
+                        !event.metaKey &&
+                        !event.ctrlKey &&
+                        !event.shiftKey &&
+                        !event.altKey
+                    ) {
+                        prepareServer(server.id);
+                    }
+                }}
+                onPointerEnter={preloadServerConsole}
+                onFocus={preloadServerConsole}
+                onTouchStart={preloadServerConsole}
+                ref={ref}
+                to={`/server/${server.id}/`}
+                className={className}
+            >
+                <Card className='p-6! relative isolate overflow-hidden'>
                     <img
                         src={server.eggImage || '/reviactyl/icon.png'}
-                        className={`absolute right-4 top-1/2 -translate-y-1/2 h-[120px] w-[120px] opacity-20 pointer-events-none select-none`}
+                        alt=''
+                        className={`absolute -z-10 pointer-events-none select-none object-contain ${
+                            backgroundIcon
+                                ? `inset-0 h-full w-full opacity-30 ${enlargedIcon ? 'scale-150' : ''}`
+                                : 'end-4 top-1/2 -translate-y-1/2 h-40 w-40 max-w-[50%] opacity-40'
+                        }`}
                     />
                     <div className='flex items-center justify-between pb-5 gap-x-2'>
                         <div className='flex-1 min-w-0'>
                             <Title className='block max-w-[10ch] truncate text-2xl sm:max-w-none' title={server.name}>
                                 {server.name}
                             </Title>
-                            {showCategory && (
+                            {(showCategory || onMove) && (
                                 <div
+                                    role='button'
+                                    tabIndex={0}
+                                    aria-label={onMove ? `${t('folders.move-server')}: ${server.name}` : undefined}
+                                    onKeyDown={(event) => {
+                                        if (event.key === 'Enter' || event.key === ' ') {
+                                            event.preventDefault();
+                                            event.stopPropagation();
+                                            if (onMove) onMove();
+                                            else setCategoryModalVisible(true);
+                                        }
+                                    }}
                                     onClick={(e) => {
                                         e.preventDefault();
                                         e.stopPropagation();
-                                        setCategoryModalVisible(true);
+                                        if (onMove) onMove();
+                                        else setCategoryModalVisible(true);
                                     }}
                                     className={
                                         'inline-block text-[10px] px-2 py-0.5 rounded-full mt-1 border transition hover:brightness-110 cursor-pointer'
@@ -110,80 +135,88 @@ export default ({
                                     style={
                                         server.category
                                             ? {
-                                                  backgroundColor: `${server.category.color || '#3b82f6'}20`,
-                                                  borderColor: server.category.color || '#3b82f6',
-                                                  color: server.category.color || '#3b82f6',
+                                                  backgroundColor: `color-mix(in srgb, ${server.category.color || '#3b82f6'} 20%, transparent)`,
+                                                  borderColor: `color-mix(in srgb, ${server.category.color || '#3b82f6'} 25%, transparent)`,
+                                                  color: `color-mix(in srgb, ${server.category.color || '#3b82f6'} 25%, rgb(var(--color-100)))`,
                                               }
                                             : {
-                                                  backgroundColor: '#334155',
-                                                  borderColor: '#475569',
-                                                  color: '#94a3b8',
+                                                  backgroundColor: 'var(--color-gray-800)',
+                                                  borderColor: 'var(--color-gray-700)',
+                                                  color: 'var(--color-gray-400)',
                                               }
                                     }
                                 >
-                                    {server.category ? server.category.name : t('categories.set-category')}
+                                    {server.category
+                                        ? server.category.name
+                                        : t(onMove ? 'folders.home' : 'categories.set-category')}
                                 </div>
                             )}
                         </div>
-                        <span
-                            className={`py-1 px-3 text-xs font-medium rounded-ui
-                            ${
-                                stats?.status === 'offline'
-                                    ? 'bg-danger/20 text-danger border border-danger/30'
-                                    : stats?.status === 'running'
-                                    ? 'bg-success/20 text-success border border-success/30'
-                                    : stats?.status === 'starting'
-                                    ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
-                                    : stats?.status === 'stopping'
-                                    ? 'bg-orange-500/20 text-orange-400 border border-orange-500/30'
-                                    : ''
-                            }
-                        `}
-                        >
-                            {stats?.status === 'offline'
-                                ? t('server.offline')
-                                : stats?.status === 'running'
-                                ? t('server.online')
-                                : stats?.status === 'starting'
-                                ? t('server.starting')
-                                : stats?.status === 'stopping'
-                                ? t('server.stopping')
-                                : ''}
-                        </span>
+                        {statusLabel && (
+                            <span
+                                className={`py-1 px-3 text-xs font-medium rounded-ui
+                                ${
+                                    stats?.status === 'offline'
+                                        ? 'bg-danger/20 text-danger-text border border-danger/30'
+                                        : stats?.status === 'running'
+                                          ? 'bg-success/20 text-success-text border border-success/30'
+                                          : stats?.status === 'starting'
+                                            ? 'bg-amber-500/20 text-amber-700 dark:text-amber-400 border border-amber-500/30'
+                                            : stats?.status === 'stopping'
+                                              ? 'bg-orange-500/20 text-orange-700 dark:text-orange-400 border border-orange-500/30'
+                                              : ''
+                                }
+                            `}
+                            >
+                                {statusLabel}
+                            </span>
+                        )}
                     </div>
                     <div
                         className={`${
                             isSpecialState
-                                ? 'flex justify-center items-center min-h-[100px]'
+                                ? 'flex justify-center items-center min-h-25'
                                 : 'grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-4'
                         } mt-4`}
                     >
-                        {!stats || isSuspended ? (
+                        {!stats || isSuspended || server.isNodeUnderMaintenance ? (
                             isSuspended ? (
                                 <React.Fragment>
-                                    <StatBlock className='bg-danger/50 backdrop-blur-sm border border-danger/80'>
-                                        <p>
+                                    <StatBlock className='bg-danger/20 backdrop-blur-xs border border-danger/80'>
+                                        <p className='text-danger-text font-medium'>
                                             {server.status === 'suspended'
                                                 ? t('server.suspended')
                                                 : t('server.connection-error')}
                                         </p>
                                     </StatBlock>
                                 </React.Fragment>
+                            ) : server.isNodeUnderMaintenance ? (
+                                <React.Fragment>
+                                    <StatBlock className='backdrop-blur-xs bg-yellow-500/50 border border-yellow-500/70'>
+                                        <span className='w-4 sm:w-5 text-yellow-700 dark:text-yellow-400'>
+                                            <FaTriangleExclamation />
+                                        </span>
+                                        <p className='text-yellow-700 dark:text-yellow-400 font-medium'>
+                                            {' '}
+                                            {t('server.maintenance')}
+                                        </p>
+                                    </StatBlock>
+                                </React.Fragment>
                             ) : server.isTransferring || server.status ? (
                                 <React.Fragment>
-                                    <StatBlock className='backdrop-blur-sm bg-yellow-500/50 border border-yellow-500/70'>
-                                        <span className='w-4 sm:w-5 text-yellow-500'>
-                                            <FaExclamation />
+                                    <StatBlock className='backdrop-blur-xs bg-yellow-500/50 border border-yellow-500/70'>
+                                        <span className='w-4 sm:w-5 text-yellow-700 dark:text-yellow-400'>
+                                            <FaTriangleExclamation />
                                         </span>
-                                        <p>
+                                        <p className='text-yellow-700 dark:text-yellow-400 font-medium'>
                                             {' '}
                                             {server.isTransferring
                                                 ? t('server.transferring')
                                                 : server.status === 'installing'
-                                                ? t('server.installing')
-                                                : server.status === 'restoring_backup'
-                                                ? t('server.restoring-backup')
-                                                : t('server.unavailable')}
+                                                  ? t('server.installing')
+                                                  : server.status === 'restoring_backup'
+                                                    ? t('server.restoring-backup')
+                                                    : t('server.unavailable')}
                                         </p>
                                     </StatBlock>
                                 </React.Fragment>
@@ -192,7 +225,10 @@ export default ({
                             )
                         ) : (
                             <React.Fragment>
-                                <StatBlock className='backdrop-blur-sm bg-gray-600/20 border border-gray-600/50'>
+                                <StatBlock
+                                    dir='ltr'
+                                    className='backdrop-blur-xs bg-gray-600/20 border border-gray-600/50'
+                                >
                                     <span className='w-4 sm:w-5 text-gray-300'>
                                         <FaGlobe />
                                     </span>
@@ -206,29 +242,38 @@ export default ({
                                             ))}
                                     </Blur>
                                 </StatBlock>
-                                <StatBlock className='backdrop-blur-sm bg-gray-600/20 border border-gray-600/50'>
+                                <StatBlock
+                                    dir='ltr'
+                                    className='backdrop-blur-xs bg-gray-600/20 border border-gray-600/50'
+                                >
                                     <span className='w-4 sm:w-5 text-gray-300'>
                                         <FaMicrochip />
                                     </span>
-                                    <p className={alarms.cpu ? 'text-danger-50' : ''}>
+                                    <p className={alarms.cpu ? 'text-danger-text' : ''}>
                                         {stats.cpuUsagePercent.toFixed(2)}%
                                     </p>
                                     <span className='text-xs sm:text-sm text-gray-300'>/ {cpuLimit}</span>
                                 </StatBlock>
-                                <StatBlock className='backdrop-blur-sm bg-gray-600/20 border border-gray-600/50'>
+                                <StatBlock
+                                    dir='ltr'
+                                    className='backdrop-blur-xs bg-gray-600/20 border border-gray-600/50'
+                                >
                                     <span className='w-4 sm:w-5 text-gray-300'>
                                         <FaMemory />
                                     </span>
-                                    <p className={alarms.memory ? 'text-danger-50' : ''}>
+                                    <p className={alarms.memory ? 'text-danger-text' : ''}>
                                         {bytesToString(stats.memoryUsageInBytes)}
                                     </p>
                                     <span className='text-xs sm:text-sm text-gray-300'>/ {memoryLimit}</span>
                                 </StatBlock>
-                                <StatBlock className='backdrop-blur-sm bg-gray-600/20 border border-gray-600/50'>
+                                <StatBlock
+                                    dir='ltr'
+                                    className='backdrop-blur-xs bg-gray-600/20 border border-gray-600/50'
+                                >
                                     <span className='w-4 sm:w-5 text-gray-300'>
                                         <FaFloppyDisk />
                                     </span>
-                                    <p className={alarms.disk ? 'text-danger-50' : ''}>
+                                    <p className={alarms.disk ? 'text-danger-text' : ''}>
                                         {bytesToString(stats.diskUsageInBytes)}
                                     </p>
                                     <span className='text-xs sm:text-sm text-gray-300'>/ {diskLimit}</span>

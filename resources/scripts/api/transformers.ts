@@ -59,6 +59,7 @@ export const rawDataToServerBackup = ({ attributes }: FractalResponseData): Serv
     isSuccessful: attributes.is_successful,
     isLocked: attributes.is_locked,
     name: attributes.name,
+    format: attributes.format || 'tar.gz',
     ignoredFiles: attributes.ignored_files,
     checksum: attributes.checksum,
     bytes: attributes.bytes,
@@ -73,5 +74,7 @@ export const rawDataToServerEggVariable = ({ attributes }: FractalResponseData):
     defaultValue: attributes.default_value,
     serverValue: attributes.server_value,
     isEditable: attributes.is_editable,
+    isSecret: attributes.is_secret,
+    hasValue: attributes.has_value,
     rules: attributes.rules.split('|'),
 });

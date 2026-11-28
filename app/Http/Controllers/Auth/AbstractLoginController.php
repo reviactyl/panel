@@ -4,8 +4,12 @@ namespace App\Http\Controllers\Auth;
 
 use App\Events\Auth\DirectLogin;
 use App\Exceptions\DisplayException;
+use App\Facades\Activity;
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\RequireTwoFactorAuthentication;
 use App\Models\User;
+use App\Support\LoginDestination;
+use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Auth\StatefulGuard;
@@ -81,11 +85,34 @@ abstract class AbstractLoginController extends Controller
 
         Event::dispatch(new DirectLogin($user, true));
 
+        $destination = LoginDestination::pull($request);
+        $twoFactorRequired = RequireTwoFactorAuthentication::requiresSetup($user);
+
         return new JsonResponse([
             'data' => [
                 'complete' => true,
-                'intended' => $this->redirectPath(),
+                'intended' => $twoFactorRequired ? '/account' : $destination,
+                'two_factor_required' => $twoFactorRequired,
                 'user' => $user->toVueObject(),
+                'csrf_token' => $request->session()->token(),
+            ],
+        ]);
+    }
+
+    protected function sendLoginCheckpointResponse(User $user, Request $request): JsonResponse
+    {
+        Activity::event('auth:checkpoint')->withRequestMetadata()->subject($user)->log();
+
+        $request->session()->put('auth_confirmation_token', [
+            'user_id' => $user->id,
+            'token_value' => $token = Str::random(64),
+            'expires_at' => CarbonImmutable::now()->addMinutes(5),
+        ]);
+
+        return new JsonResponse([
+            'data' => [
+                'complete' => false,
+                'confirmation_token' => $token,
             ],
         ]);
     }

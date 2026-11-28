@@ -1,4 +1,6 @@
+import { loadExtensionRuntime } from './loadExtensionRuntime';
 import { Suspense, lazy, useMemo } from 'react';
+import ErrorBoundary from '@/reviactyl/elements/ErrorBoundary';
 
 interface Props {
     extensionId: string;
@@ -20,6 +22,7 @@ export const ExtensionModule = ({ extensionId, modulePath, exportName }: Props) 
                 let imported: any;
 
                 try {
+                    await loadExtensionRuntime();
                     imported = await import(/* @vite-ignore */ moduleUrl);
                 } catch (error) {
                     console.error('Failed to load extension module.', {
@@ -40,12 +43,14 @@ export const ExtensionModule = ({ extensionId, modulePath, exportName }: Props) 
                     default: selected ?? imported?.default ?? (() => null),
                 };
             }),
-        [extensionId, modulePath, exportName]
+        [extensionId, modulePath, exportName],
     );
 
     return (
-        <Suspense key={`${extensionId}:${modulePath}`} fallback={null}>
-            <LazyComponent />
-        </Suspense>
+        <ErrorBoundary>
+            <Suspense key={`${extensionId}:${modulePath}`} fallback={null}>
+                <LazyComponent />
+            </Suspense>
+        </ErrorBoundary>
     );
 };

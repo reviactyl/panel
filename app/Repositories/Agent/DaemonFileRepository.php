@@ -72,6 +72,20 @@ class DaemonFileRepository extends DaemonRepository
         }
     }
 
+    public function createContent(string $path, string $content): ResponseInterface
+    {
+        Assert::isInstanceOf($this->server, Server::class);
+
+        try {
+            return $this->getHttpClient()->post(
+                sprintf('/api/servers/%s/files/create', $this->server->uuid),
+                ['query' => ['file' => $path], 'body' => $content]
+            );
+        } catch (TransferException $exception) {
+            throw new DaemonConnectionException($exception);
+        }
+    }
+
     /**
      * Return a directory listing for a given path.
      *
@@ -195,7 +209,7 @@ class DaemonFileRepository extends DaemonRepository
      *
      * @throws DaemonConnectionException
      */
-    public function compressFiles(?string $root, array $files): array
+    public function compressFiles(?string $root, array $files, string $format = 'tar.gz'): array
     {
         Assert::isInstanceOf($this->server, Server::class);
 
@@ -206,6 +220,7 @@ class DaemonFileRepository extends DaemonRepository
                     'json' => [
                         'root' => $root ?? '/',
                         'files' => $files,
+                        'format' => $format,
                     ],
                     // Wait for up to 15 minutes for the archive to be completed when calling this endpoint
                     // since it will likely take quite awhile for large directories.
@@ -293,6 +308,24 @@ class DaemonFileRepository extends DaemonRepository
                 [
                     'json' => array_filter($attributes, fn ($value) => ! is_null($value)),
                 ]
+            );
+        } catch (TransferException $exception) {
+            throw new DaemonConnectionException($exception);
+        }
+    }
+
+    /**
+     * Returns all remote file downloads currently being processed for a server.
+     *
+     * @throws DaemonConnectionException
+     */
+    public function getPulls(): ResponseInterface
+    {
+        Assert::isInstanceOf($this->server, Server::class);
+
+        try {
+            return $this->getHttpClient()->get(
+                sprintf('/api/servers/%s/files/pull', $this->server->uuid)
             );
         } catch (TransferException $exception) {
             throw new DaemonConnectionException($exception);

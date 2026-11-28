@@ -95,6 +95,9 @@ return [
 
     'url' => env('APP_URL', 'http://localhost'),
 
+    // Keep generated asset URLs pinned to the public app URL in proxied environments.
+    'asset_url' => env('ASSET_URL', env('APP_URL', 'http://localhost')),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone
@@ -125,6 +128,8 @@ return [
 
     'faker_locale' => env('APP_FAKER_LOCALE', 'en_US'),
 
+    'fileEditor' => 'mo',
+
     /*
     |--------------------------------------------------------------------------
     | Application PWA Configuration
@@ -135,6 +140,17 @@ return [
     */
 
     'pwa' => env('PWA_ENABLED', true),
+
+    /*
+    |--------------------------------------------------------------------------
+    | API Docs Configuration
+    |--------------------------------------------------------------------------
+    |
+    | Enables or Disables API Docs Pages.
+    |
+    */
+
+    'disable_api_docs' => env('DISABLE_API_DOCS', false),
 
     /*
     |--------------------------------------------------------------------------

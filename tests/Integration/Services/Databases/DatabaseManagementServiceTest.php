@@ -9,6 +9,9 @@ use App\Models\Database;
 use App\Models\DatabaseHost;
 use App\Repositories\Eloquent\DatabaseRepository;
 use App\Services\Databases\DatabaseManagementService;
+use App\Services\Databases\DeployServerDatabaseService;
+use App\Services\Databases\Transfer\DatabaseConnectionFactory;
+use Illuminate\Database\DeadlockException;
 use Illuminate\Support\Str;
 use Mockery\MockInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -38,6 +41,63 @@ class DatabaseManagementServiceTest extends IntegrationTestCase
         $this->assertSame('s1_example', DatabaseManagementService::generateUniqueDatabaseName('example', 1));
         $this->assertSame('s123_something_else', DatabaseManagementService::generateUniqueDatabaseName('something_else', 123));
         $this->assertSame('s123_'.Str::repeat('a', 43), DatabaseManagementService::generateUniqueDatabaseName(Str::repeat('a', 100), 123));
+    }
+
+    #[DataProvider('unicodeDatabaseNames')]
+    public function test_generated_names_preserve_utf8_within_the_byte_limit(string $name, string $expected): void
+    {
+        $generated = DatabaseManagementService::generateUniqueDatabaseName($name, 123);
+
+        $this->assertSame('s123_'.$expected, $generated);
+        $this->assertTrue(mb_check_encoding($generated, 'UTF-8'));
+        $this->assertLessThanOrEqual(48, strlen($generated));
+    }
+
+    public static function unicodeDatabaseNames(): array
+    {
+        return [
+            'two-byte boundary' => [str_repeat('é', 24), str_repeat('é', 21)],
+            'three-byte boundary' => [str_repeat('世', 16), str_repeat('世', 14)],
+            'four-byte boundary' => [str_repeat('𐐀', 12), str_repeat('𐐀', 10)],
+            'exact fit' => [str_repeat('a', 40).'世', str_repeat('a', 40).'世'],
+            'mixed boundary' => [str_repeat('a', 41).'世', str_repeat('a', 41)],
+            'short name' => ['世界庫', '世界庫'],
+        ];
+    }
+
+    public function test_unicode_database_creation_uses_a_complete_generated_name(): void
+    {
+        $server = $this->createServerModel(['id' => 123]);
+        DatabaseHost::factory()->create(['node_id' => $server->node_id]);
+        $name = 's123_'.str_repeat('世', 14);
+
+        $this->repository->expects('createDatabase')->with($name, false);
+        $this->repository->expects('createUser')->withAnyArgs();
+        $this->repository->expects('assignUserToDatabase')->with($name, \Mockery::type('string'), '%');
+        $this->repository->expects('flush');
+
+        $database = $this->app->make(DeployServerDatabaseService::class)->handle($server, [
+            'database' => str_repeat('世', 16),
+            'remote' => '%',
+        ]);
+
+        $this->assertSame($name, $database->fresh()->database);
+        $this->assertDatabaseHas('databases', ['id' => $database->id, 'database' => $name]);
+    }
+
+    public function test_deleting_a_database_removes_its_import_account(): void
+    {
+        $server = $this->createServerModel();
+        $host = DatabaseHost::factory()->create(['node_id' => $server->node_id]);
+        $database = Database::factory()->create(['server_id' => $server->id, 'database_host_id' => $host->id]);
+        $this->repository->expects('dropDatabase')->with($database->database)->ordered();
+        $this->mock(DatabaseConnectionFactory::class)->expects('deleteImportUser')->with($database);
+        $this->repository->expects('dropUser')->with($database->username, $database->remote)->ordered();
+        $this->repository->expects('flush');
+
+        $this->getService()->delete($database);
+
+        $this->assertModelMissing($database);
     }
 
     /**
@@ -122,7 +182,7 @@ class DatabaseManagementServiceTest extends IntegrationTestCase
 
         $host = DatabaseHost::factory()->create(['node_id' => $server->node_id]);
 
-        $this->repository->expects('createDatabase')->with($name);
+        $this->repository->expects('createDatabase')->with($name, false);
 
         $username = null;
         $secondUsername = null;
@@ -170,7 +230,7 @@ class DatabaseManagementServiceTest extends IntegrationTestCase
     }
 
     /**
-     * Test that an exception encountered while creating the database leads to the cleanup code
+     * Test that an exception encountered after the database is created leads to the cleanup code
      * being called and any exceptions encountered while cleaning up go unreported.
      */
     public function test_exception_encountered_while_creating_database_attempts_to_cleanup()
@@ -180,19 +240,234 @@ class DatabaseManagementServiceTest extends IntegrationTestCase
 
         $host = DatabaseHost::factory()->create(['node_id' => $server->node_id]);
 
-        $this->repository->expects('createDatabase')->with($name)->andThrows(new \BadMethodCallException());
+        $this->repository->expects('createDatabase')->with($name, false);
+        $this->repository->expects('createUser')->withAnyArgs();
+        $this->repository->expects('assignUserToDatabase')->withAnyArgs()->andThrows(new \BadMethodCallException());
         $this->repository->expects('dropDatabase')->with($name);
         $this->repository->expects('dropUser')->withAnyArgs()->andThrows(new \InvalidArgumentException());
 
-        $this->expectException(\BadMethodCallException::class);
+        try {
+            $this->getService()->create($server, [
+                'remote' => '%',
+                'database' => $name,
+                'database_host_id' => $host->id,
+            ]);
 
-        $this->getService()->create($server, [
-            'remote' => '%',
-            'database' => $name,
-            'database_host_id' => $host->id,
-        ]);
+            $this->fail('Expected database creation to fail.');
+        } catch (\BadMethodCallException) {
+        }
 
         $this->assertDatabaseMissing('databases', ['server_id' => $server->id]);
+    }
+
+    /**
+     * Test that a database which already exists on the host is not dropped when creation fails,
+     * and that a user which was never created is not dropped either.
+     */
+    public function test_cleanup_does_not_drop_resources_it_did_not_create()
+    {
+        $server = $this->createServerModel();
+        $name = DatabaseManagementService::generateUniqueDatabaseName('restored', $server->id);
+
+        $host = DatabaseHost::factory()->create(['node_id' => $server->node_id]);
+
+        $this->repository->expects('createDatabase')->with($name, false)->andThrows(new \RuntimeException('Database exists'));
+        $this->repository->shouldNotReceive('createUser');
+        $this->repository->shouldNotReceive('dropDatabase');
+        $this->repository->shouldNotReceive('dropUser');
+
+        try {
+            $this->getService()->create($server, [
+                'remote' => '%',
+                'database' => $name,
+                'database_host_id' => $host->id,
+            ]);
+
+            $this->fail('Expected database creation to fail.');
+        } catch (\RuntimeException $exception) {
+            $this->assertSame('Database exists', $exception->getMessage());
+        }
+
+        $this->assertDatabaseMissing('databases', ['server_id' => $server->id]);
+    }
+
+    /**
+     * Test that a failure creating the user only drops the database this request created.
+     */
+    public function test_failed_user_creation_only_drops_created_database()
+    {
+        $server = $this->createServerModel();
+        $name = DatabaseManagementService::generateUniqueDatabaseName('something', $server->id);
+
+        $host = DatabaseHost::factory()->create(['node_id' => $server->node_id]);
+
+        $this->repository->expects('createDatabase')->with($name, false);
+        $this->repository->expects('createUser')->withAnyArgs()->andThrows(new \RuntimeException('Access denied'));
+        $this->repository->expects('dropDatabase')->with($name);
+        $this->repository->shouldNotReceive('dropUser');
+        $this->repository->expects('flush')->withNoArgs();
+
+        try {
+            $this->getService()->create($server, [
+                'remote' => '%',
+                'database' => $name,
+                'database_host_id' => $host->id,
+            ]);
+
+            $this->fail('Expected database creation to fail.');
+        } catch (\RuntimeException $exception) {
+            $this->assertSame('Access denied', $exception->getMessage());
+        }
+
+        $this->assertDatabaseMissing('databases', ['server_id' => $server->id]);
+    }
+
+    public function test_sequential_creation_enforces_the_database_limit(): void
+    {
+        $server = $this->createServerModel(['database_limit' => 1]);
+        $host = DatabaseHost::factory()->create(['node_id' => $server->node_id]);
+        $this->repository->shouldReceive('createDatabase', 'createUser', 'assignUserToDatabase', 'flush')->once();
+
+        $this->getService()->create($server, [
+            'database' => "s{$server->id}_first",
+            'database_host_id' => $host->id,
+            'remote' => '%',
+        ]);
+
+        $this->assertSame(1, $server->databases()->count());
+        $this->expectException(TooManyDatabasesException::class);
+        $this->getService()->create($server, [
+            'database' => "s{$server->id}_second",
+            'database_host_id' => $host->id,
+            'remote' => '%',
+        ]);
+    }
+
+    public function test_commit_failure_cleans_up_created_host_resources(): void
+    {
+        $server = $this->createServerModel(['database_limit' => 1]);
+        $host = DatabaseHost::factory()->create(['node_id' => $server->node_id]);
+        $name = "s{$server->id}_commit_failure";
+        $connection = $this->app->make('db')->connection();
+        $pdo = $connection->getPdo();
+        $failingPdo = \Mockery::mock($pdo);
+        $failingPdo->expects('commit')->andThrow(new \PDOException('Commit failed'));
+        $connection->setPdo($failingPdo);
+        $this->repository->expects('createDatabase')->with($name, false);
+        $this->repository->expects('createUser');
+        $this->repository->expects('assignUserToDatabase');
+        $this->repository->expects('dropDatabase')->with($name);
+        $this->repository->expects('dropUser');
+        $this->repository->shouldReceive('flush')->twice();
+
+        try {
+            $this->getService()->create($server, [
+                'database' => $name, 'database_host_id' => $host->id, 'remote' => '%',
+            ]);
+            $this->fail('Expected the panel commit to fail.');
+        } catch (\PDOException $exception) {
+            $this->assertSame('Commit failed', $exception->getMessage());
+        } finally {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            $connection->setPdo($pdo);
+        }
+
+        $this->assertDatabaseMissing('databases', ['server_id' => $server->id]);
+    }
+
+    public static function creationTransactionProvider(): array
+    {
+        return [[false], [true]];
+    }
+
+    #[DataProvider('creationTransactionProvider')]
+    public function test_concurrent_creation_with_one_slot_remaining(bool $readBeforeLock): void
+    {
+        if (! function_exists('pcntl_fork') || config('database.connections.'.config('database.default').'.database') === ':memory:') {
+            $this->markTestSkipped('Requires pcntl and a database shared between processes.');
+        }
+
+        if ($readBeforeLock && ! in_array($this->app->make('db')->connection()->getDriverName(), ['mysql', 'mariadb'])) {
+            $this->markTestSkipped('Snapshot regression requires MySQL or MariaDB repeatable reads.');
+        }
+
+        $server = $this->createServerModel(['database_limit' => 1]);
+        $host = DatabaseHost::factory()->create(['node_id' => $server->node_id]);
+        $data = ['database_host_id' => $host->id, 'remote' => '%'];
+        $sockets = stream_socket_pair(STREAM_PF_UNIX, STREAM_SOCK_STREAM, 0);
+        $connection = $this->app->make('db')->connection();
+        $expectsSnapshotConflict = $readBeforeLock
+            && str_contains($connection->getPdo()->getAttribute(\PDO::ATTR_SERVER_VERSION), 'MariaDB')
+            && (bool) $connection->selectOne('SELECT @@innodb_snapshot_isolation AS enabled')->enabled;
+        $connection->disconnect();
+        $this->repository->shouldReceive('createDatabase', 'createUser', 'assignUserToDatabase', 'flush')->byDefault()->andReturn(true);
+        $pid = pcntl_fork();
+        $this->assertNotSame(-1, $pid);
+
+        if ($pid === 0) {
+            fclose($sockets[0]);
+            stream_set_timeout($sockets[1], 10);
+            fgets($sockets[1]);
+            if ($readBeforeLock) {
+                $connection->statement('SET SESSION TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+                $connection->beginTransaction();
+                $server->databases()->count();
+                fwrite($sockets[1], "snapshot\n");
+            }
+            $connection->beforeExecuting(function () use ($sockets, $readBeforeLock) {
+                static $started = false;
+                if (! $started && ! $readBeforeLock) {
+                    fwrite($sockets[1], "attempting\n");
+                    $started = true;
+                }
+            });
+            try {
+                $this->getService()->create($server, $data + ['database' => "s{$server->id}_second"]);
+                if ($readBeforeLock) {
+                    $connection->commit();
+                }
+                $result = 'created';
+            } catch (TooManyDatabasesException) {
+                $result = 'limit';
+            } catch (DeadlockException $exception) {
+                $previous = $exception->getPrevious();
+                $result = $readBeforeLock && $previous instanceof \PDOException && ($previous->errorInfo[1] ?? null) === 1020
+                    ? 'snapshot_conflict'
+                    : $exception->getMessage();
+            } catch (\Throwable $exception) {
+                $result = get_class($exception).': '.$exception->getMessage();
+            }
+            if ($connection->transactionLevel() > 0) {
+                $connection->rollBack();
+            }
+            fwrite($sockets[1], $result."\n");
+            fclose($sockets[1]);
+            exit(0);
+        }
+
+        fclose($sockets[1]);
+        stream_set_timeout($sockets[0], 10);
+        $this->repository->expects('createDatabase')->andReturnUsing(function () use ($sockets, $readBeforeLock) {
+            fwrite($sockets[0], "start\n");
+            $this->assertSame($readBeforeLock ? "snapshot\n" : "attempting\n", fgets($sockets[0]));
+            usleep(300000);
+
+            return true;
+        });
+        $this->repository->shouldReceive('createUser', 'assignUserToDatabase', 'flush')->once();
+
+        try {
+            $this->getService()->create($server, $data + ['database' => "s{$server->id}_first"]);
+            $result = trim(fgets($sockets[0]));
+        } finally {
+            fclose($sockets[0]);
+            pcntl_waitpid($pid, $status);
+        }
+
+        $this->assertSame($expectsSnapshotConflict ? 'snapshot_conflict' : 'limit', $result);
+        $this->assertSame(1, $server->databases()->count());
     }
 
     public static function invalidDataDataProvider(): array

@@ -1,25 +1,23 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
 import { ServerContext } from '@/state/server';
 import { SocketEvent } from '@/components/server/events';
 import useWebsocketEvent from '@/plugins/useWebsocketEvent';
 import { Line } from 'react-chartjs-2';
 import { useChart, useChartTickLabel } from '@/components/server/console/chart';
-import { hexToRgba } from '@/lib/helpers';
-import { bytesToString } from '@/lib/formatters';
+import { bytesToMb, bytesToString, mbToBytes, megabyteLabel } from '@/lib/formatters';
 import { CloudDownloadIcon, CloudUploadIcon } from '@heroicons/react/solid';
-import { theme } from 'twin.macro';
 import ChartBlock from '@/components/server/console/ChartBlock';
 import Tooltip from '@/reviactyl/elements/tooltip/Tooltip';
 import { useTranslation } from 'react-i18next';
 
-export default () => {
+export default ({ history }: { history?: RefObject<string[]> }) => {
     const { t } = useTranslation('server/console');
     const status = ServerContext.useStoreState((state) => state.status.value);
     const limits = ServerContext.useStoreState((state) => state.server.data!.limits);
     const previous = useRef<Record<'tx' | 'rx', number>>({ tx: -1, rx: -1 });
 
     const cpu = useChartTickLabel(t('cpu'), limits.cpu, '%', 2);
-    const memory = useChartTickLabel(t('memory'), limits.memory, 'MiB');
+    const memory = useChartTickLabel(t('memory'), Math.floor(bytesToMb(mbToBytes(limits.memory))), megabyteLabel());
     const network = useChart(t('network'), {
         sets: 2,
         options: {
@@ -27,7 +25,7 @@ export default () => {
                 y: {
                     ticks: {
                         color: `rgb(${getComputedStyle(document.documentElement)
-                            .getPropertyValue('--color-400')
+                            .getPropertyValue('--text-muted')
                             .trim()})`,
                         callback(value) {
                             return bytesToString(typeof value === 'string' ? parseInt(value, 10) : value);
@@ -35,7 +33,7 @@ export default () => {
                     },
                     grid: {
                         color: `rgb(${getComputedStyle(document.documentElement)
-                            .getPropertyValue('--color-600')
+                            .getPropertyValue('--color-700')
                             .trim()})`,
                     },
                 },
@@ -45,8 +43,12 @@ export default () => {
             return {
                 ...opts,
                 label: !index ? t('network-in') : t('network-out'),
-                borderColor: !index ? theme('colors.blue.400') : theme('colors.amber.400'),
-                backgroundColor: hexToRgba(!index ? theme('colors.blue.700') : theme('colors.amber.700'), 0.5),
+                borderColor: !index
+                    ? `rgb(${getComputedStyle(document.documentElement).getPropertyValue('--text-primary').trim()})`
+                    : '#b45309',
+                backgroundColor: !index
+                    ? `rgb(${getComputedStyle(document.documentElement).getPropertyValue('--color-primary').trim()} / 0.12)`
+                    : 'rgb(180 83 9 / 0.12)',
             };
         },
     });
@@ -59,7 +61,7 @@ export default () => {
         }
     }, [status]);
 
-    useWebsocketEvent(SocketEvent.STATS, (data: string) => {
+    const record = (data: string) => {
         let values: any = {};
         try {
             values = JSON.parse(data);
@@ -67,14 +69,20 @@ export default () => {
             return;
         }
         cpu.push(values.cpu_absolute);
-        memory.push(Math.floor(values.memory_bytes / 1024 / 1024));
+        memory.push(Math.floor(bytesToMb(values.memory_bytes)));
         network.push([
-            previous.current.tx < 0 ? 0 : Math.max(0, values.network.tx_bytes - previous.current.tx),
             previous.current.rx < 0 ? 0 : Math.max(0, values.network.rx_bytes - previous.current.rx),
+            previous.current.tx < 0 ? 0 : Math.max(0, values.network.tx_bytes - previous.current.tx),
         ]);
 
         previous.current = { tx: values.network.tx_bytes, rx: values.network.rx_bytes };
-    });
+    };
+
+    useEffect(() => {
+        history?.current?.splice(0).forEach(record);
+    }, []);
+
+    useWebsocketEvent(SocketEvent.STATS, record);
 
     return (
         <>
@@ -89,10 +97,10 @@ export default () => {
                 legend={
                     <>
                         <Tooltip arrow content={t('inbound')}>
-                            <CloudDownloadIcon className={'mr-2 w-4 h-4 text-blue-400'} />
+                            <CloudDownloadIcon className={'mr-2 w-4 h-4 text-accent'} />
                         </Tooltip>
                         <Tooltip arrow content={t('outbound')}>
-                            <CloudUploadIcon className={'w-4 h-4 text-amber-400'} />
+                            <CloudUploadIcon className={'w-4 h-4 text-amber-700 dark:text-amber-400'} />
                         </Tooltip>
                     </>
                 }

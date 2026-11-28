@@ -1,16 +1,14 @@
-import { useRef, type MouseEvent } from 'react';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { FaBoxArchive, FaEllipsis, FaLock } from 'react-icons/fa6';
 import { format, formatDistanceToNow } from 'date-fns';
 import Spinner from '@/reviactyl/elements/Spinner';
 import { bytesToString } from '@/lib/formatters';
 import Can from '@/reviactyl/elements/Can';
-import useWebsocketEvent from '@/plugins/useWebsocketEvent';
 import BackupContextMenu, { BackupContextMenuHandle } from '@/components/server/backups/BackupContextMenu';
-import tw from 'twin.macro';
+import BackupCompletedCheck from '@/components/server/backups/BackupCompletedCheck';
 import GreyRowBox from '@/reviactyl/elements/GreyRowBox';
-import getServerBackups from '@/api/swr/getServerBackups';
 import { ServerBackup } from '@/api/server/types';
-import { SocketEvent } from '@/components/server/events';
 import { useTranslation } from 'react-i18next';
 
 interface Props {
@@ -20,8 +18,23 @@ interface Props {
 
 export default ({ backup, className }: Props) => {
     const { t } = useTranslation('server/backups');
-    const { mutate } = getServerBackups();
+    const reduceMotion = useReducedMotion();
     const contextMenuRef = useRef<BackupContextMenuHandle>(null);
+    const [wasPending, setWasPending] = useState(backup.completedAt === null);
+    const [justCompleted, setJustCompleted] = useState(false);
+
+    if (wasPending && backup.completedAt !== null) {
+        setWasPending(false);
+        setJustCompleted(backup.isSuccessful);
+    }
+
+    useEffect(() => {
+        if (!justCompleted) return;
+
+        const timeout = setTimeout(() => setJustCompleted(false), 1600);
+
+        return () => clearTimeout(timeout);
+    }, [justCompleted]);
 
     const handleContextMenu = (e: MouseEvent) => {
         if (!backup.completedAt) return;
@@ -30,79 +43,71 @@ export default ({ backup, className }: Props) => {
         contextMenuRef.current?.triggerMenu(e.clientX);
     };
 
-    useWebsocketEvent(`${SocketEvent.BACKUP_COMPLETED}:${backup.uuid}` as SocketEvent, (data) => {
-        try {
-            const parsed = JSON.parse(data);
-
-            mutate(
-                (data) => ({
-                    ...data,
-                    items: data.items.map((b) =>
-                        b.uuid !== backup.uuid
-                            ? b
-                            : {
-                                  ...b,
-                                  isSuccessful: parsed.is_successful || true,
-                                  checksum: (parsed.checksum_type || '') + ':' + (parsed.checksum || ''),
-                                  bytes: parsed.file_size || 0,
-                                  completedAt: new Date(),
-                              }
-                    ),
-                }),
-                false
-            );
-        } catch (e) {
-            console.warn(e);
-        }
-    });
-
     return (
         <GreyRowBox
-            css={tw`flex-wrap md:flex-nowrap items-center`}
-            className={className}
+            className={`flex-wrap items-center md:flex-nowrap ${className || ''}`}
             onContextMenu={handleContextMenu}
         >
-            <div css={tw`flex items-center truncate w-full md:flex-1`}>
-                <div css={tw`mr-4`}>
-                    {backup.completedAt !== null ? (
-                        backup.isLocked ? (
-                            <FaLock className={'text-yellow-500'} />
-                        ) : (
-                            <FaBoxArchive className={'text-gray-300'} />
-                        )
-                    ) : (
-                        <Spinner size={'small'} />
-                    )}
+            <div className='flex w-full items-center truncate md:flex-1'>
+                <div className='mr-4 flex h-4 w-4 shrink-0 items-center justify-center'>
+                    <AnimatePresence mode='wait' initial={false}>
+                        <motion.div
+                            className='flex'
+                            key={backup.completedAt === null ? 'pending' : justCompleted ? 'check' : 'done'}
+                            initial={reduceMotion ? false : { opacity: 0, scale: 0.8 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            exit={reduceMotion ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.8 }}
+                            transition={{ duration: reduceMotion ? 0 : 0.15 }}
+                        >
+                            {backup.completedAt === null ? (
+                                <Spinner size={'small'} />
+                            ) : justCompleted ? (
+                                <BackupCompletedCheck />
+                            ) : backup.isLocked ? (
+                                <FaLock className={'text-yellow-500'} />
+                            ) : (
+                                <FaBoxArchive className={'text-gray-300'} />
+                            )}
+                        </motion.div>
+                    </AnimatePresence>
                 </div>
-                <div css={tw`flex flex-col truncate`}>
-                    <div css={tw`flex items-center text-sm mb-1`}>
+                <div className='flex flex-col truncate'>
+                    <div className='mb-1 flex items-center text-sm'>
                         {backup.completedAt !== null && !backup.isSuccessful && (
-                            <span
-                                css={tw`bg-red-500 py-px px-2 rounded-full text-white text-xs uppercase border border-red-600 mr-2`}
-                            >
+                            <span className='mr-2 rounded-full border border-danger bg-danger px-2 py-px text-xs uppercase text-on-danger'>
                                 {t('failed')}
                             </span>
                         )}
-                        <p css={tw`break-words truncate`}>{backup.name}</p>
+                        <p className='truncate wrap-break-word'>{backup.name}</p>
+                        <span className='ml-2 rounded border border-gray-700 px-1 text-xs text-gray-300'>
+                            {backup.format}
+                        </span>
                         {backup.completedAt !== null && backup.isSuccessful && (
-                            <span css={tw`ml-3 text-gray-300 text-xs font-extralight hidden sm:inline`}>
+                            <span className='ml-3 hidden text-xs font-extralight text-gray-300 sm:inline'>
                                 {bytesToString(backup.bytes)}
                             </span>
                         )}
                     </div>
-                    <p css={tw`mt-1 md:mt-0 text-xs text-gray-400 font-mono truncate`}>{backup.checksum}</p>
+                    <p className='mt-1 truncate font-mono text-xs text-gray-400 md:mt-0'>{backup.checksum}</p>
                 </div>
             </div>
-            <div css={tw`flex-1 md:flex-none md:w-48 mt-4 md:mt-0 md:ml-8 md:text-center`}>
-                <p title={format(backup.createdAt, 'ddd, MMMM do, yyyy HH:mm:ss')} css={tw`text-sm`}>
+            <div className='mt-4 flex-1 md:mt-0 md:ml-8 md:w-48 md:flex-none md:text-center'>
+                <p title={format(backup.createdAt, 'ddd, MMMM do, yyyy HH:mm:ss')} className='text-sm'>
                     {formatDistanceToNow(backup.createdAt, { includeSeconds: true, addSuffix: true })}
                 </p>
-                <p css={tw`text-2xs text-gray-600 uppercase mt-1`}>{t('created')}</p>
+                <p className='mt-1 text-2xs uppercase text-muted'>{t('created')}</p>
             </div>
-            <Can action={['backup.download', 'backup.restore', 'backup.delete']} matchAny>
-                <div css={tw`mt-4 md:mt-0 ml-6`} style={{ marginRight: '-0.5rem' }}>
+            <Can
+                action={
+                    backup.isSuccessful
+                        ? ['backup.create', 'backup.download', 'backup.restore', 'backup.delete']
+                        : 'backup.delete'
+                }
+                matchAny={backup.isSuccessful}
+            >
+                <div className='mt-4 ml-6 md:mt-0' style={{ marginRight: '-0.5rem' }}>
                     {!backup.completedAt ? (
-                        <div css={tw`p-2 invisible`}>
+                        <div className='invisible p-2'>
                             <FaEllipsis />
                         </div>
                     ) : (

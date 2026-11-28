@@ -2,8 +2,10 @@
 
 namespace App\Filament\Resources\Extensions;
 
+use App\Filament\Concerns\AuthorizesAdminResource;
 use App\Filament\Resources\Extensions\Pages\ListExtensions;
 use App\Models\Extension;
+use App\Services\Acl\RolePermission;
 use App\Services\Extensions\ExtensionManager;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
@@ -16,6 +18,10 @@ use Filament\Tables\Table;
 
 class ExtensionResource extends Resource
 {
+    use AuthorizesAdminResource;
+
+    protected static string $permissionResource = RolePermission::RESOURCE_EXTENSIONS;
+
     protected static ?string $model = Extension::class;
 
     protected static ?int $navigationSort = 1;
@@ -46,7 +52,9 @@ class ExtensionResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        return Extension::count() > 0 ? (string) Extension::count() : null;
+        $count = Extension::count();
+
+        return $count > 0 ? (string) $count : null;
     }
 
     public static function table(Table $table): Table
@@ -95,12 +103,13 @@ class ExtensionResource extends Resource
                     ->icon('heroicon-o-check-circle')
                     ->label(trans('admin/extensions.actions.enable'))
                     ->visible(fn (Extension $record): bool => ! $record->enabled)
+                    ->authorize(fn (Extension $record): bool => static::canEdit($record))
                     ->action(function (Extension $record): void {
                         try {
                             app(ExtensionManager::class)->enable($record->identifier);
-                            Notification::make()->title(trans('admin/extensions.alerts.enabled'))->success()->send();
+                            Notification::make()->title(trans('admin/extensions.alerts.enabled'))->success()->sendToDatabase(auth()->user())->send();
                         } catch (\Throwable $exception) {
-                            Notification::make()->title(trans('admin/extensions.alerts.enable_failed'))->body($exception->getMessage())->danger()->send();
+                            Notification::make()->title(trans('admin/extensions.alerts.enable_failed'))->body($exception->getMessage())->danger()->sendToDatabase(auth()->user())->send();
                         }
                     }),
 
@@ -109,12 +118,13 @@ class ExtensionResource extends Resource
                     ->label(trans('admin/extensions.actions.disable'))
                     ->icon('heroicon-o-pause-circle')
                     ->visible(fn (Extension $record): bool => $record->enabled)
+                    ->authorize(fn (Extension $record): bool => static::canEdit($record))
                     ->action(function (Extension $record): void {
                         try {
                             app(ExtensionManager::class)->disable($record->identifier);
-                            Notification::make()->title(trans('admin/extensions.alerts.disabled'))->success()->send();
+                            Notification::make()->title(trans('admin/extensions.alerts.disabled'))->success()->sendToDatabase(auth()->user())->send();
                         } catch (\Throwable $exception) {
-                            Notification::make()->title(trans('admin/extensions.alerts.disable_failed'))->body($exception->getMessage())->danger()->send();
+                            Notification::make()->title(trans('admin/extensions.alerts.disable_failed'))->body($exception->getMessage())->danger()->sendToDatabase(auth()->user())->send();
                         }
                     }),
 
@@ -124,9 +134,9 @@ class ExtensionResource extends Resource
                     ->action(function (Extension $record): void {
                         try {
                             app(ExtensionManager::class)->remove($record->identifier);
-                            Notification::make()->title(trans('admin/extensions.alerts.uninstalled'))->success()->send();
+                            Notification::make()->title(trans('admin/extensions.alerts.uninstalled'))->success()->sendToDatabase(auth()->user())->send();
                         } catch (\Throwable $exception) {
-                            Notification::make()->title(trans('admin/extensions.alerts.uninstall_failed'))->body($exception->getMessage())->danger()->send();
+                            Notification::make()->title(trans('admin/extensions.alerts.uninstall_failed'))->body($exception->getMessage())->danger()->sendToDatabase(auth()->user())->send();
                         }
                     }),
             ]);

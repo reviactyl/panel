@@ -1,22 +1,32 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Websocket } from '@/plugins/Websocket';
 import { ServerContext } from '@/state/server';
 import getWebsocketToken from '@/api/server/getWebsocketToken';
-import ContentContainer from '@/reviactyl/elements/ContentContainer';
 import { motion } from 'framer-motion';
 import Spinner from '@/reviactyl/elements/Spinner';
-import tw from 'twin.macro';
+import Button from '@/reviactyl/elements/Button';
 import { useTranslation } from 'react-i18next';
 import { FaTriangleExclamation } from 'react-icons/fa6';
+import { useSubuserPreview } from '@/context/SubuserPreviewContext';
+import { PreviewWebsocket } from '@/plugins/PreviewWebsocket';
+import { store } from '@/state';
+import { recordSocketStats, recordSocketStatus, resourceCacheScope } from '@/context/ServerResourcesContext';
 
 const reconnectErrors = ['jwt: exp claim is invalid', 'jwt: created too far in past (denylist)'];
 
 export default () => {
     const { t } = useTranslation('server/console');
+    const { session } = useSubuserPreview();
     let updatingToken = false;
+    const acquiringToken = useRef<string | null>(null);
+    const connectionGeneration = useRef(0);
     const [error, setError] = useState<'connecting' | string>('');
     const { connected, instance } = ServerContext.useStoreState((state) => state.socket);
     const uuid = ServerContext.useStoreState((state) => state.server.data?.uuid);
+    const isSuspended = ServerContext.useStoreState((state) => state.server.data?.status === 'suspended');
+    const liveState = useRef({ sessionUuid: session?.uuid, isSuspended });
+    liveState.current = { sessionUuid: session?.uuid, isSuspended };
+    const resourceScope = () => resourceCacheScope(store.getState().user.data?.uuid, liveState.current.sessionUuid);
     const setServerStatus = ServerContext.useStoreActions((actions) => actions.status.setServerStatus);
     const { setInstance, setConnectionState } = ServerContext.useStoreActions((actions) => actions.socket);
 
@@ -33,7 +43,11 @@ export default () => {
     };
 
     const connect = (uuid: string) => {
-        const socket = new Websocket();
+        if (acquiringToken.current === uuid) return;
+        acquiringToken.current = uuid;
+        const generation = connectionGeneration.current;
+
+        const socket = session ? new PreviewWebsocket(uuid) : new Websocket();
 
         socket.on('auth success', () => setConnectionState(true));
         socket.on('SOCKET_CLOSE', () => setConnectionState(false));
@@ -44,7 +58,17 @@ export default () => {
             setError('connecting');
             setConnectionState(false);
         });
-        socket.on('status', (status) => setServerStatus(status));
+        socket.on('status', (status) => {
+            setServerStatus(status);
+            recordSocketStatus(resourceScope(), uuid, status);
+        });
+        socket.on('stats', (data: string) => {
+            try {
+                recordSocketStats(resourceScope(), uuid, JSON.parse(data), liveState.current.isSuspended);
+            } catch {
+                // Ignore malformed stats frames.
+            }
+        });
 
         socket.on('daemon error', (message) => {
             console.warn('Got error message from daemon socket:', message);
@@ -60,7 +84,7 @@ export default () => {
                 updateToken(uuid, socket);
             } else {
                 setError(
-                    'There was an error validating the credentials provided for the websocket. Please refresh the page.'
+                    'There was an error validating the credentials provided for the websocket. Please refresh the page.',
                 );
             }
         });
@@ -81,13 +105,24 @@ export default () => {
 
         getWebsocketToken(uuid)
             .then((data) => {
+                if (generation !== connectionGeneration.current) return;
                 // Connect and then set the authentication token.
                 socket.setToken(data.token).connect(data.socket);
 
                 // Once that is done, set the instance.
                 setInstance(socket);
             })
-            .catch((error) => console.error(error));
+            .catch((error) => {
+                if (generation !== connectionGeneration.current) return;
+                console.error(error);
+                setError('token');
+                setConnectionState(false);
+            })
+            .finally(() => {
+                if (generation === connectionGeneration.current && acquiringToken.current === uuid) {
+                    acquiringToken.current = null;
+                }
+            });
     };
 
     useEffect(() => {
@@ -101,35 +136,55 @@ export default () => {
     }, [instance]);
 
     useEffect(() => {
+        setError('');
         // If there is already an instance or there is no server, just exit out of this process
         // since we don't need to make a new connection.
-        if (instance || !uuid) {
-            return;
+        if (!instance && uuid) {
+            connect(uuid);
         }
 
-        connect(uuid);
-    }, [uuid]);
+        return () => {
+            connectionGeneration.current += 1;
+            acquiringToken.current = null;
+        };
+    }, [uuid, session?.uuid]);
 
     return error ? (
         <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.15, ease: 'easeIn' }}
-            css={tw`fixed top-4 right-4 z-50 bg-danger border-danger/50 py-2 px-4 rounded-lg shadow-lg`}
+            role={error === 'connecting' ? 'status' : 'alert'}
+            className='rounded-ui border border-danger/80 bg-danger/40 backdrop-blur-sm px-4 py-2 shadow-lg mt-2 mx-2 -mb-1'
         >
-            <ContentContainer css={tw`flex items-center justify-center`}>
+            <div className='flex flex-wrap items-center justify-center gap-y-2'>
                 {error === 'connecting' ? (
                     <>
-                        <Spinner size={'small'} />
-                        <p css={tw`ml-2 text-sm text-red-100`}>{t('connection-trouble')}</p>
+                        <Spinner className='not-lg:h-3 not-lg:w-4' size={'small'} />
+                        <p className='ml-2 text-sm text-danger-text'>{t('connection-trouble')}</p>
                     </>
                 ) : (
                     <>
-                        <FaTriangleExclamation css={tw`text-red-400`} />
-                        <p css={tw`ml-2 text-sm text-white`}>{error}</p>
+                        <FaTriangleExclamation className='text-red-700 dark:text-red-400' />
+                        <p className='ml-2 text-sm text-gray-100'>
+                            {error === 'token' ? t('connection-error') : error}
+                        </p>
+                        {error === 'token' && uuid && (
+                            <Button
+                                type='button'
+                                size='xsmall'
+                                className='ml-3'
+                                onClick={() => {
+                                    setError('connecting');
+                                    connect(uuid);
+                                }}
+                            >
+                                {t('retry')}
+                            </Button>
+                        )}
                     </>
                 )}
-            </ContentContainer>
+            </div>
         </motion.div>
     ) : null;
 };

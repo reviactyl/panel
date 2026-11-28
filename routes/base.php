@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\SoftwareUpdateStatusController;
 use App\Http\Controllers\Base;
 use App\Http\Middleware\AdminAuthenticate;
 use App\Http\Middleware\RequireTwoFactorAuthentication;
@@ -10,18 +11,28 @@ Route::get('/account', [Base\IndexController::class, 'index'])
     ->withoutMiddleware(RequireTwoFactorAuthentication::class)
     ->name('account');
 
-Route::get('/locales/locale.json', Base\LocaleController::class)
-    ->withoutMiddleware(['auth', RequireTwoFactorAuthentication::class])
-    ->where('namespace', '.*');
-
-Route::get('/locales/list.json', [Base\LocaleController::class, 'list'])
-    ->withoutMiddleware(['auth', RequireTwoFactorAuthentication::class]);
+Route::get('/passkey/{path?}', [Base\IndexController::class, 'index'])
+    ->withoutMiddleware(RequireTwoFactorAuthentication::class)
+    ->where('path', '.*')
+    ->name('passkey');
 
 Route::get('/manifest.json', [Base\PwaManifestController::class, 'index'])
     ->withoutMiddleware(['auth', RequireTwoFactorAuthentication::class]);
 
+Route::get('/storage/designify/{filename}', Base\DesignifyImageController::class)
+    ->where('filename', '[a-zA-Z0-9]{40}\.(png|jpe?g|gif|webp|ico|avif|bmp)')
+    ->withoutMiddleware(['auth', 'auth.session', RequireTwoFactorAuthentication::class]);
+
+Route::get('/images/eggs/{egg:uuid}/{version}/image', Base\EggImageController::class)
+    ->where('version', '[a-f0-9]{32}')
+    ->name('egg-image');
+
 Route::get('/status/{server}', [Base\IndexController::class, 'index'])
     ->withoutMiddleware(['auth', 'auth.session', RequireTwoFactorAuthentication::class]);
+
+Route::get('/admin/software-updates/status', SoftwareUpdateStatusController::class)
+    ->middleware(AdminAuthenticate::class)
+    ->name('admin.software-updates.status');
 
 Route::prefix('preview')
     ->middleware(['auth', AdminAuthenticate::class])
@@ -32,4 +43,4 @@ Route::prefix('preview')
     });
 
 Route::get('/{react}', [Base\IndexController::class, 'index'])
-    ->where('react', '^(?!(\/)?(api|auth|admin|preview|designify|daemon)).+');
+    ->where('react', '^(?!(\/)?(api|auth|admin|preview|designify|daemon|docs)).+');

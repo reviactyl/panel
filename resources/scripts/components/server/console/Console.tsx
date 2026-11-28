@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { SearchBarAddon } from '@/plugins/XtermSearchBarAddon';
 import { ITerminalAddon, ITerminalOptions, ITheme, Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
@@ -9,8 +9,6 @@ import { ScrollDownHelperAddon } from '@/plugins/XtermScrollDownHelperAddon';
 import SpinnerOverlay from '@/reviactyl/elements/SpinnerOverlay';
 import { ServerContext } from '@/state/server';
 import { usePermissions } from '@/plugins/usePermissions';
-import { theme as th } from 'twin.macro';
-import useEventListener from '@/plugins/useEventListener';
 import { debounce } from 'debounce';
 import { usePersistedState } from '@/plugins/usePersistedState';
 import { SocketEvent, SocketRequest } from '@/components/server/events';
@@ -20,6 +18,7 @@ import { ChevronDoubleRightIcon } from '@heroicons/react/solid';
 import '@xterm/xterm/css/xterm.css';
 import styles from './style.module.css';
 import { useTranslation } from 'react-i18next';
+import useTheme from '@/plugins/useTheme';
 
 const theme: ITheme = {
     background: 'transparent',
@@ -30,7 +29,7 @@ const terminalProps: ITerminalOptions = {
     cursorStyle: 'underline',
     allowTransparency: true,
     fontSize: 12,
-    fontFamily: th('fontFamily.mono'),
+    fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace',
     allowProposedApi: true,
     theme: theme,
 };
@@ -40,13 +39,8 @@ export default () => {
     const containerText = ServerContext.useStoreState((state) => state.server.data?.containerText);
     const TERMINAL_PRELUDE = `\u001b[1m\u001b[33m${containerText} \u001b[0m`;
     const ref = useRef<HTMLDivElement>(null);
-    const terminal = useMemo(() => new Terminal({ ...terminalProps }), []);
-    const fitAddon = new FitAddon();
-    const searchAddon = new SearchAddon();
-    const searchBar = new SearchBarAddon(searchAddon);
-    const webLinksAddon = new WebLinksAddon();
-    const unicode11Addon = new Unicode11Addon();
-    const scrollDownHelperAddon = new ScrollDownHelperAddon();
+    const terminalRef = useRef<Terminal | null>(null);
+    const { dark, revision } = useTheme();
     const { connected, instance } = ServerContext.useStoreState((state) => state.socket);
     const [canSendCommands] = usePermissions(['control.console']);
     const serverId = ServerContext.useStoreState((state) => state.server.data!.id);
@@ -55,28 +49,39 @@ export default () => {
     const [historyIndex, setHistoryIndex] = useState(-1);
 
     const handleConsoleOutput = (line: string, prelude = false) =>
-        terminal.writeln((prelude ? TERMINAL_PRELUDE : '') + line.replace(/(?:\r\n|\r|\n)$/im, '') + '\u001b[0m');
+        terminalRef.current?.writeln(
+            (prelude ? TERMINAL_PRELUDE : '') + line.replace(/(?:\r\n|\r|\n)$/im, '') + '\u001b[0m',
+        );
 
     const handleTransferStatus = (status: string) => {
         switch (status) {
             // Sent by either the source or target node if a failure occurs.
             case 'failure':
-                terminal.writeln(TERMINAL_PRELUDE + 'Transfer has failed.\u001b[0m');
+                terminalRef.current?.writeln(TERMINAL_PRELUDE + 'Transfer has failed.\u001b[0m');
                 return;
         }
     };
 
     const handleDaemonErrorOutput = (line: string) =>
-        terminal.writeln(
-            TERMINAL_PRELUDE + '\u001b[1m\u001b[41m' + line.replace(/(?:\r\n|\r|\n)$/im, '') + '\u001b[0m'
+        terminalRef.current?.writeln(
+            TERMINAL_PRELUDE + '\u001b[1m\u001b[41m' + line.replace(/(?:\r\n|\r|\n)$/im, '') + '\u001b[0m',
         );
 
     const handlePowerChangeEvent = (state: string) =>
-        terminal.writeln(TERMINAL_PRELUDE + 'Server marked as ' + state + '...\u001b[0m');
+        terminalRef.current?.writeln(TERMINAL_PRELUDE + 'Server marked as ' + state + '...\u001b[0m');
 
     const handleCommandKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+        if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) {
+            return;
+        }
+
         if (e.key === 'ArrowUp') {
             const newIndex = Math.min(historyIndex + 1, history!.length - 1);
+
+            if (newIndex === historyIndex) {
+                e.preventDefault();
+                return;
+            }
 
             setHistoryIndex(newIndex);
             e.currentTarget.value = history![newIndex] || '';
@@ -88,6 +93,10 @@ export default () => {
 
         if (e.key === 'ArrowDown') {
             const newIndex = Math.max(historyIndex - 1, -1);
+
+            if (newIndex === historyIndex) {
+                return;
+            }
 
             setHistoryIndex(newIndex);
             e.currentTarget.value = history![newIndex] || '';
@@ -104,68 +113,108 @@ export default () => {
     };
 
     useEffect(() => {
-        if (connected && ref.current && !terminal.element) {
-            terminal.loadAddon(fitAddon);
-            terminal.loadAddon(searchAddon);
-            terminal.loadAddon(searchBar as unknown as ITerminalAddon);
-            terminal.loadAddon(webLinksAddon);
-            terminal.loadAddon(unicode11Addon);
-            terminal.loadAddon(scrollDownHelperAddon);
+        const container = ref.current;
+        if (!container) return;
 
-            terminal.open(ref.current);
-            terminal.unicode.activeVersion = '11';
-            fitAddon.fit();
+        const terminal = new Terminal({ ...terminalProps });
+        const fitAddon = new FitAddon();
+        const searchAddon = new SearchAddon();
+        const searchBar = new SearchBarAddon(searchAddon);
+        terminalRef.current = terminal;
+        terminal.loadAddon(fitAddon);
+        terminal.loadAddon(searchAddon);
+        terminal.loadAddon(searchBar as unknown as ITerminalAddon);
+        terminal.loadAddon(new WebLinksAddon());
+        terminal.loadAddon(new Unicode11Addon());
+        terminal.loadAddon(new ScrollDownHelperAddon());
 
-            // Add support for capturing keys
-            terminal.attachCustomKeyEventHandler((e: KeyboardEvent) => {
-                if ((e.ctrlKey || e.metaKey) && e.key === 'c') {
-                    document.execCommand('copy');
-                    return false;
-                } else if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
-                    e.preventDefault();
-                    searchBar.show();
-                    return false;
-                } else if (e.key === 'Escape') {
-                    searchBar.hide();
-                }
+        terminal.open(container);
+        terminal.unicode.activeVersion = '11';
+        fitAddon.fit();
+
+        terminal.attachCustomKeyEventHandler((e: KeyboardEvent) => {
+            if (e.type !== 'keydown') {
                 return true;
-            });
-
-            if (ref.current) {
-                let lastY = 0;
-
-                ref.current.addEventListener(
-                    'touchstart',
-                    (e) => {
-                        lastY = e.touches[0]?.clientY ?? 0;
-                    },
-                    { passive: true }
-                );
-
-                ref.current.addEventListener(
-                    'touchmove',
-                    (e) => {
-                        const currentY = e.touches[0]?.clientY ?? lastY;
-                        const dy = lastY - currentY;
-                        lastY = currentY;
-                        const lines = Math.round(dy / (terminal.options.fontSize ?? 12));
-                        if (lines !== 0) terminal.scrollLines(lines);
-                        e.preventDefault(); // prvent scroll
-                    },
-                    { passive: false }
-                );
             }
+
+            if ((e.ctrlKey || e.metaKey) && e.key === 'c') {
+                document.execCommand('copy');
+                return false;
+            } else if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
+                e.preventDefault();
+                searchBar.show();
+                return false;
+            } else if (e.key === 'Escape') {
+                searchBar.hide();
+            }
+            return true;
+        });
+
+        let lastY = 0;
+        const handleTouchStart = (e: TouchEvent) => {
+            lastY = e.touches[0]?.clientY ?? 0;
+        };
+        const handleTouchMove = (e: TouchEvent) => {
+            const currentY = e.touches[0]?.clientY ?? lastY;
+            const dy = lastY - currentY;
+            lastY = currentY;
+            const lines = Math.round(dy / (terminal.options.fontSize ?? 12));
+            if (lines !== 0) terminal.scrollLines(lines);
+            e.preventDefault();
+        };
+        const handleResize = debounce(() => fitAddon.fit(), 100);
+
+        container.addEventListener('touchstart', handleTouchStart, { passive: true });
+        container.addEventListener('touchmove', handleTouchMove, { passive: false });
+        window.addEventListener('resize', handleResize);
+
+        return () => {
+            window.removeEventListener('resize', handleResize);
+            handleResize.clear();
+            container.removeEventListener('touchstart', handleTouchStart);
+            container.removeEventListener('touchmove', handleTouchMove);
+            terminalRef.current = null;
+            terminal.dispose();
+        };
+    }, []);
+
+    useEffect(() => {
+        const styles = getComputedStyle(document.documentElement);
+        // Xterm's alpha-color parser requires comma-separated RGB channels.
+        const color = (name: string) => `rgb(${styles.getPropertyValue(name).trim().split(/\s+/).join(', ')})`;
+        const foreground = color('--color-100');
+        if (terminalRef.current) {
+            terminalRef.current.options.theme = {
+                background: color('--color-950'),
+                foreground,
+                cursor: foreground,
+                selectionBackground: color('--color-primary'),
+                selectionInactiveBackground: color('--color-primary'),
+                selectionForeground: color('--foreground-primary'),
+                ...(dark
+                    ? {}
+                    : {
+                          black: '#18181b',
+                          red: '#b91c1c',
+                          green: '#166534',
+                          yellow: '#854d0e',
+                          blue: '#1d4ed8',
+                          magenta: '#86198f',
+                          cyan: '#155e75',
+                          white: '#52525b',
+                          brightBlack: '#52525b',
+                          brightRed: '#b91c1c',
+                          brightGreen: '#166534',
+                          brightYellow: '#854d0e',
+                          brightBlue: '#1d4ed8',
+                          brightMagenta: '#86198f',
+                          brightCyan: '#155e75',
+                          brightWhite: '#18181b',
+                      }),
+            };
+            terminalRef.current.options.minimumContrastRatio = 4.5;
         }
-    }, [terminal, connected]);
-
-    useEventListener(
-        'resize',
-        debounce(() => {
-            if (terminal.element) {
-                fitAddon.fit();
-            }
-        }, 100)
-    );
+    }, [dark, revision]);
 
     useEffect(() => {
         const listeners: Record<string, (s: string) => void> = {
@@ -181,7 +230,7 @@ export default () => {
         if (connected && instance) {
             // Do not clear the console if the server is being transferred.
             if (!isTransferring) {
-                terminal.clear();
+                terminalRef.current?.clear();
             }
 
             Object.entries(listeners).forEach(([key, listener]) => {
@@ -200,10 +249,12 @@ export default () => {
     }, [connected, instance]);
 
     return (
-        <div className={classNames(styles.terminal, 'relative')}>
+        <div dir='ltr' className={classNames(styles.terminal, 'relative')}>
             <SpinnerOverlay visible={!connected} size={'large'} />
             <div
-                className={classNames(styles.container, styles.overflows_container, { 'rounded-b': !canSendCommands })}
+                className={classNames(styles.container, styles.overflows_container, {
+                    'rounded-b': !canSendCommands,
+                })}
             >
                 <div className={'h-full'}>
                     <div id={styles.terminal} ref={ref} />
@@ -224,7 +275,7 @@ export default () => {
                     <div
                         className={classNames(
                             'text-gray-100 peer-focus:text-gray-50 peer-focus:animate-pulse',
-                            styles.command_icon
+                            styles.command_icon,
                         )}
                     >
                         <ChevronDoubleRightIcon className={'w-4 h-4'} />

@@ -2,7 +2,13 @@
 
 namespace App\Filament\Resources\Users\RelationManagers;
 
+use App\Filament\AdminAccess;
+use App\Filament\Concerns\AuthorizesAdminRelation;
+use App\Filament\Resources\Servers\ServerResource;
+use App\Helpers\StorageUnit;
 use App\Models\Server;
+use App\Services\Acl\RolePermission;
+use App\Services\Servers\ServerDeletionService;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
@@ -11,10 +17,16 @@ use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Throwable;
 
 class ServersRelationManager extends RelationManager
 {
+    use AuthorizesAdminRelation;
+
+    protected static string $permissionResource = RolePermission::RESOURCE_SERVERS;
+
     protected static string $relationship = 'servers';
 
     protected static ?string $recordTitleAttribute = 'name';
@@ -65,11 +77,9 @@ class ServersRelationManager extends RelationManager
                     ->formatStateUsing(function ($state) {
                         if ($state === 0) {
                             return '∞';
-                        } elseif ($state >= 1024) {
-                            return round($state / 1024, 2).' GiB';
-                        } else {
-                            return $state.' MiB';
                         }
+
+                        return StorageUnit::formatMebibytes($state);
                     })
                     ->toggleable(),
 
@@ -80,11 +90,9 @@ class ServersRelationManager extends RelationManager
                     ->formatStateUsing(function ($state) {
                         if ($state === 0) {
                             return '∞';
-                        } elseif ($state >= 1024) {
-                            return round($state / 1024, 2).' GiB';
-                        } else {
-                            return $state.' MiB';
                         }
+
+                        return StorageUnit::formatMebibytes($state);
                     })
                     ->toggleable(),
 
@@ -123,17 +131,35 @@ class ServersRelationManager extends RelationManager
                 Action::make('edit')
                     ->label(trans('admin/server.actions.edit'))
                     ->icon('heroicon-o-pencil')
+                    ->visible(fn (Server $record): bool => ServerResource::canEdit($record))
                     ->url(fn (Server $record) => route('filament.admin.resources.servers.edit', ['record' => $record])),
 
                 Action::make('view')
                     ->label(trans('admin/server.actions.view'))
                     ->icon('heroicon-o-eye')
+                    ->visible(fn (): bool => AdminAccess::allows(RolePermission::RESOURCE_SERVERS))
                     ->url(fn (Server $record) => config('app.url').'/server/'.$record->uuid)
                     ->openUrlInNewTab(),
             ])
             ->bulkActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make()
+                        ->using(function (DeleteBulkAction $action, Collection $records): void {
+                            foreach ($records as $record) {
+                                if (! $record instanceof Server) {
+                                    $action->reportBulkProcessingFailure();
+
+                                    continue;
+                                }
+
+                                try {
+                                    app(ServerDeletionService::class)->withForce(false)->handle($record);
+                                } catch (Throwable $exception) {
+                                    $action->reportBulkProcessingFailure();
+                                    report($exception);
+                                }
+                            }
+                        })
                         ->label(trans('admin/server.actions.delete'))
                         ->requiresConfirmation(),
                 ]),

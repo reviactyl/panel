@@ -1,23 +1,11 @@
 import React from 'react';
-import { css } from 'twin.macro';
 import { ApplicationStore } from '@/state';
 import { useStoreState } from 'easy-peasy';
 
-export const ContentContainer: React.FC<React.PropsWithChildren> = ({ children }) => {
+export const ContentContainer = ({ children, className = '' }: React.HTMLAttributes<HTMLDivElement>) => {
     const layoutType = useStoreState((state: ApplicationStore) => state.designify.data!.layoutType);
     return (
-        <div
-            className={`flex ${layoutType !== 'modern' ? 'pt-16' : ''}`}
-            css={[
-                css`
-                    padding-inline-end: 0.25rem;
-
-                    @media (min-width: 1024px) {
-                        padding-inline-start: 250px;
-                    }
-                `,
-            ]}
-        >
+        <div className={`flex pe-1 lg:ps-62.5 2xl:ps-70 ${layoutType !== 'modern' ? 'pt-16' : ''} ${className}`}>
             {children}
         </div>
     );

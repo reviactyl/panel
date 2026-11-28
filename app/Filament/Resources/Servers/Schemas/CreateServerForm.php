@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Servers\Schemas;
 
+use App\Helpers\StorageUnit;
 use App\Models\Allocation;
 use App\Models\Egg;
 use App\Models\EggVariable;
@@ -225,29 +226,26 @@ class CreateServerForm
                 ->regex('/^[0-9-,]+$/')
                 ->helperText(trans('admin/server.create.fields.threads.helper')),
 
-            TextInput::make('memory')
+            StorageUnit::megabyteInput(TextInput::make('memory'))
                 ->label(trans('admin/server.create.fields.memory.label'))
                 ->required()
                 ->numeric()
                 ->minValue(0)
-                ->suffix('MiB')
                 ->helperText(trans('admin/server.create.fields.memory.helper')),
 
-            TextInput::make('swap')
+            StorageUnit::megabyteInput(TextInput::make('swap'))
                 ->label(trans('admin/server.create.fields.swap.label'))
                 ->required()
                 ->numeric()
                 ->minValue(-1)
                 ->default(0)
-                ->suffix('MiB')
                 ->helperText(trans('admin/server.create.fields.swap.helper')),
 
-            TextInput::make('disk')
+            StorageUnit::megabyteInput(TextInput::make('disk'))
                 ->label(trans('admin/server.create.fields.disk.label'))
                 ->required()
                 ->numeric()
                 ->minValue(0)
-                ->suffix('MiB')
                 ->helperText(trans('admin/server.create.fields.disk.helper')),
 
             TextInput::make('io')
@@ -260,10 +258,9 @@ class CreateServerForm
                 ->helperText(trans('admin/server.create.fields.io.helper')),
 
             Toggle::make('oom_disabled')
-                ->label(trans('admin/server.create.fields.oom_disabled.label'))
-                ->default(false)
-                ->dehydrateStateUsing(fn ($state): bool => ! (bool) $state)
-                ->helperText(trans('admin/server.create.fields.oom_disabled.helper')),
+                ->label(trans('admin/server.fields.oom_disabled.label'))
+                ->default(true)
+                ->helperText(trans('admin/server.fields.oom_disabled.helper')),
         ];
     }
 
@@ -359,7 +356,8 @@ class CreateServerForm
             ->orderBy('name')
             ->get()
             ->map(fn (EggVariable $variable) => TextInput::make('environment.'.$variable->env_variable)
-                ->label($variable->name.($variable->required ? ' *' : ''))
+                ->label($variable->name)
+                ->password($variable->is_secret)
                 ->default($variable->default_value)
                 ->required((bool) $variable->required)
                 ->helperText(trim($variable->description.' Startup Command Variable: '.$variable->env_variable.'. Input Rules: '.$variable->rules)))

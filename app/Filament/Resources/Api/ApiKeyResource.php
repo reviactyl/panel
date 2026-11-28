@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Api;
 
+use App\Filament\AdminAccess;
 use App\Filament\Resources\Api\Pages\CreateApiKey;
 use App\Filament\Resources\Api\Pages\ListApiKeys;
 use App\Models\ApiKey;
@@ -15,12 +16,23 @@ use Filament\Schemas\Components\Fieldset;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Auth\Access\Response;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 
 class ApiKeyResource extends Resource
 {
     protected static ?string $model = ApiKey::class;
+
+    /**
+     * Application API keys carry their own access list that is independent of admin
+     * roles, so managing them is reserved for root administrators.
+     */
+    public static function getAuthorizationResponse(string|\UnitEnum $action, ?Model $record = null): Response
+    {
+        return AdminAccess::isRoot() ? Response::allow() : Response::deny();
+    }
 
     protected static string|\BackedEnum|null $navigationIcon = 'tabler-key';
 
@@ -98,14 +110,24 @@ class ApiKeyResource extends Resource
             ->columns([
                 TextColumn::make('key')
                     ->label(trans('admin/api.key'))
-                    ->state(function (ApiKey $key) {
+                    ->state(function (ApiKey $key): string {
                         try {
-                            return $key->identifier.decrypt($key->token);
-                        } catch (DecryptException $e) {
+                            $token = decrypt($key->token);
+
+                            if ($key->user_id === auth()->id()) {
+                                return $key->identifier.$token;
+                            }
+
+                            return $key->identifier
+                                .'<span style="filter: blur(5px); user-select: none;">'
+                                .e($token)
+                                .'</span>';
+                        } catch (DecryptException) {
                             return $key->identifier.'(encrypted with old key)';
                         }
                     })
-                    ->copyable(),
+                    ->html()
+                    ->copyable(fn (ApiKey $key): bool => $key->user_id === auth()->id()),
 
                 TextColumn::make('memo')
                     ->label(trans('admin/api.memo'))
@@ -131,6 +153,7 @@ class ApiKeyResource extends Resource
                     ->label(trans('admin/api.revoke'))
                     ->icon('heroicon-o-trash')
                     ->color('danger')
+                    ->authorize(fn (): bool => AdminAccess::isRoot())
                     ->requiresConfirmation()
                     ->modalHeading(trans('admin/api.revoke-title'))
                     ->modalDescription(trans('admin/api.revoke-warning'))

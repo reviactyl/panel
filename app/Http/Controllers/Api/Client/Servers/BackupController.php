@@ -11,6 +11,7 @@ use App\Models\Permission;
 use App\Models\Server;
 use App\Repositories\Agent\DaemonBackupRepository;
 use App\Repositories\Eloquent\BackupRepository;
+use App\Services\Backups\BackupPreviewService;
 use App\Services\Backups\DeleteBackupService;
 use App\Services\Backups\DownloadLinkService;
 use App\Services\Backups\InitiateBackupService;
@@ -49,7 +50,10 @@ class BackupController extends ClientApiController
             throw new AuthorizationException();
         }
 
-        $limit = min($request->query('per_page') ?? 20, 50);
+        $data = $request->validate([
+            'per_page' => ['sometimes', 'required', 'integer', 'between:1,50'],
+        ]);
+        $limit = (int) ($data['per_page'] ?? 20);
 
         return $this->fractal->collection($server->backups()->paginate($limit))
             ->transformWith($this->getTransformer(BackupTransformer::class))
@@ -80,9 +84,7 @@ class BackupController extends ClientApiController
         }
 
         $backup = Activity::event('server:backup.start')->transaction(function ($log) use ($action, $server, $request) {
-            $server->backups()->lockForUpdate();
-
-            $backup = $action->handle($server, $request->input('name'));
+            $backup = $action->handle($server, $request->input('name'), false, $request->input('format', $request->user()->archive_format));
 
             $log->subject($backup)->property([
                 'name' => $backup->name,
@@ -114,6 +116,36 @@ class BackupController extends ClientApiController
         $backup->update(['is_locked' => ! $backup->is_locked]);
 
         Activity::event($action)->subject($backup)->property('name', $backup->name)->log();
+
+        return $this->fractal->item($backup)
+            ->transformWith($this->getTransformer(BackupTransformer::class))
+            ->toArray();
+    }
+
+    /**
+     * Rename the backup alias shown in the panel.
+     *
+     * This does not change the archived filename on disk.
+     *
+     * @throws AuthorizationException
+     */
+    public function rename(Request $request, Server $server, Backup $backup): array
+    {
+        if (! $request->user()->can(Permission::ACTION_BACKUP_CREATE, $server)) {
+            throw new AuthorizationException();
+        }
+
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:191'],
+        ]);
+
+        if ($data['name'] !== $backup->name) {
+            $backup->update([
+                'name' => $data['name'],
+            ]);
+
+            Activity::event('server:backup.rename')->subject($backup)->property('name', $backup->name)->log();
+        }
 
         return $this->fractal->item($backup)
             ->transformWith($this->getTransformer(BackupTransformer::class))
@@ -186,6 +218,35 @@ class BackupController extends ClientApiController
         ]);
     }
 
+    public function preview(Request $request, Server $server, Backup $backup, BackupPreviewService $service): JsonResponse
+    {
+        if (! $request->user()->can(Permission::ACTION_BACKUP_DOWNLOAD, $server)) {
+            throw new AuthorizationException();
+        }
+        if (! $backup->is_successful || ! $backup->completed_at || ! in_array($backup->disk, [Backup::ADAPTER_WINGS, Backup::ADAPTER_AWS_S3], true)) {
+            throw new BadRequestHttpException(__('server/backups.preview-unavailable'));
+        }
+        $data = $request->validate(['path' => 'nullable|string|max:4096', 'contents' => 'sometimes|boolean']);
+        if ($backup->bytes > BackupPreviewService::MAX_ARCHIVE_BYTES) {
+            throw new BadRequestHttpException(__('server/backups.preview-limit'));
+        }
+
+        $preview = $service->preview(
+            $this->downloadLinkService->handle($backup, $request->user()),
+            $backup->format ?: 'tar.gz',
+            $data['path'] ?? '',
+            $request->boolean('contents'),
+            $backup->uuid.':'.$backup->checksum.':'.$backup->format,
+        );
+
+        Activity::event('server:backup.preview')->subject($backup)->property([
+            'name' => $backup->name,
+            'path' => $data['path'] ?? '/',
+        ])->log();
+
+        return new JsonResponse($preview, headers: ['Cache-Control' => 'no-store']);
+    }
+
     /**
      * Handles restoring a backup by making a request to the Agent instance telling it
      * to begin the process of finding (or downloading) the backup and unpacking it
@@ -205,7 +266,7 @@ class BackupController extends ClientApiController
             throw new BadRequestHttpException('This server is not currently in a state that allows for a backup to be restored.');
         }
 
-        if (! $backup->is_successful && is_null($backup->completed_at)) {
+        if (! $backup->is_successful || is_null($backup->completed_at)) {
             throw new BadRequestHttpException('This backup cannot be restored at this time: not completed or failed.');
         }
 

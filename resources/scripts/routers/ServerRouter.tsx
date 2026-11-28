@@ -1,5 +1,6 @@
+import { ExtensionLayout } from '@/extensions/ExtensionLayout';
 import { Fragment, useEffect, useState } from 'react';
-import { Route, Routes, useParams, useLocation } from 'react-router-dom';
+import { Route, Routes, useParams, useLocation, matchRoutes } from 'react-router-dom';
 import Navigate from '@/reviactyl/components/Navigate';
 
 import TransferListener from '@/components/server/TransferListener';
@@ -14,11 +15,13 @@ import InstallListener from '@/components/server/InstallListener';
 import ErrorBoundary from '@/reviactyl/elements/ErrorBoundary';
 import ConflictStateRenderer from '@/components/server/ConflictStateRenderer';
 import PermissionRoute from '@/reviactyl/elements/PermissionRoute';
-import routes from '@/routers/routes';
+import routes, { loadScreenNamespaces } from '@/routers/routes';
+import warmRoutes from '@/routers/warmRoutes';
 import { Sidebar, Navbar } from '@/reviactyl/components/Layout';
 import { XIcon, MenuIcon, ExternalLinkIcon } from '@heroicons/react/solid';
 import { RouterContainer } from '@/reviactyl/ui/RouterContainer';
 import { ContentContainer } from '@/reviactyl/ui/ContentContainer';
+import MobileBottomBar from '@/reviactyl/ui/MobileBottomBar';
 import TopServerDetails from '@/components/server/TopServerDetails';
 import Announcement from '@/reviactyl/ui/Announcement';
 import MaintenanceAlert from '@/reviactyl/ui/MaintenanceAlert';
@@ -29,6 +32,8 @@ import { ExtensionSlot } from '@/extensions/ExtensionSlot';
 import { useExtensionRoutes } from '@/extensions/useExtensionRoutes';
 import { useExtensions } from '@/extensions/useExtensions';
 import { resolveExtensionIcon } from '@/extensions/iconResolver';
+import { useSubuserPreview } from '@/context/SubuserPreviewContext';
+import { motion } from 'framer-motion';
 
 interface NavItemProps {
     route: any;
@@ -54,10 +59,13 @@ const NavItem = ({ route }: NavItemProps) => {
         <Navigate
             id={route.name}
             to={`/server/${params.id}/${(route.path ?? route.route).replace(/\/\*$/, '')}`}
+            onPointerEnter={() => void route.component.preload?.().catch(() => undefined)}
+            onFocus={() => void route.component.preload?.().catch(() => undefined)}
+            onTouchStart={() => void route.component.preload?.().catch(() => undefined)}
             end={route.end ?? false}
         >
             <span className='flex items-center'>
-                {route.icon && <route.icon className='w-5 mr-1' />}
+                {route.icon && <route.icon className='w-5 me-1' />}
                 {route.name ? t(route.name) : null}
             </span>
         </Navigate>
@@ -72,12 +80,13 @@ const ServerNavigation = () => {
     const serverEggId = ServerContext.useStoreState((state) => state.server.data?.eggId);
     const { data: extensionData } = useExtensions();
     const customSidebarButtons = useStoreState((state) => state.designify.data?.sidebarButtons ?? []);
+    const { session } = useSubuserPreview();
     const normalizedSidebarButtons = (Array.isArray(customSidebarButtons) ? customSidebarButtons : []).filter(
         (button): button is DesignifySidebarButton =>
             typeof button?.label === 'string' &&
             button.label.trim().length > 0 &&
             typeof button?.url === 'string' &&
-            button.url.trim().length > 0
+            button.url.trim().length > 0,
     );
 
     const serverExtensionRoutes = (Array.isArray(extensionData) ? extensionData : []).flatMap((extension) =>
@@ -117,9 +126,9 @@ const ServerNavigation = () => {
                 permission: route?.permission,
                 path: route.path,
                 icon: resolveExtensionIcon(
-                    typeof route?.icon === 'string' && route.icon.trim().length > 0 ? route.icon : undefined
+                    typeof route?.icon === 'string' && route.icon.trim().length > 0 ? route.icon : undefined,
                 ),
-            }))
+            })),
     );
 
     return (
@@ -148,7 +157,7 @@ const ServerNavigation = () => {
                 </div>
             ))}
 
-            {serverExtensionRoutes.length > 0 && (
+            {!session && serverExtensionRoutes.length > 0 && (
                 <div>
                     <span className='label'>{tr('sidebar.extensions')}</span>
                     {serverExtensionRoutes.map((route) => {
@@ -160,7 +169,7 @@ const ServerNavigation = () => {
                         const item = (
                             <Navigate id={`ext:${route.id}`} to={to}>
                                 <span className='flex items-center'>
-                                    {route.icon.component ? <route.icon.component className='w-4 h-4 mr-2' /> : null}
+                                    {route.icon.component ? <route.icon.component className='w-4 h-4 me-2' /> : null}
                                     {route.label}
                                 </span>
                             </Navigate>
@@ -179,7 +188,7 @@ const ServerNavigation = () => {
                 </div>
             )}
 
-            {normalizedSidebarButtons.length > 0 && (
+            {!session && normalizedSidebarButtons.length > 0 && (
                 <div>
                     <span className='label'>{tr('sidebar.more')}</span>
                     {normalizedSidebarButtons.map((button, index) => (
@@ -190,7 +199,7 @@ const ServerNavigation = () => {
                             rel={button.newTab === true ? 'noopener noreferrer' : undefined}
                         >
                             <span className='flex items-center'>
-                                <ExternalLinkIcon className='w-4 h-4 mr-2' />
+                                <ExternalLinkIcon className='w-4 h-4 me-2' />
                                 {button.label}
                             </span>
                         </a>
@@ -201,18 +210,33 @@ const ServerNavigation = () => {
     );
 };
 
+/**
+ * Renders the server interface, including navigation, server pages, and route-aware content.
+ */
 export default function ServerRouter() {
     const params = useParams<{ id: string }>();
     const location = useLocation();
+    const { t } = useTranslation(['dashboard/account', 'server/index', 'server/console']);
 
     const isUnderMaintenance = useStoreState((state) => state.designify.data?.isUnderMaintenance);
-    const rootAdmin = useStoreState((state) => state.user.data?.rootAdmin);
+    const accountRootAdmin = useStoreState((state) => state.user.data?.rootAdmin);
+    const { session } = useSubuserPreview();
+    const rootAdmin = accountRootAdmin && !session;
 
     const [error, setError] = useState('');
     const [isSidebarOpen, setSidebarOpen] = useState(false);
+    const layoutType = useStoreState((state) => state.designify.data!.layoutType);
 
     const id = ServerContext.useStoreState((state) => state.server.data?.id);
+    const server = ServerContext.useStoreState((state) => state.server.data);
     const uuid = ServerContext.useStoreState((state) => state.server.data?.uuid);
+    const ready =
+        !!uuid &&
+        !!id &&
+        (params.id === id ||
+            params.id === uuid ||
+            params.id === server?.identifier ||
+            params.id === server?.__deprecatedUuidShort);
     const inConflictState = ServerContext.useStoreState((state) => state.server.inConflictState);
 
     const serverNestId = ServerContext.useStoreState((state) => state.server.data?.nestId);
@@ -221,22 +245,51 @@ export default function ServerRouter() {
     const getServer = ServerContext.useStoreActions((actions) => actions.server.getServer);
     const clearServerState = ServerContext.useStoreActions((actions) => actions.clearServerState);
 
+    useEffect(() => {
+        setSidebarOpen(false);
+    }, [location]);
+
     useEffect(() => () => clearServerState(), []);
 
     useEffect(() => {
         if (!params.id) return;
 
+        let active = true;
         setError('');
 
         getServer(params.id).catch((error) => {
+            if (!active) return;
             console.error(error);
             setError(httpErrorToHuman(error));
         });
 
-        return () => clearServerState();
+        return () => {
+            active = false;
+            clearServerState();
+        };
     }, [params.id]);
 
     const allRoutes = [...routes.server.control, ...routes.server.management, ...routes.server.administration];
+
+    useEffect(
+        () =>
+            warmRoutes([
+                () => loadScreenNamespaces(allRoutes),
+                ...allRoutes.map((route) => route.component.preload),
+                () => import('@/routers/loadRouter').then((routers) => routers.loadDashboardRouter()),
+            ]),
+        [],
+    );
+
+    useEffect(() => {
+        const pathname = location.pathname.replace(/^\/server\/[^/]+/, '') || '/';
+        const matches = matchRoutes(
+            allRoutes.map((route) => ({ path: route.route, handle: route })),
+            pathname,
+        );
+        const preload = matches?.at(-1)?.route.handle.component.preload;
+        if (preload) void preload().catch(() => undefined);
+    }, [location.pathname]);
 
     const routeAllowed = (route: any) =>
         (route.nestIds && route.nestIds.includes(serverNestId ?? 0)) ||
@@ -256,42 +309,74 @@ export default function ServerRouter() {
                 <Maintenance />
             ) : (
                 <RouterContainer>
-                    {!uuid || !id ? (
-                        error ? (
-                            <ServerError message={error} />
-                        ) : (
-                            <Spinner size='large' centered />
-                        )
-                    ) : (
-                        <>
-                            <Navbar>
-                                <div className='lg:hidden'>
-                                    <button
-                                        onClick={() => setSidebarOpen(!isSidebarOpen)}
-                                        className='text-gray-600 bg-gray-900 p-2 rounded-ui'
-                                    >
-                                        {isSidebarOpen ? (
-                                            <XIcon className='w-6 h-6' />
-                                        ) : (
-                                            <MenuIcon className='w-6 h-6' />
-                                        )}
-                                    </button>
-                                </div>
-                            </Navbar>
-
-                            <ContentContainer>
-                                {isSidebarOpen && (
-                                    <div
-                                        onClick={() => setSidebarOpen(false)}
-                                        className='fixed inset-0 z-30 bg-gray-900/40 backdrop-blur-sm lg:hidden'
-                                    />
+                    <Navbar>
+                        <div className='lg:hidden'>
+                            <button
+                                onClick={() => setSidebarOpen(!isSidebarOpen)}
+                                aria-label={t(
+                                    isSidebarOpen
+                                        ? 'mobile-navigation.close-sidebar'
+                                        : 'mobile-navigation.show-sidebar',
                                 )}
+                                aria-expanded={isSidebarOpen}
+                                className='text-muted bg-gray-900 p-2 rounded-ui'
+                            >
+                                {isSidebarOpen ? <XIcon className='w-6 h-6' /> : <MenuIcon className='w-6 h-6' />}
+                            </button>
+                        </div>
+                    </Navbar>
+                    <ContentContainer>
+                        {isSidebarOpen && (
+                            <div
+                                onClick={() => setSidebarOpen(false)}
+                                data-wallpaper-backdrop
+                                className='fixed inset-0 z-30 bg-scrim/40 backdrop-blur-xs lg:hidden'
+                            />
+                        )}
 
+                        <motion.div
+                            initial={{ opacity: 1 }}
+                            animate={{ opacity: 1 }}
+                            transition={{ duration: 0.15, ease: 'easeIn' }}
+                        >
+                            {ready ? (
+                                <ExtensionLayout
+                                    name='server:sidebar'
+                                    disabled={!!session}
+                                    fallback={
+                                        <Sidebar isOpen={isSidebarOpen}>
+                                            <ServerNavigation />
+                                        </Sidebar>
+                                    }
+                                    componentProps={{
+                                        isOpen: isSidebarOpen,
+                                        onClose: () => setSidebarOpen(false),
+                                        children: <ServerNavigation />,
+                                    }}
+                                    context={{ eggId: serverEggId, nestId: serverNestId }}
+                                />
+                            ) : (
                                 <Sidebar isOpen={isSidebarOpen}>
-                                    <ServerNavigation />
+                                    <div aria-busy='true' className='mt-4 space-y-4 px-4'>
+                                        {[0, 1, 2, 3, 4, 5].map((key) => (
+                                            <div key={key} className='h-5 rounded-ui bg-gray-800' />
+                                        ))}
+                                    </div>
                                 </Sidebar>
+                            )}
+                        </motion.div>
 
-                                <div className='w-full flex-1 overflow-y-auto'>
+                        <div
+                            className={`w-full flex-1 overflow-y-auto ${layoutType === 'modern' ? 'pb-24 lg:pb-0' : ''}`}
+                        >
+                            {!ready ? (
+                                error ? (
+                                    <ServerError message={error} />
+                                ) : (
+                                    <Spinner size='large' centered />
+                                )
+                            ) : (
+                                <>
                                     <InstallListener />
                                     <TransferListener />
                                     <WebsocketHandler />
@@ -301,15 +386,23 @@ export default function ServerRouter() {
                                         <ConflictStateRenderer />
                                     ) : (
                                         <ErrorBoundary>
-                                            <TopServerDetails />
-                                            <ExtensionSlot
-                                                name='server:router:above'
-                                                context={{
-                                                    eggId: serverEggId,
-                                                    nestId: serverNestId,
-                                                }}
+                                            <ExtensionLayout
+                                                name='server:details'
+                                                disabled={!!session}
+                                                fallback={<TopServerDetails />}
+                                                context={{ eggId: serverEggId, nestId: serverNestId }}
+                                                componentProps={{ server }}
                                             />
-                                            <Announcement />
+                                            {!session && (
+                                                <ExtensionSlot
+                                                    name='server:router:above'
+                                                    context={{
+                                                        eggId: serverEggId,
+                                                        nestId: serverNestId,
+                                                    }}
+                                                />
+                                            )}
+                                            <Announcement placement='server' server={uuid} />
                                             <MaintenanceAlert />
 
                                             <Routes location={location}>
@@ -329,33 +422,42 @@ export default function ServerRouter() {
                                                         />
                                                     ))}
 
-                                                {injectedRoutes.map(({ path, element, permission }) => (
-                                                    <Route
-                                                        key={`extension:${path}`}
-                                                        path={path}
-                                                        element={
-                                                            <PermissionRoute key={path} permission={permission}>
-                                                                {element}
-                                                            </PermissionRoute>
-                                                        }
-                                                    />
-                                                ))}
+                                                {!session &&
+                                                    injectedRoutes.map(({ path, element, permission }) => (
+                                                        <Route
+                                                            key={`extension:${path}`}
+                                                            path={path}
+                                                            element={
+                                                                <PermissionRoute key={path} permission={permission}>
+                                                                    {element}
+                                                                </PermissionRoute>
+                                                            }
+                                                        />
+                                                    ))}
 
                                                 <Route path='*' element={<NotFound />} />
                                             </Routes>
 
-                                            <ExtensionSlot
-                                                name='server:router:below'
-                                                context={{
-                                                    eggId: serverEggId,
-                                                    nestId: serverNestId,
-                                                }}
-                                            />
+                                            {!session && (
+                                                <ExtensionSlot
+                                                    name='server:router:below'
+                                                    context={{
+                                                        eggId: serverEggId,
+                                                        nestId: serverNestId,
+                                                    }}
+                                                />
+                                            )}
                                         </ErrorBoundary>
                                     )}
-                                </div>
-                            </ContentContainer>
-                        </>
+                                </>
+                            )}
+                        </div>
+                    </ContentContainer>
+                    {layoutType === 'modern' && (
+                        <MobileBottomBar
+                            sidebarOpen={isSidebarOpen}
+                            onShowSidebar={() => setSidebarOpen((open) => !open)}
+                        />
                     )}
                 </RouterContainer>
             )}

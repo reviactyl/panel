@@ -1,7 +1,6 @@
 import React, { memo, useCallback } from 'react';
 import { useField } from 'formik';
 import TitledGreyBox from '@/reviactyl/elements/TitledGreyBox';
-import tw from 'twin.macro';
 import Input from '@/reviactyl/elements/Input';
 import isEqual from 'react-fast-compare';
 
@@ -24,18 +23,19 @@ function PermissionTitleBox({ isEditable, title, permissions, className, childre
                 setValue(value.filter((p) => !permissions.includes(p)));
             }
         },
-        [permissions, value]
+        [permissions, value],
     );
 
     return (
         <TitledGreyBox
             title={
-                <div css={tw`flex items-center`}>
-                    <p css={tw`text-sm uppercase flex-1`}>{title}</p>
+                <div className='flex items-center'>
+                    <p className='text-sm uppercase flex-1'>{title}</p>
                     {isEditable && (
                         <Input
                             type={'checkbox'}
-                            checked={permissions.every((p) => value.includes(p))}
+                            checked={permissions.length > 0 && permissions.every((p) => value.includes(p))}
+                            disabled={permissions.length === 0}
                             onChange={onCheckboxClicked}
                         />
                     )}

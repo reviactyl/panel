@@ -15,6 +15,7 @@ use App\Http\Requests\Api\Client\Servers\Schedules\UpdateScheduleRequest;
 use App\Http\Requests\Api\Client\Servers\Schedules\ViewScheduleRequest;
 use App\Models\Schedule;
 use App\Models\Server;
+use App\Models\Task;
 use App\Repositories\Eloquent\ScheduleRepository;
 use App\Services\Schedules\ProcessScheduleService;
 use App\Transformers\Api\Client\ScheduleTransformer;
@@ -65,7 +66,7 @@ class ScheduleController extends ClientApiController
             'cron_minute' => $request->input('minute'),
             'is_active' => (bool) $request->input('is_active'),
             'only_when_online' => (bool) $request->input('only_when_online'),
-            'next_run_at' => $this->getNextRunAt($request),
+            'next_run_at' => $this->getNextRunAt($request, $server),
         ]);
 
         Activity::event('server:schedule.create')
@@ -114,7 +115,7 @@ class ScheduleController extends ClientApiController
             'cron_minute' => $request->input('minute'),
             'is_active' => $active,
             'only_when_online' => (bool) $request->input('only_when_online'),
-            'next_run_at' => $this->getNextRunAt($request),
+            'next_run_at' => $this->getNextRunAt($request, $server),
         ];
 
         // Toggle the processing state of the scheduled task when it is enabled or disabled so that an
@@ -126,13 +127,14 @@ class ScheduleController extends ClientApiController
         }
 
         $this->repository->update($schedule->id, $data);
+        $schedule->refresh();
 
         Activity::event('server:schedule.update')
             ->subject($schedule)
             ->property(['name' => $schedule->name, 'active' => $active])
             ->log();
 
-        return $this->fractal->item($schedule->refresh())
+        return $this->fractal->item($schedule)
             ->transformWith($this->getTransformer(ScheduleTransformer::class))
             ->toArray();
     }
@@ -145,11 +147,12 @@ class ScheduleController extends ClientApiController
      */
     public function execute(TriggerScheduleRequest $request, Server $server, Schedule $schedule): JsonResponse
     {
-        $this->service->handle($schedule, true);
+
+        $started = $this->service->handle($schedule, true);
 
         Activity::event('server:schedule.execute')->subject($schedule)->property('name', $schedule->name)->log();
 
-        return new JsonResponse([], JsonResponse::HTTP_ACCEPTED);
+        return new JsonResponse(['skipped' => ! $started], JsonResponse::HTTP_ACCEPTED);
     }
 
     /**
@@ -169,7 +172,7 @@ class ScheduleController extends ClientApiController
      *
      * @throws DisplayException
      */
-    protected function getNextRunAt(Request $request): Carbon
+    protected function getNextRunAt(Request $request, Server $server): Carbon
     {
         try {
             return Utilities::getScheduleNextRunDate(
@@ -177,7 +180,8 @@ class ScheduleController extends ClientApiController
                 $request->input('hour'),
                 $request->input('day_of_month'),
                 $request->input('month'),
-                $request->input('day_of_week')
+                $request->input('day_of_week'),
+                $server->getScheduleTimezone()
             );
         } catch (\Exception $exception) {
             throw new DisplayException('The cron data provided does not evaluate to a valid expression.');

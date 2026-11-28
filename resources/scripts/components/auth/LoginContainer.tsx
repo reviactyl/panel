@@ -1,21 +1,25 @@
+import { withHttpSessionTransition } from '@/api/http';
+import { preloadAppRoute } from '@/routers/loadRouter';
+import completeLogin from '@/api/auth/completeLogin';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import login from '@/api/auth/login';
+import loginWithPasskey from '@/api/auth/loginWithPasskey';
 import LoginFormContainer from '@/components/auth/LoginFormContainer';
 import { useStoreState } from 'easy-peasy';
 import type { FormikHelpers } from 'formik';
 import { Formik } from 'formik';
 import { object, string } from 'yup';
 import Field from '@/reviactyl/elements/Field';
-import tw from 'twin.macro';
 import { Button } from '@/reviactyl/components/button/index';
 import Reaptcha from 'reaptcha';
-import Turnstile from '@/reviactyl/elements/Turnstile';
+import Turnstile, { type TurnstileHandle } from '@/reviactyl/elements/Turnstile';
 import useFlash from '@/plugins/useFlash';
-import Label from '@/reviactyl/elements/Label';
-import { KeyIcon, UserIcon, EyeIcon, EyeOffIcon } from '@heroicons/react/solid';
+import Spinner from '@/reviactyl/elements/Spinner';
+import { KeyIcon, UserIcon } from '@heroicons/react/solid';
 import { useTranslation } from 'react-i18next';
 import OAuthButtons from '@/components/auth/OAuthButtons';
+import PasswordVisibilityButton from '@/components/auth/PasswordVisibilityButton';
 
 interface Values {
     username: string;
@@ -23,18 +27,63 @@ interface Values {
 }
 
 function LoginContainer() {
-    const { t } = useTranslation('auth');
+    const { t, i18n } = useTranslation('auth');
+    const destinationPrepared = useRef(false);
+    const prepareDestination = () => {
+        if (destinationPrepared.current) return;
+        destinationPrepared.current = true;
+        void Promise.all([
+            preloadAppRoute('/'),
+            i18n.loadNamespaces(['dashboard/account', 'dashboard/index', 'routes', 'notifications', 'server/users']),
+        ]).catch(() => {
+            destinationPrepared.current = false;
+        });
+    };
+    const primaryButtonClass = 'w-full !py-3';
     const ref = useRef<Reaptcha>(null);
+    const turnstileRef = useRef<TurnstileHandle>(null);
     const [token, setToken] = useState('');
     const [show, setShow] = useState(false);
+    const [isPasskeySubmitting, setIsPasskeySubmitting] = useState(false);
 
     const { clearFlashes, clearAndAddHttpError, addFlash } = useFlash();
     const { provider, recaptcha, turnstile } = useStoreState((state) => state.settings.data!.captcha);
+    const passkeyLoginRequiresUsername = useStoreState(
+        (state) => state.settings.data?.passkeys?.loginRequiresUsername ?? false,
+    );
     const registrationEnabled = useStoreState((state) => state.settings.data?.registrationEnabled ?? true);
 
     const socialSettings = window.SocialLoginConfiguration || { google: false, discord: false, github: false };
 
     const navigate = useNavigate();
+
+    const mapPasskeyError = (error: unknown): Error => {
+        if (!(error instanceof Error)) {
+            return new Error(t('passkey-failed'));
+        }
+
+        if (/timed out|not allowed/i.test(error.message)) {
+            return new Error(t('passkey-no-credentials'));
+        }
+
+        if (error.message === 'PASSKEY_NO_CREDENTIAL') {
+            return new Error(t('passkey-no-credentials'));
+        }
+
+        if (error.message === 'PASSKEY_UNSUPPORTED') {
+            return new Error(t('passkey-unsupported'));
+        }
+
+        if (error.message === 'PASSKEY_SECURITY_ERROR') {
+            return new Error(t('passkey-security'));
+        }
+
+        if (error.message === 'PASSKEY_LOGIN_FAILED') {
+            return new Error(t('passkey-failed'));
+        }
+
+        return error;
+    };
 
     useEffect(() => {
         clearFlashes();
@@ -60,24 +109,53 @@ function LoginContainer() {
     }, []);
 
     const performLogin = (values: Values, captchaToken: string, setSubmitting: (isSubmitting: boolean) => void) => {
-        login({ ...values, captchaToken, captchaProvider: provider })
-            .then((response) => {
+        withHttpSessionTransition(() =>
+            login({ ...values, captchaToken, captchaProvider: provider }).then(async (response) => {
                 if (response.complete) {
-                    window.location.href = response.intended || '/';
+                    await completeLogin(response, navigate);
                     return;
                 }
 
                 navigate('/auth/login/checkpoint', { state: { token: response.confirmationToken } });
-            })
-            .catch((error) => {
-                console.error(error);
+            }),
+        ).catch((error) => {
+            console.error(error);
 
-                setToken('');
-                if (ref.current) ref.current.reset();
+            setToken('');
+            if (ref.current) ref.current.reset();
+            turnstileRef.current?.reset();
 
-                setSubmitting(false);
-                clearAndAddHttpError({ error });
-            });
+            setSubmitting(false);
+            clearAndAddHttpError({ error });
+        });
+    };
+
+    const performPasskeyLogin = (username: string, setSubmitting: (isSubmitting: boolean) => void) => {
+        clearFlashes();
+
+        if (passkeyLoginRequiresUsername && !username.trim()) {
+            clearAndAddHttpError({ error: new Error(t('passkey-username-required')) });
+            return;
+        }
+
+        setIsPasskeySubmitting(true);
+        setSubmitting(true);
+
+        withHttpSessionTransition(() =>
+            loginWithPasskey(username).then(async (response) => {
+                if (response.complete) {
+                    await completeLogin(response, navigate);
+                    return;
+                }
+
+                navigate('/auth/login/checkpoint', { state: { token: response.confirmationToken } });
+            }),
+        ).catch((error) => {
+            console.error(error);
+            setIsPasskeySubmitting(false);
+            setSubmitting(false);
+            clearAndAddHttpError({ error: mapPasskeyError(error) });
+        });
     };
 
     const onSubmit = (values: Values, { setSubmitting }: FormikHelpers<Values>) => {
@@ -93,8 +171,9 @@ function LoginContainer() {
             return;
         }
 
-        // For Turnstile, the token is set automatically by the widget
+        // For Turnstile, require captcha completion before allowing submit
         if (provider === 'turnstile' && !token) {
+            addFlash({ type: 'error', title: 'Error', message: t('captcha-required') });
             setSubmitting(false);
             return;
         }
@@ -112,7 +191,11 @@ function LoginContainer() {
             })}
         >
             {({ isSubmitting, setSubmitting, values }) => (
-                <LoginFormContainer title={t('login-title')} css={tw`w-full flex`}>
+                <LoginFormContainer
+                    title={t('login-title')}
+                    className='flex w-full'
+                    onFocusCapture={prepareDestination}
+                >
                     <Field
                         icon={UserIcon}
                         type={'text'}
@@ -121,29 +204,46 @@ function LoginContainer() {
                         name={'username'}
                         disabled={isSubmitting}
                     />
-                    <div css={tw`mt-3`}>
-                        <Label>{t('password-label')}</Label>
-                        <div css={tw`relative`}>
-                            <Field
-                                icon={KeyIcon}
-                                type={show ? 'text' : 'password'}
-                                placeholder={t('password-label')}
-                                name={'password'}
-                                disabled={isSubmitting}
-                            />
-                            <button
-                                type={'button'}
-                                css={tw`absolute top-[10px] right-[6px] py-2 p-1 text-gray-500`}
-                                onClick={() => setShow(!show)}
-                            >
-                                {show ? <EyeIcon className='h-5 w-5' /> : <EyeOffIcon className='h-5 w-5' />}
-                            </button>
-                        </div>
+                    <div className='mt-3'>
+                        <Field
+                            icon={KeyIcon}
+                            label={t('password-label')}
+                            type={show ? 'text' : 'password'}
+                            placeholder={t('password-label')}
+                            name={'password'}
+                            disabled={isSubmitting}
+                            endAdornment={
+                                <PasswordVisibilityButton
+                                    visible={show}
+                                    onToggle={() => setShow((visible) => !visible)}
+                                    disabled={isSubmitting}
+                                />
+                            }
+                        />
                     </div>
-                    <div css={tw`mt-6`}>
-                        <Button css={tw`w-full !py-3`} type={'submit'} disabled={isSubmitting}>
+                    <div className='mt-6'>
+                        <Button className={primaryButtonClass} type={'submit'} disabled={isSubmitting}>
                             {t('login-button')}
                         </Button>
+                    </div>
+                    <div className='mt-3'>
+                        <Button.Text
+                            className={primaryButtonClass}
+                            type={'button'}
+                            disabled={isSubmitting}
+                            onClick={() => performPasskeyLogin(values.username, setSubmitting)}
+                        >
+                            <span className='relative flex w-full items-center justify-center'>
+                                <span className={isPasskeySubmitting ? 'invisible leading-6' : 'leading-6'}>
+                                    {t('passkey-button')}
+                                </span>
+                                {isPasskeySubmitting && (
+                                    <span className='absolute inset-0 flex items-center justify-center'>
+                                        <Spinner size={'small'} />
+                                    </span>
+                                )}
+                            </span>
+                        </Button.Text>
                     </div>
 
                     <OAuthButtons
@@ -167,46 +267,29 @@ function LoginContainer() {
                         />
                     )}
                     {provider === 'turnstile' && (
-                        <div css={tw`mt-4 flex justify-center`}>
+                        <div className='mt-4 flex justify-center'>
                             <Turnstile
+                                ref={turnstileRef}
                                 siteKey={turnstile.siteKey}
                                 onVerify={(response) => setToken(response)}
                                 onExpire={() => setToken('')}
                             />
                         </div>
                     )}
-                    <div css={tw`mt-3 flex flex-col items-center gap-2`}>
+                    <div className='mt-3 flex flex-col items-center gap-2'>
                         <Link
                             to={'/auth/password'}
-                            css={tw`text-sm text-reviactyl/80 tracking-wide no-underline hover:text-reviactyl/50`}
+                            className='text-sm tracking-wide text-accent no-underline hover:underline'
                         >
                             {t('forgot-password.label')}
                         </Link>
                         {registrationEnabled && (
                             <Link
                                 to={'/auth/register'}
-                                css={tw`text-xs text-gray-400 tracking-wide no-underline hover:text-gray-300`}
+                                className='text-xs tracking-wide text-gray-400 no-underline hover:text-gray-300'
                             >
-                                Don&apos;t have an account? Create one
+                                {t('register.create-link')}
                             </Link>
-                        )}
-                        {window.PanelConfiguration?.billingCardLink && (
-                            <a
-                                href={window.PanelConfiguration.billingCardLink}
-                                target={'_blank'}
-                                rel={'noreferrer'}
-                                css={tw`mt-2 flex items-center gap-1 text-xs text-indigo-400 hover:text-indigo-300 no-underline transition-colors duration-200`}
-                            >
-                                <svg
-                                    role='img'
-                                    viewBox='0 0 24 24'
-                                    xmlns='http://www.w3.org/2000/svg'
-                                    className='w-4 h-4 fill-current'
-                                >
-                                    <path d='M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152c-.0766.1369-.1707.33-.2346.4883-1.8439-.2753-3.6702-.2753-5.4646 0-.0639-.1583-.158-.3514-.2346-.4883a19.7358 19.7358 0 00-4.8851 1.5152c-3.1312 4.6735-3.9827 9.223-3.5658 13.7048.0135.1451.1098.2735.2346.368a20.0152 20.0152 0 002.9431 1.488c.1197.0427.2519.0063.3298-.0887.2796-.3815.525-.7832.7352-1.2057.0396-.0809.0018-.1767-.0809-.208a12.7239 12.7239 0 01-1.8653-.889c-.0868-.0461-.0916-.1689-.0093-.2216a9.9826 9.9826 0 00.4132-.3193c.0463-.037.1037-.0388.1517-.0157 3.8247 1.7456 7.9547 1.7456 11.7225 0 .048-.0231.1054-.0213.1517.0157.1352.1077.2739.2144.4132.3193.0823.0527.0775.1755-.0093.2216a12.724 12.724 0 01-1.8653.889c-.0827.0313-.1205.1271-.0809.208.2102.4225.4556.8242.7352 1.2057.0779.095.2101.1314.3298.0887a20.0075 20.0075 0 002.9431-1.488c.1248-.0945.2211-.2229.2346-.368.4907-5.2662-.8651-9.7538-3.5658-13.7048zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.095 2.1568 2.419 0 1.3332-.9655 2.4189-2.1569 2.4189zm7.9744 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.095 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189z' />
-                                </svg>
-                                Discord Billing Support
-                            </a>
                         )}
                     </div>
                 </LoginFormContainer>

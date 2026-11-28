@@ -41,20 +41,22 @@ class ScheduleTaskController extends ClientApiController
      */
     public function store(StoreTaskRequest $request, Server $server, Schedule $schedule): array
     {
-        $limit = config('panel.client_features.schedules.per_schedule_task_limit', 10);
-        if ($schedule->tasks()->count() >= $limit) {
-            throw new ServiceLimitExceededException("Schedules may not have more than $limit tasks associated with them. Creating this task would put this schedule over the limit.");
-        }
-
         if ($server->backup_limit === 0 && $request->action === 'backup') {
             throw new HttpForbiddenException("A backup task cannot be created when the server's backup limit is set to 0.");
         }
 
-        /** @var Task|null $lastTask */
-        $lastTask = $schedule->tasks()->orderByDesc('sequence_id')->first();
-
         /** @var Task $task */
-        $task = $this->connection->transaction(function () use ($request, $schedule, $lastTask) {
+        $task = $this->connection->transaction(function () use ($request, $schedule) {
+            $schedule->newQuery()->whereKey($schedule->id)->lockForUpdate()->firstOrFail();
+
+            $limit = config('panel.client_features.schedules.per_schedule_task_limit', 10);
+            if ($schedule->tasks()->count() >= $limit) {
+                throw new ServiceLimitExceededException("Schedules may not have more than $limit tasks associated with them. Creating this task would put this schedule over the limit.");
+            }
+
+            /** @var Task|null $lastTask */
+            $lastTask = $schedule->tasks()->orderByDesc('sequence_id')->first();
+
             $sequenceId = ($lastTask->sequence_id ?? 0) + 1;
             $requestSequenceId = $request->integer('sequence_id', $sequenceId);
 
@@ -110,12 +112,17 @@ class ScheduleTaskController extends ClientApiController
             throw new HttpForbiddenException("A backup task cannot be created when the server's backup limit is set to 0.");
         }
 
-        $this->connection->transaction(function () use ($request, $schedule, $task) {
-            $sequenceId = $request->integer('sequence_id', $task->sequence_id);
-            // Ensure that the sequence id is at least 1.
-            if ($sequenceId < 1) {
-                $sequenceId = 1;
+        /** @var Task $task */
+        $task = $this->connection->transaction(function () use ($request, $schedule, $task) {
+            $schedule->newQuery()->whereKey($schedule->id)->lockForUpdate()->firstOrFail();
+            $tasks = $schedule->tasks()->orderBy('sequence_id')->orderBy('id')->get();
+            foreach ($tasks as $index => $scheduledTask) {
+                if ($scheduledTask->sequence_id !== $index + 1) {
+                    $scheduledTask->update(['sequence_id' => $index + 1]);
+                }
             }
+            $task->refresh();
+            $sequenceId = max(1, min($request->integer('sequence_id', $task->sequence_id), $tasks->count()));
 
             // Shift all other tasks in the schedule up or down to make room for the new task.
             if ($sequenceId < $task->sequence_id) {
@@ -130,7 +137,7 @@ class ScheduleTaskController extends ClientApiController
                     ->decrement('sequence_id');
             }
 
-            $this->repository->update($task->id, [
+            return $this->repository->update($task->id, [
                 'sequence_id' => $sequenceId,
                 'action' => $request->input('action'),
                 'payload' => $request->input('payload') ?? '',
@@ -144,7 +151,7 @@ class ScheduleTaskController extends ClientApiController
             ->property(['name' => $schedule->name, 'action' => $task->action, 'payload' => $task->payload])
             ->log();
 
-        return $this->fractal->item($task->refresh())
+        return $this->fractal->item($task)
             ->transformWith($this->getTransformer(TaskTransformer::class))
             ->toArray();
     }
@@ -165,10 +172,18 @@ class ScheduleTaskController extends ClientApiController
             throw new HttpForbiddenException('You do not have permission to perform this action.');
         }
 
-        $schedule->tasks()
-            ->where('sequence_id', '>', $task->sequence_id)
-            ->decrement('sequence_id');
-        $task->delete();
+        $this->connection->transaction(function () use ($schedule, $task) {
+            $schedule->newQuery()->whereKey($schedule->id)->lockForUpdate()->firstOrFail();
+            $task->refresh();
+            $schedule->tasks()
+                ->where('sequence_id', '>', $task->sequence_id)
+                ->decrement('sequence_id');
+            $task->delete();
+
+            if ($task->is_queued) {
+                $schedule->update(['is_processing' => false, 'last_run_at' => now()]);
+            }
+        });
 
         Activity::event('server:task.delete')->subject($schedule, $task)->property('name', $schedule->name)->log();
 

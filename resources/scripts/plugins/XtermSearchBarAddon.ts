@@ -56,7 +56,6 @@ export class SearchBarAddon implements ITerminalAddon {
         this.input.style.color = 'rgb(var(--color-200))';
         this.input.style.border = '1px solid rgb(var(--color-600))';
         this.input.style.borderRadius = '6px';
-        this.input.style.outline = 'none';
 
         const prevBtn = this.createButton(`
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="size-6">
@@ -87,6 +86,12 @@ export class SearchBarAddon implements ITerminalAddon {
         closeBtn.addEventListener('click', () => this.hide());
 
         this.input.addEventListener('keyup', (e: KeyboardEvent) => {
+            if (e.key === 'Escape') {
+                this.hide();
+                this.terminal.focus();
+                return;
+            }
+
             this.searchKey = this.input!.value;
 
             this.searchAddon.findNext(this.searchKey, {

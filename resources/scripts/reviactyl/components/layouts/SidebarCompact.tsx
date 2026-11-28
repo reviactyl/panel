@@ -1,20 +1,20 @@
 import React, { useEffect, useState } from 'react';
-import styled, { css } from 'styled-components';
-import tw from 'twin.macro';
 import { NavLink } from 'react-router-dom';
 import Avatar from '@/reviactyl/ui/Avatar';
 import { useStoreState } from 'easy-peasy';
 import { ApplicationStore } from '@/state';
-import http from '@/api/http';
+import useLogout from '@/plugins/useLogout';
 import SpinnerOverlay from '@/reviactyl/elements/SpinnerOverlay';
 import SearchContainer from '@/components/dashboard/search/SearchContainer';
 import Logo from '@/reviactyl/ui/Logo';
-import DropdownMenu, { DropdownButtonRow } from '@/reviactyl/elements/DropdownMenu';
+import DropdownMenu, { DropdownButtonRow, dropdownRowClassName } from '@/reviactyl/elements/DropdownMenu';
 import { FaArrowRightToBracket, FaGears, FaUser } from 'react-icons/fa6';
 import { useTranslation } from 'react-i18next';
+import { useSubuserPreview } from '@/context/SubuserPreviewContext';
 
 interface SidebarProps {
     isOpen?: boolean;
+    footer?: React.ReactNode;
     children?: React.ReactNode;
 }
 
@@ -22,81 +22,49 @@ interface NavbarProps {
     children: React.ReactNode;
 }
 
-const NavbarContainer = styled.div`
-    ${tw`fixed top-0 left-0 w-full h-16 z-50 transition duration-300`}
-`;
+const NavbarContainer = ({ children, className = '' }: React.HTMLAttributes<HTMLDivElement>) => (
+    <div
+        className={`fixed top-(--subuser-preview-offset,0px) start-0 z-50 h-16 w-full transition duration-300 ${className}`}
+    >
+        {children}
+    </div>
+);
 
-const SidebarContainer = styled.div<{ $isOpen: boolean }>`
-    ${tw`w-[225px] 2xl:w-64 self-start border border-gray-800 bg-gray-900 text-white flex flex-col z-40 transition-transform duration-300 ease-in-out`};
+export const SideNavigation = ({ children, className = '' }: React.HTMLAttributes<HTMLDivElement>) => (
+    <div
+        className={`-mt-1 flex flex-col gap-1 pb-4 [&_.label]:mx-2 [&_.label]:flex [&_.label]:items-center [&_.label]:px-3 [&_.label]:pt-2 [&_.label]:pb-1 [&_.label]:text-sm [&_.label]:font-semibold [&_.label]:text-gray-400 [&_a]:mx-2 [&_a]:flex [&_a]:items-center [&_a]:rounded-ui [&_a]:px-5 [&_a]:py-2 [&_a]:text-sm [&_a]:font-medium [&_a]:text-gray-200 [&_a:hover]:bg-gray-700/20 [&_a:focus]:bg-primary-500/10 [&_a:focus]:text-accent [&_a.active]:bg-primary-500/10 [&_a.active]:text-accent ${className}`}
+    >
+        {children}
+    </div>
+);
 
-    ${({ $isOpen }) =>
-        $isOpen
-            ? css`
-                  position: fixed;
-                  top: 4rem;
-                  inset-inline-start: 0;
-              `
-            : tw`hidden`}
-
-    height: 100dvh;
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
-
-    @media (min-width: 1024px) {
-        position: fixed;
-        inset-inline-start: 0;
-        display: flex;
-        height: 100dvh;
-        overflow-y: auto;
-    }
-`;
-
-const SidebarContent = styled.div`
-    ${tw`flex flex-col flex-1 overflow-y-auto`}
-`;
-
-export const SideNavigation = styled.div`
-    ${tw`flex flex-col gap-1 pb-4 -mt-1`};
-
-    & .label {
-        ${tw`flex items-center ml-2 mr-2 px-3 pt-2 pb-1 text-sm font-semibold text-gray-400 transition-all duration-300`};
-    }
-    a {
-        ${tw`flex items-center ml-2 mr-2 px-5 py-2 text-sm font-medium text-gray-200 rounded-ui transition-all duration-300`};
-
-        &:hover {
-            background-color: rgb(var(--color-700) / 0.2);
-        }
-
-        &:focus,
-        &.active {
-            ${tw`text-reviactyl`};
-            background-color: rgb(var(--color-700) / 0.2);
-        }
-    }
-`;
-
-export const SidebarCompact = React.forwardRef<HTMLDivElement, SidebarProps>(({ children, isOpen = false }, ref) => {
-    return (
-        <SidebarContainer $isOpen={isOpen} ref={ref}>
-            <SidebarContent>{children ? <SideNavigation>{children}</SideNavigation> : null}</SidebarContent>
-        </SidebarContainer>
-    );
-});
+export const SidebarCompact = React.forwardRef<HTMLDivElement, SidebarProps>(
+    ({ children, footer, isOpen = false }, ref) => {
+        return (
+            <div
+                ref={ref}
+                className={`w-56.25 self-start flex-col border border-gray-800 bg-gray-900 text-gray-100 2xl:w-64 lg:fixed lg:top-[calc(4rem+var(--subuser-preview-offset,0px))] lg:start-0 lg:z-40 lg:flex lg:h-[calc(100dvh-4rem-var(--subuser-preview-offset,0px))] lg:overflow-y-auto ${
+                    isOpen
+                        ? 'fixed top-[calc(4rem+var(--subuser-preview-offset,0px))] start-0 z-40 flex h-[calc(100dvh-4rem-var(--subuser-preview-offset,0px))] overflow-y-auto'
+                        : 'hidden'
+                }`}
+            >
+                <div className='flex flex-1 flex-col overflow-y-auto'>
+                    {children ? <SideNavigation>{children}</SideNavigation> : null}
+                </div>
+                {footer && <div className='shrink-0 border-t border-gray-800 px-3 py-2'>{footer}</div>}
+            </div>
+        );
+    },
+);
 
 export const NavbarCompact = ({ children }: NavbarProps) => {
     const { t } = useTranslation('dashboard/account');
     const [blurred, setBlurred] = useState(false);
-    const rootAdmin = useStoreState((state: ApplicationStore) => state.user.data!.rootAdmin);
-    const [isLoggingOut, setIsLoggingOut] = useState(false);
+    const adminAccess = useStoreState((state: ApplicationStore) => state.user.data!.adminAccess);
+    const { isLoggingOut, onLogout } = useLogout();
+    const { session } = useSubuserPreview();
 
-    const onTriggerLogout = () => {
-        setIsLoggingOut(true);
-        http.post('/auth/logout').finally(() => {
-            // @ts-expect-error this is valid
-            window.location = '/';
-        });
-    };
     useEffect(() => {
         const handleScroll = () => {
             setBlurred(window.scrollY > 0);
@@ -114,30 +82,28 @@ export const NavbarCompact = ({ children }: NavbarProps) => {
                     {children} <Logo />
                 </div>
                 <div className='flex grow-0 shrink-0 items-center gap-3 order-last justify-end'>
-                    <SearchContainer />
-                    <DropdownMenu
-                        renderToggle={(onClick) => (
-                            <button onClick={onClick} className='flex items-center w-[2rem] h-[2rem]'>
-                                <Avatar />
-                            </button>
-                        )}
-                    >
-                        <NavLink to='/account'>
-                            <DropdownButtonRow>
-                                <FaUser className='h-4 w-4 inline-flex mr-2' /> {t('overview.profile')}
-                            </DropdownButtonRow>
-                        </NavLink>
-                        {rootAdmin && (
-                            <NavLink to='/admin'>
-                                <DropdownButtonRow>
-                                    <FaGears className='h-4 w-4 inline-flex mr-2' /> {t('overview.admin')}
-                                </DropdownButtonRow>
+                    {!session && <SearchContainer />}
+                    {!session && (
+                        <DropdownMenu
+                            renderToggle={(onClick) => (
+                                <button onClick={onClick} className='flex items-center w-8 h-8'>
+                                    <Avatar />
+                                </button>
+                            )}
+                        >
+                            <NavLink to='/account' className={dropdownRowClassName()}>
+                                <FaUser className='h-4 w-4 inline-flex me-2' /> {t('overview.profile')}
                             </NavLink>
-                        )}
-                        <DropdownButtonRow onClick={onTriggerLogout} danger>
-                            <FaArrowRightToBracket className='h-4 w-4 inline-flex mr-2' /> {t('overview.logout')}
-                        </DropdownButtonRow>
-                    </DropdownMenu>
+                            {adminAccess && (
+                                <a href='/admin' target='_blank' rel='noreferrer' className={dropdownRowClassName()}>
+                                    <FaGears className='h-4 w-4 inline-flex me-2' /> {t('overview.admin')}
+                                </a>
+                            )}
+                            <DropdownButtonRow onClick={onLogout} danger>
+                                <FaArrowRightToBracket className='h-4 w-4 inline-flex me-2' /> {t('overview.logout')}
+                            </DropdownButtonRow>
+                        </DropdownMenu>
+                    )}
                 </div>
             </div>
         </NavbarContainer>

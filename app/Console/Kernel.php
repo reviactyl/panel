@@ -2,11 +2,17 @@
 
 namespace App\Console;
 
+use App\Console\Commands\Eggs\RefreshEggCatalogCommand;
 use App\Console\Commands\Maintenance\CleanServiceBackupFilesCommand;
+use App\Console\Commands\Maintenance\PruneDesignifyImagesCommand;
 use App\Console\Commands\Maintenance\PruneOrphanedBackupsCommand;
+use App\Console\Commands\Maintenance\PruneRecycleBinCommand;
 use App\Console\Commands\Schedule\ProcessRunnableCommand;
 use App\Exceptions\Model\DataValidationException;
+use App\Jobs\Administration\RefreshUserActivityLocationsJob;
 use App\Models\ActivityLog;
+use App\Models\SubuserPreviewSession;
+use App\Models\WebhookDelivery;
 use App\Repositories\Eloquent\SettingsRepository;
 use App\Services\Extensions\ExtensionManager;
 use App\Services\Telemetry\TelemetryCollectionService;
@@ -38,6 +44,8 @@ class Kernel extends ConsoleKernel
         // Execute scheduled commands for servers every minute, as if there was a normal cron running.
         $schedule->command(ProcessRunnableCommand::class)->everyMinute()->withoutOverlapping();
         $schedule->command(CleanServiceBackupFilesCommand::class)->daily();
+        $schedule->command(PruneRecycleBinCommand::class)->hourly()->withoutOverlapping();
+        $schedule->command(PruneDesignifyImagesCommand::class)->hourly()->withoutOverlapping();
 
         if (config('backups.prune_age')) {
             // Every 30 minutes, run the backup pruning command so that any abandoned backups can be deleted.
@@ -48,7 +56,17 @@ class Kernel extends ConsoleKernel
             $schedule->command(PruneCommand::class, ['--model' => [ActivityLog::class]])->daily();
         }
 
+        if (config('webhooks.prune_days')) {
+            $schedule->command(PruneCommand::class, ['--model' => [WebhookDelivery::class]])->daily();
+        }
+
+        $schedule->command(RefreshEggCatalogCommand::class)->everyThirtyMinutes()->withoutOverlapping();
+
         $schedule->command('server:capture-stats')->everyTenMinutes();
+        $schedule->job(new RefreshUserActivityLocationsJob())->everyTenMinutes()->withoutOverlapping();
+        $schedule->call(fn () => SubuserPreviewSession::query()->where('expires_at', '<', now())->delete())
+            ->description('Prune expired subuser preview sessions')
+            ->everyMinute();
 
         if (config('panel.telemetry.enabled')) {
             $this->registerTelemetry($schedule);

@@ -2,12 +2,14 @@
 
 namespace App\Filament\Resources\Servers\Pages;
 
+use App\Filament\AdminAccess;
 use App\Filament\Resources\Servers\Schemas\EditServerForm;
 use App\Filament\Resources\Servers\ServerResource;
 use App\Models\Egg;
 use App\Models\Server;
 use App\Models\User;
 use App\Repositories\Eloquent\ServerRepository;
+use App\Services\Acl\RolePermission;
 use App\Services\Activity\ActivityLogService;
 use App\Services\Servers\BuildModificationService;
 use App\Services\Servers\DetailsModificationService;
@@ -15,6 +17,7 @@ use App\Services\Servers\ReinstallServerService;
 use App\Services\Servers\ServerDeletionService;
 use App\Services\Servers\StartupModificationService;
 use App\Services\Servers\SuspensionService;
+use App\Services\Servers\VariableValidatorService;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
@@ -34,7 +37,7 @@ class EditServer extends EditRecord
     protected function mutateFormDataBeforeFill(array $data): array
     {
         /** @var Server $server */
-        $server = $this->record->loadMissing('allocations', 'variables');
+        $server = $this->record->loadMissing('allocations');
 
         $data['allocation_additional'] = $server->allocations
             ->where('id', '!=', $server->allocation_id)
@@ -42,7 +45,7 @@ class EditServer extends EditRecord
             ->values()
             ->all();
 
-        $data['environment'] = $server->variables
+        $data['environment'] = $server->variables()->get()
             ->mapWithKeys(fn ($variable): array => [
                 $variable->env_variable => $variable->server_value ?? $variable->default_value,
             ])
@@ -70,6 +73,12 @@ class EditServer extends EditRecord
     protected function handleRecordUpdate(Model $record, array $data): Model
     {
         /** @var Server $record */
+        if (! empty($data['environment'])) {
+            app(VariableValidatorService::class)
+                ->setUserLevel(User::USER_LEVEL_ADMIN)
+                ->handle($data['egg_id'] ?? $record->egg_id, $data['environment']);
+        }
+
         app(DetailsModificationService::class)->handle($record, Arr::only($data, [
             'external_id',
             'owner_id',
@@ -78,8 +87,8 @@ class EditServer extends EditRecord
         ]));
 
         $desiredAdditional = array_map('intval', $data['allocation_additional'] ?? []);
-        $currentAdditional = $record->allocations()
-            ->where('id', '!=', $record->allocation_id)
+        $desiredAllocations = [(int) ($data['allocation_id'] ?? $record->allocation_id), ...$desiredAdditional];
+        $currentAllocations = $record->allocations()
             ->pluck('id')
             ->map(fn ($id): int => (int) $id)
             ->all();
@@ -97,8 +106,8 @@ class EditServer extends EditRecord
             'backup_limit',
             'oom_disabled',
         ]);
-        $buildData['add_allocations'] = array_values(array_diff($desiredAdditional, $currentAdditional));
-        $buildData['remove_allocations'] = array_values(array_diff($currentAdditional, $desiredAdditional));
+        $buildData['add_allocations'] = array_values(array_diff($desiredAdditional, $currentAllocations));
+        $buildData['remove_allocations'] = array_values(array_diff($currentAllocations, $desiredAllocations));
 
         app(BuildModificationService::class)->handle($record, $buildData);
 
@@ -121,6 +130,7 @@ class EditServer extends EditRecord
             Action::make('open_panel')
                 ->label(trans('admin/server.actions.view'))
                 ->icon('heroicon-o-arrow-top-right-on-square')
+                ->visible(fn (): bool => AdminAccess::allows(RolePermission::RESOURCE_SERVERS))
                 ->url(function (): string {
                     /** @var Server $server */
                     $server = $this->record;
@@ -133,6 +143,7 @@ class EditServer extends EditRecord
                 ->label(trans('admin/server.actions.toggle_install_status'))
                 ->icon('heroicon-o-arrow-path')
                 ->color('primary')
+                ->authorize(fn (): bool => static::getResource()::canEdit($this->getRecord()))
                 ->requiresConfirmation()
                 ->action(fn () => $this->toggleInstallStatus())
                 ->successNotification(null),
@@ -162,6 +173,7 @@ class EditServer extends EditRecord
 
                     return ! is_null($server->transfer);
                 })
+                ->authorize(fn (): bool => static::getResource()::canEdit($this->getRecord()))
                 ->requiresConfirmation()
                 ->action(fn () => $this->toggleSuspension())
                 ->successNotification(null),
@@ -176,6 +188,7 @@ class EditServer extends EditRecord
 
                     return ! $server->isInstalled();
                 })
+                ->authorize(fn (): bool => static::getResource()::canEdit($this->getRecord()))
                 ->requiresConfirmation()
                 ->action(fn () => $this->reinstallServer())
                 ->successNotification(null),
@@ -184,6 +197,7 @@ class EditServer extends EditRecord
                 ->label(trans('admin/server.actions.delete'))
                 ->icon('heroicon-o-trash')
                 ->color('danger')
+                ->authorize(fn (): bool => static::getResource()::canDelete($this->getRecord()))
                 ->requiresConfirmation()
                 ->action(fn () => $this->deleteServer(force: false))
                 ->successNotification(null),
@@ -192,6 +206,7 @@ class EditServer extends EditRecord
                 ->label(trans('admin/server.actions.delete_forcibly'))
                 ->icon('heroicon-o-fire')
                 ->color('danger')
+                ->authorize(fn (): bool => static::getResource()::canDelete($this->getRecord()))
                 ->requiresConfirmation()
                 ->action(fn () => $this->deleteServer(force: true))
                 ->successNotification(null),
@@ -219,8 +234,11 @@ class EditServer extends EditRecord
 
         try {
             app(ServerRepository::class)->update($server->id, [
-                'status' => $server->isInstalled() ? Server::STATUS_INSTALLING : null,
+                'status' => $server->isSuspended() ? Server::STATUS_SUSPENDED : ($server->isInstalled() ? Server::STATUS_INSTALLING : null),
+                'is_reinstalling' => false,
             ], true, true);
+
+            $this->record->refresh();
 
             app(ActivityLogService::class)->subject($server)->event('server:toggle-install')->log();
 
@@ -241,6 +259,7 @@ class EditServer extends EditRecord
 
         try {
             app(SuspensionService::class)->toggle($server, $action);
+            $this->record->refresh();
             app(ActivityLogService::class)->subject($server)->event('server:'.$action)->log();
 
             Notification::make()
@@ -259,6 +278,7 @@ class EditServer extends EditRecord
 
         try {
             app(ReinstallServerService::class)->handle($server);
+            $this->record->refresh();
             app(ActivityLogService::class)->subject($server)->event('server:reinstall')->log();
 
             Notification::make()

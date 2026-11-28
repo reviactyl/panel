@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Contracts\Models\Identifiable;
 use App\Exceptions\DisplayException;
 use App\Models\Traits\HasRealtimeIdentifier;
+use App\Rules\NodeFqdn;
 use Carbon\Carbon;
 use Database\Factories\NodeFactory;
 use Illuminate\Container\Container;
@@ -136,12 +137,25 @@ class Node extends Model implements Identifiable
         'maintenance_mode' => false,
     ];
 
+    public static function getRules(): array
+    {
+        $rules = parent::getRules();
+        $rules['fqdn'][] = new NodeFqdn();
+
+        return $rules;
+    }
+
     /**
      * Get the connection address to use when making calls to this node.
      */
     public function getConnectionAddress(): string
     {
-        return sprintf('%s://%s:%s', $this->scheme, $this->fqdn, $this->daemonListen);
+        $host = $this->fqdn;
+        if (filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6)) {
+            $host = '['.$host.']';
+        }
+
+        return sprintf('%s://%s:%s', $this->scheme, $host, $this->daemonListen);
     }
 
     /**
@@ -256,8 +270,9 @@ class Node extends Model implements Identifiable
         $memoryLimit = $this->memory * (1 + ($this->memory_overallocate / 100));
         $diskLimit = $this->disk * (1 + ($this->disk_overallocate / 100));
 
-        // @phpstan-ignore-next-line property.notFound, property.notFound
-        return ($this->sum_memory + $memory) <= $memoryLimit && ($this->sum_disk + $disk) <= $diskLimit;
+        // @phpstan-ignore-next-line property.notFound
+        return ((float) $this->memory_overallocate === -1.0 || ($this->sum_memory + $memory) <= $memoryLimit)
+            && ((float) $this->disk_overallocate === -1.0 || ($this->sum_disk + $disk) <= $diskLimit); // @phpstan-ignore property.notFound
     }
 
     public function getRouteKeyName(): string

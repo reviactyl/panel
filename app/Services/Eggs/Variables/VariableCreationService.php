@@ -3,6 +3,7 @@
 namespace App\Services\Eggs\Variables;
 
 use App\Contracts\Repository\EggVariableRepositoryInterface;
+use App\Exceptions\DisplayException;
 use App\Exceptions\Model\DataValidationException;
 use App\Exceptions\Service\Egg\Variable\BadValidationRuleException;
 use App\Exceptions\Service\Egg\Variable\ReservedVariableNameException;
@@ -41,6 +42,13 @@ class VariableCreationService
             throw new ReservedVariableNameException(sprintf('Cannot use the protected name %s for this environment variable.', array_get($data, 'env_variable')));
         }
 
+        if ($this->repository->findCountWhere([
+            ['env_variable', '=', $data['env_variable'] ?? ''],
+            ['egg_id', '=', $egg],
+        ]) > 0) {
+            throw new DisplayException(trans('exceptions.service.variables.env_not_unique', ['name' => $data['env_variable'] ?? '']));
+        }
+
         if (! empty($data['rules'] ?? '')) {
             $this->validateRules($data['rules']);
         }
@@ -55,6 +63,7 @@ class VariableCreationService
             'default_value' => $data['default_value'] ?? '',
             'user_viewable' => in_array('user_viewable', $options),
             'user_editable' => in_array('user_editable', $options),
+            'is_secret' => filter_var($data['is_secret'] ?? false, FILTER_VALIDATE_BOOLEAN),
             'rules' => $data['rules'] ?? '',
         ]);
     }

@@ -1,62 +1,218 @@
-import { lazy } from 'react';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { lazy, useEffect } from 'react';
+import { DashboardRouter, ServerRouter, AuthenticationRouter, preloadAppRoute } from '@/routers/loadRouter';
+import type { PanelUser } from '@/state/user';
+import { rawUserToUserData } from '@/lib/user';
+import { createBrowserRouter, RouterProvider, Route, Routes } from 'react-router-dom';
 import { StoreProvider } from 'easy-peasy';
 import { store } from '@/state';
 import { SiteSettings } from '@/state/settings';
 import { DesignifySettings } from '@/state/designify';
 import ProgressBar from '@/reviactyl/elements/ProgressBar';
 import { NotFound } from '@/reviactyl/elements/ScreenBlock';
-import tw from 'twin.macro';
-import GlobalStylesheet from '@/assets/css/GlobalStylesheet';
 import AuthenticatedRoute from '@/reviactyl/elements/AuthenticatedRoute';
 import { ServerContext } from '@/state/server';
+import { registerRouter } from '@/routers/navigation';
+import watchPageData from '@/routers/pageData';
 import '@/assets/tailwind.css';
 import Spinner from '@/reviactyl/elements/Spinner';
-import { ThemeLoader } from '@/reviactyl/ui/ThemeEngine';
-import { Invert } from '@/reviactyl/ui/SmartInvert';
+import { Theme } from '@/reviactyl/ui/Theme';
 import { LocaleLoader } from '@/reviactyl/ui/LanguageSwitcher';
+import { SubuserPreviewProvider } from '@/context/SubuserPreviewContext';
+import { SubuserPreviewFrame } from '@/components/subuser-preview/SubuserPreviewFrame';
 
-const DashboardRouter = lazy(() => import('@/routers/DashboardRouter'));
-const ServerRouter = lazy(() => import('@/routers/ServerRouter'));
-const AuthenticationRouter = lazy(() => import('@/routers/AuthenticationRouter'));
 const PublicServerStatus = lazy(() => import('@/components/public/PublicServerStatus'));
+
+if (import.meta.env.PROD) void preloadAppRoute(window.location.pathname).catch(() => undefined);
 
 interface ExtendedWindow extends Window {
     SiteConfiguration?: SiteSettings;
     PanelConfiguration?: DesignifySettings;
-    PanelUser?: {
-        uuid: string;
-        username: string;
-        name_first: string;
-        name_last: string;
-        email: string;
-        root_admin: boolean;
-        use_totp: boolean;
-        language: string;
-        editor: string;
-        updated_at: string;
-        created_at: string;
-    };
+    PanelUser?: PanelUser;
 }
 
-// setupInterceptors(history);
+const previewColorKeys = ['colorPrimary', 'colorSuccess', 'colorDanger', 'colorSecondary'] as const;
+
+const previewPaletteSteps = ['50', '100', '200', '300', '400', '500', '600', '700', '800', '900', '950'] as const;
+
+const toRgbChannels = (hex: string): string | null => {
+    const match = hex.match(/^#([\da-f]{3}|[\da-f]{6})$/i);
+    if (!match) return null;
+
+    const matchedHex = match[1];
+    if (!matchedHex) return null;
+
+    const value = matchedHex.length === 3 ? matchedHex.replace(/(.)/g, '$1$1') : matchedHex;
+    const number = Number.parseInt(value, 16);
+
+    return `${(number >> 16) & 255} ${(number >> 8) & 255} ${number & 255}`;
+};
+
+const DesignifyPreviewBridge = () => {
+    useEffect(() => {
+        if (window.self === window.top) return;
+        const savedFontUrl = document.querySelector<HTMLLinkElement>('link[data-designify-font]')?.href;
+
+        const handlePreviewUpdate = (event: MessageEvent) => {
+            if (event.origin !== window.location.origin || event.source !== window.parent) return;
+            if (event.data?.type !== 'reviactyl:designify-preview' || !event.data.settings) return;
+
+            const settings = event.data.settings as DesignifySettings & Record<string, unknown>;
+            const existingSettings = (window.PanelConfiguration ?? {}) as DesignifySettings & Record<string, unknown>;
+            const nextSettings = { ...existingSettings, ...settings } as DesignifySettings & Record<string, unknown>;
+
+            window.PanelConfiguration = nextSettings;
+            store.getActions().designify.setDesignify(nextSettings);
+
+            const root = document.documentElement;
+            previewColorKeys.forEach((key) => {
+                const value = nextSettings[key];
+                const channels = typeof value === 'string' ? toRgbChannels(value) : null;
+                const property = `--color-${key.replace('color', '').toLowerCase()}`;
+                if (channels) {
+                    root.style.setProperty(property, channels);
+                } else {
+                    root.style.removeProperty(property);
+                }
+            });
+
+            let paletteStyle = document.querySelector<HTMLStyleElement>('style[data-designify-preview-palette]');
+            if (!paletteStyle) {
+                paletteStyle = document.createElement('style');
+                paletteStyle.dataset.designifyPreviewPalette = '';
+                document.head.append(paletteStyle);
+            }
+
+            const paletteDeclarations = (suffix: '' | 'L') =>
+                previewPaletteSteps
+                    .map((step) => {
+                        const value = nextSettings[`color${step}${suffix}`];
+                        const channels = typeof value === 'string' ? toRgbChannels(value) : null;
+
+                        return channels ? `--color-${step}: ${channels}` : null;
+                    })
+                    .filter(Boolean)
+                    .join(';');
+
+            paletteStyle.textContent = `:root { ${paletteDeclarations('L')} } .dark { ${paletteDeclarations('')} }`;
+
+            const background = typeof nextSettings.background === 'string' ? nextSettings.background.trim() : '';
+            root.style.setProperty(
+                '--background',
+                background && background !== 'none' ? `url(${JSON.stringify(background)})` : 'none',
+            );
+            const opacity = Number(nextSettings.backgroundOverlayOpacity ?? 85);
+            root.style.setProperty(
+                '--background-overlay-opacity',
+                String(
+                    nextSettings.backgroundOverlay === false
+                        ? 0
+                        : (Number.isFinite(opacity) ? Math.max(0, Math.min(100, opacity)) : 85) / 100,
+                ),
+            );
+            root.style.setProperty(
+                '--background-overlay-color',
+                toRgbChannels(nextSettings.backgroundOverlayColor ?? '') ?? 'var(--color-950)',
+            );
+            if (typeof nextSettings.radius === 'string' && CSS.supports('border-radius', nextSettings.radius)) {
+                root.style.setProperty('--radius', nextSettings.radius);
+            } else {
+                root.style.removeProperty('--radius');
+            }
+            if (typeof nextSettings.fontFamily === 'string' && nextSettings.fontFamily.length > 0) {
+                const fontFamily = nextSettings.fontFamily.replaceAll('+', ' ');
+                const encodedFamily = encodeURIComponent(fontFamily).replaceAll('%20', '+');
+                let fontStylesheet = document.querySelector<HTMLLinkElement>('link[data-designify-font]');
+                if (!fontStylesheet) {
+                    fontStylesheet = document.createElement('link');
+                    fontStylesheet.rel = 'stylesheet';
+                    fontStylesheet.dataset.designifyFont = '';
+                    document.head.append(fontStylesheet);
+                }
+                const fontUrl = `https://fonts.googleapis.com/css2?family=${encodedFamily}:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap`;
+                if (fontStylesheet.href !== fontUrl) fontStylesheet.href = fontUrl;
+                root.style.setProperty('--font-family', `"${fontFamily}", sans-serif`);
+            } else {
+                root.style.removeProperty('--font-family');
+                const fontStylesheet = document.querySelector<HTMLLinkElement>('link[data-designify-font]');
+                if (fontStylesheet && savedFontUrl) fontStylesheet.href = savedFontUrl;
+            }
+            window.dispatchEvent(new Event('designifychange'));
+        };
+
+        window.addEventListener('message', handlePreviewUpdate);
+        window.parent.postMessage({ type: 'reviactyl:designify-preview-ready' }, window.location.origin);
+
+        return () => window.removeEventListener('message', handlePreviewUpdate);
+    }, []);
+
+    return null;
+};
+
+const router = createBrowserRouter([
+    {
+        path: '*',
+        element: (
+            <SubuserPreviewProvider>
+                <SubuserPreviewFrame>
+                    <Routes>
+                        <Route
+                            path='/auth/*'
+                            element={
+                                <Spinner.Suspense>
+                                    <AuthenticationRouter />
+                                </Spinner.Suspense>
+                            }
+                        />
+                        <Route
+                            path='/server/:id/*'
+                            element={
+                                <AuthenticatedRoute>
+                                    <Spinner.Suspense>
+                                        <ServerContext.Provider>
+                                            <ServerRouter />
+                                        </ServerContext.Provider>
+                                    </Spinner.Suspense>
+                                </AuthenticatedRoute>
+                            }
+                        />
+                        <Route
+                            path='/status/:id/*'
+                            element={
+                                <Spinner.Suspense>
+                                    <PublicServerStatus />
+                                </Spinner.Suspense>
+                            }
+                        />
+                        <Route
+                            path='/*'
+                            element={
+                                <AuthenticatedRoute>
+                                    <Spinner.Suspense>
+                                        <DashboardRouter />
+                                    </Spinner.Suspense>
+                                </AuthenticatedRoute>
+                            }
+                        />
+                        <Route path='*' element={<NotFound />} />
+                    </Routes>
+                </SubuserPreviewFrame>
+            </SubuserPreviewProvider>
+        ),
+    },
+]);
+registerRouter(router);
+watchPageData(router);
+
+/**
+ * Renders the application shell, global providers, and route tree.
+ *
+ * @returns The configured application interface.
+ */
 
 function App() {
     const { PanelUser, SiteConfiguration, PanelConfiguration } = window as ExtendedWindow;
     if (PanelUser && !store.getState().user.data) {
-        store.getActions().user.setUserData({
-            uuid: PanelUser.uuid,
-            username: PanelUser.username,
-            name_first: PanelUser.name_first,
-            name_last: PanelUser.name_last,
-            email: PanelUser.email,
-            language: PanelUser.language,
-            rootAdmin: PanelUser.root_admin,
-            useTotp: PanelUser.use_totp,
-            createdAt: new Date(PanelUser.created_at),
-            fileEditor: PanelUser.editor,
-            updatedAt: new Date(PanelUser.updated_at),
-        });
+        store.getActions().user.setUserData(rawUserToUserData(PanelUser));
     }
 
     if (!store.getState().settings.data) {
@@ -68,64 +224,16 @@ function App() {
     }
 
     return (
-        <Invert>
-            <GlobalStylesheet />
+        <Theme>
             <StoreProvider store={store}>
-                <ThemeLoader />
+                <DesignifyPreviewBridge />
                 <LocaleLoader />
                 <ProgressBar />
-                <div css={tw`mx-auto w-auto`}>
-                    <BrowserRouter
-                        future={{
-                            v7_startTransition: true,
-                            v7_relativeSplatPath: true,
-                        }}
-                    >
-                        <Routes>
-                            <Route
-                                path='/auth/*'
-                                element={
-                                    <Spinner.Suspense>
-                                        <AuthenticationRouter />
-                                    </Spinner.Suspense>
-                                }
-                            />
-                            <Route
-                                path='/server/:id/*'
-                                element={
-                                    <AuthenticatedRoute>
-                                        <Spinner.Suspense>
-                                            <ServerContext.Provider>
-                                                <ServerRouter />
-                                            </ServerContext.Provider>
-                                        </Spinner.Suspense>
-                                    </AuthenticatedRoute>
-                                }
-                            />
-                            <Route
-                                path='/status/:id/*'
-                                element={
-                                    <Spinner.Suspense>
-                                        <PublicServerStatus />
-                                    </Spinner.Suspense>
-                                }
-                            />
-                            <Route
-                                path='/*'
-                                element={
-                                    <AuthenticatedRoute>
-                                        <Spinner.Suspense>
-                                            <DashboardRouter />
-                                        </Spinner.Suspense>
-                                    </AuthenticatedRoute>
-                                }
-                            />
-                            <Route path='*' element={<NotFound />} />
-                        </Routes>
-                    </BrowserRouter>
+                <div className='mx-auto w-auto'>
+                    <RouterProvider router={router} />
                 </div>
             </StoreProvider>
-        </Invert>
+        </Theme>
     );
 }
 

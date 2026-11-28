@@ -2,8 +2,11 @@
 
 namespace App\Filament\Widgets;
 
+use App\Filament\AdminAccess;
+use App\Helpers\StorageUnit;
 use App\Models\Node;
-use App\Repositories\Agent\DaemonMonitoringRepository;
+use App\Services\Acl\RolePermission;
+use App\Services\Helpers\NodeMonitoringService;
 use Filament\Widgets\StatsOverviewWidget as BaseWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -12,6 +15,11 @@ use Livewire\Attributes\On;
 
 class MonitoringWidget extends BaseWidget
 {
+    public static function canView(): bool
+    {
+        return AdminAccess::allows(RolePermission::RESOURCE_MONITORING);
+    }
+
     protected static bool $isDiscoverable = false;
 
     public ?int $selectedNodeId = null;
@@ -29,14 +37,14 @@ class MonitoringWidget extends BaseWidget
 
     protected int|string|array $columnSpan = 'full';
 
-    protected ?string $pollingInterval = '1s';
+    protected ?string $pollingInterval = '5s';
 
     public function mount(): void {}
 
     #[On('nodeChanged')]
     public function updateNodeId(?int $nodeId = null): void
     {
-        if ($nodeId && $nodeId !== $this->selectedNodeId) {
+        if ($nodeId !== $this->selectedNodeId) {
             $this->selectedNodeId = $nodeId;
             $this->cpuHistory = [];
             $this->memoryHistory = [];
@@ -60,6 +68,7 @@ class MonitoringWidget extends BaseWidget
             $node = Node::findOrFail($this->selectedNodeId);
         } catch (ModelNotFoundException) {
             $this->selectedNodeId = null;
+            $this->dispatch('nodeInvalid');
 
             return $this->getErrorStats(trans('admin/monitoring.stats.error_node_gone'));
         }
@@ -124,10 +133,7 @@ class MonitoringWidget extends BaseWidget
     protected function getMonitoringData(Node $node): ?array
     {
         try {
-            $repository = app(DaemonMonitoringRepository::class);
-            $repository->setNode($node);
-
-            return $repository->getSystemMonitoring();
+            return app(NodeMonitoringService::class)->get($node);
         } catch (\Throwable $e) {
             Log::warning('MonitoringWidget: failed to fetch data for node '.$node->id, [
                 'error' => $e->getMessage(),
@@ -159,14 +165,7 @@ class MonitoringWidget extends BaseWidget
 
     protected function formatBytes(int|float $bytes): string
     {
-        $bytes = max((float) $bytes, 0.0);
-        if ($bytes === 0.0) {
-            return '0 B';
-        }
-        $units = ['B', 'KB', 'MB', 'GB', 'TB'];
-        $pow = (int) min(floor(log($bytes) / log(1024)), count($units) - 1);
-
-        return round($bytes / (1024 ** $pow), 2).' '.$units[$pow];
+        return StorageUnit::formatBytes($bytes);
     }
 
     protected function formatUptime(int $seconds): string

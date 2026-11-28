@@ -1,16 +1,20 @@
-import { useEffect, useState } from 'react';
+import { recycleStoragePath } from './recyclePaths';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import getFileContents from '@/api/server/files/getFileContents';
 import { httpErrorToHuman } from '@/api/http';
 import SpinnerOverlay from '@/reviactyl/elements/SpinnerOverlay';
+import Spinner from '@/reviactyl/elements/Spinner';
+import editorStyles from '@/reviactyl/elements/style.module.css';
 import saveFileContents from '@/api/server/files/saveFileContents';
+import updateFileContents from '@/api/server/files/updateFileContents';
 import FileManagerBreadcrumbs from '@/components/server/files/FileManagerBreadcrumbs';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useBlocker, useLocation, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import FileNameModal from '@/components/server/files/FileNameModal';
 import Can from '@/reviactyl/elements/Can';
 import FlashMessageRender from '@/components/FlashMessageRender';
 import ContentBlock from '@/reviactyl/ui/ContentBlock';
 import { ServerError } from '@/reviactyl/elements/ScreenBlock';
-import tw from 'twin.macro';
 import Button from '@/reviactyl/elements/Button';
 import Select from '@/reviactyl/elements/Select';
 import modes from '@/modes';
@@ -26,18 +30,51 @@ import Card from '@/reviactyl/ui/Card';
 import { ApplicationStore } from '@/state';
 import { useStoreState } from 'easy-peasy';
 
-export default () => {
+const normalizeLineEndings = (content: string) => content.replace(/\r\n?/g, '\n');
+
+const FileEditContainer = () => {
     const [error, setError] = useState('');
     const location = useLocation();
     const { hash } = location;
     // Use regex that includes # for isNewFile
     const isNewFile = /\/files\/new(\/|$|#)/.test(location.pathname);
     const [loading, setLoading] = useState(!isNewFile);
-    const [content, setContent] = useState('');
+    const [content, setContent] = useState<string | null>(isNewFile ? '' : null);
     const [modalVisible, setModalVisible] = useState(false);
     const [mode, setMode] = useState('text/plain');
 
     const navigate = useNavigate();
+    const { t } = useTranslation('server/files');
+    const savedContent = useRef(content);
+    const currentContent = useRef(content);
+    const [dirty, setDirty] = useState(false);
+    const blocker = useBlocker(useCallback(() => currentContent.current !== savedContent.current, []));
+
+    const onContentChanged = useCallback((value: string) => {
+        currentContent.current = normalizeLineEndings(value);
+        setDirty(currentContent.current !== savedContent.current);
+    }, []);
+
+    useEffect(() => {
+        if (blocker.state === 'blocked') {
+            if (window.confirm(t('unsaved-changes'))) {
+                blocker.proceed();
+            } else {
+                blocker.reset();
+            }
+        }
+    }, [blocker, t]);
+
+    useEffect(() => {
+        if (!dirty) return;
+
+        const onBeforeUnload = (event: BeforeUnloadEvent) => {
+            event.preventDefault();
+            event.returnValue = '';
+        };
+        window.addEventListener('beforeunload', onBeforeUnload);
+        return () => window.removeEventListener('beforeunload', onBeforeUnload);
+    }, [dirty]);
 
     const id = ServerContext.useStoreState((state) => state.server.data!.id);
     const uuid = ServerContext.useStoreState((state) => state.server.data!.uuid);
@@ -46,14 +83,12 @@ export default () => {
 
     const { addError, clearFlashes } = useFlash();
 
-    let fetchFileContent: null | (() => Promise<string>) = null;
+    const fetchFileContent = useRef<null | (() => Promise<string>)>(null);
 
     useEffect(() => {
         if (isNewFile) {
             const path = hashToPath(hash);
-            if (path && path !== '/') {
-                setDirectory(path);
-            }
+            setDirectory(path || '/');
             return;
         }
 
@@ -66,24 +101,48 @@ export default () => {
         }
         setLoading(true);
         setDirectory(dirname(path));
-        getFileContents(uuid, path)
-            .then(setContent)
+        let active = true;
+        getFileContents(uuid, recycleStoragePath(path))
+            .then((content) => {
+                if (active) {
+                    savedContent.current = normalizeLineEndings(content);
+                    currentContent.current = savedContent.current;
+                    setContent(content);
+                    setLoading(false);
+                }
+            })
             .catch((error) => {
+                if (!active) {
+                    return;
+                }
                 console.error(error);
                 setError(httpErrorToHuman(error));
-            })
-            .then(() => setLoading(false));
+                setLoading(false);
+            });
+
+        return () => {
+            active = false;
+        };
     }, [isNewFile, uuid, hash]);
 
     const save = (name?: string) => {
-        if (!fetchFileContent) {
+        if (loading || !fetchFileContent.current) {
             return;
         }
 
         setLoading(true);
         clearFlashes('files:view');
-        fetchFileContent()
-            .then((content) => saveFileContents(uuid, name || hashToPath(hash), content))
+        return fetchFileContent
+            .current()
+            .then(async (content) => {
+                if (name) {
+                    await saveFileContents(uuid, name, content);
+                } else {
+                    await updateFileContents(uuid, recycleStoragePath(hashToPath(hash)), content);
+                }
+                savedContent.current = normalizeLineEndings(content);
+                setDirty(currentContent.current !== savedContent.current);
+            })
             .then(() => {
                 if (name) {
                     navigate(`/server/${id}/files/edit#/${encodePathSegments(name)}`);
@@ -93,10 +152,13 @@ export default () => {
                 return Promise.resolve();
             })
             .catch((error) => {
+                if (name) {
+                    throw error;
+                }
                 console.error(error);
                 addError({ message: httpErrorToHuman(error), key: 'files:view' });
             })
-            .then(() => setLoading(false));
+            .finally(() => setLoading(false));
     };
 
     if (error) {
@@ -104,26 +166,32 @@ export default () => {
     }
 
     return (
-        <ContentBlock title={'File Editor'}>
-            <FlashMessageRender byKey={'files:view'} css={tw`mb-4`} />
+        <ContentBlock title={'File Editor'} animate={false}>
+            <FlashMessageRender byKey='files:view' className='mb-4' />
             <ErrorBoundary>
-                <Card css={tw`!rounded-b-none !px-2 !py-6 mb-1 mt-2`}>
-                    <FileManagerBreadcrumbs withinFileEditor isNewFile={isNewFile} />
+                <Card className='mt-2 mb-1 rounded-b-none! px-2! py-3!'>
+                    <div className='min-w-0 rounded-ui bg-gray-800 px-2 py-2'>
+                        <FileManagerBreadcrumbs withinFileEditor isNewFile={isNewFile} />
+                    </div>
                 </Card>
             </ErrorBoundary>
             {hash.replace(/^#/, '').endsWith('.pteroignore') && (
-                <Card className='!rounded-none mb-1'>
-                    <div css={tw`mb-4 p-4 rounded-ui border border-gray-800`}>
-                        <p css={tw`text-gray-300 text-sm`}>
+                <Card className='rounded-none! mb-1'>
+                    <div className='mb-4 rounded-ui border border-gray-800 p-4'>
+                        <p className='text-sm text-gray-300'>
                             You&apos;re editing a{' '}
-                            <code css={tw`font-mono bg-gray-950 rounded-ui border border-gray-800 py-px px-1`}>
+                            <code className='rounded-ui border border-gray-800 bg-gray-950 px-1 py-px font-mono'>
                                 .pteroignore
                             </code>{' '}
                             file. Any files or directories listed in here will be excluded from backups. Wildcards are
                             supported by using an asterisk (
-                            <code css={tw`font-mono bg-gray-950 rounded-ui border border-gray-800 py-px px-1`}>*</code>
+                            <code className='rounded-ui border border-gray-800 bg-gray-950 px-1 py-px font-mono'>
+                                *
+                            </code>
                             ). You can negate a prior rule by prepending an exclamation point (
-                            <code css={tw`font-mono bg-gray-950 rounded-ui border border-gray-800 py-px px-1`}>!</code>
+                            <code className='rounded-ui border border-gray-800 bg-gray-950 px-1 py-px font-mono'>
+                                !
+                            </code>
                             ).
                         </p>
                     </div>
@@ -132,21 +200,30 @@ export default () => {
             <FileNameModal
                 visible={modalVisible}
                 onDismissed={() => setModalVisible(false)}
-                onFileNamed={(name) => {
+                onFileNamed={async (name) => {
+                    await save(name);
                     setModalVisible(false);
-                    save(name);
                 }}
             />
-            <Card css={tw`relative !p-1 !rounded-none mb-1`}>
-                <SpinnerOverlay visible={loading} />
-                {user?.fileEditor === 'cm' && (
+            <Card className='relative mb-1 rounded-none! p-1!'>
+                {content === null ? (
+                    <div className={editorStyles.editor}>
+                        <div className='flex items-center justify-center'>
+                            <Spinner size='large' />
+                        </div>
+                    </div>
+                ) : (
+                    <SpinnerOverlay visible={loading} />
+                )}
+                {content !== null && user?.fileEditor === 'cm' && (
                     <CodemirrorEditor
                         mode={mode}
                         filename={hash.replace(/^#/, '')}
                         onModeChanged={setMode}
                         initialContent={content}
+                        onContentChanged={onContentChanged}
                         fetchContent={(value) => {
-                            fetchFileContent = value;
+                            fetchFileContent.current = value;
                         }}
                         onContentSaved={() => {
                             if (isNewFile) {
@@ -157,14 +234,15 @@ export default () => {
                         }}
                     />
                 )}
-                {user?.fileEditor === 'mo' && (
+                {content !== null && user?.fileEditor === 'mo' && (
                     <MonacoEditor
                         mode={mode}
                         filename={hash.replace(/^#/, '')}
                         onModeChanged={setMode}
                         initialContent={content}
+                        onContentChanged={onContentChanged}
                         fetchContent={(value) => {
-                            fetchFileContent = value;
+                            fetchFileContent.current = value;
                         }}
                         onContentSaved={() => {
                             if (isNewFile) {
@@ -176,8 +254,8 @@ export default () => {
                     />
                 )}
             </Card>
-            <Card css={tw`flex justify-end !rounded-t-none !px-2 !py-3`}>
-                <div css={tw`flex-1 sm:flex-none rounded-ui bg-gray-900 border border-gray-800 mr-4`}>
+            <Card className='flex justify-end rounded-t-none! px-2! py-3!'>
+                <div className='mr-4 flex-1 rounded-ui border border-gray-800 bg-gray-900 sm:flex-none'>
                     <Select value={mode} onChange={(e) => setMode(e.currentTarget.value)}>
                         {modes.map((mode) => (
                             <option key={`${mode.name}_${mode.mime}`} value={mode.mime}>
@@ -188,13 +266,17 @@ export default () => {
                 </div>
                 {!isNewFile ? (
                     <Can action={'file.update'}>
-                        <Button css={tw`flex-1 sm:flex-none`} onClick={() => save()}>
+                        <Button disabled={loading} className='flex-1 sm:flex-none' onClick={() => save()}>
                             Save Content
                         </Button>
                     </Can>
                 ) : (
                     <Can action={'file.create'}>
-                        <Button css={tw`flex-1 sm:flex-none`} onClick={() => setModalVisible(true)}>
+                        <Button
+                            disabled={loading}
+                            className='flex-1 sm:flex-none'
+                            onClick={() => setModalVisible(true)}
+                        >
                             Create File
                         </Button>
                     </Can>
@@ -202,4 +284,11 @@ export default () => {
             </Card>
         </ContentBlock>
     );
+};
+
+export default () => {
+    const uuid = ServerContext.useStoreState((state) => state.server.data!.uuid);
+    const { pathname, hash } = useLocation();
+
+    return <FileEditContainer key={JSON.stringify([uuid, pathname, hash])} />;
 };

@@ -11,6 +11,7 @@ use App\Models\Database;
 use App\Models\Server;
 use App\Repositories\Eloquent\DatabaseRepository;
 use App\Services\Activity\ActivityLogService;
+use App\Services\Databases\Transfer\DatabaseConnectionFactory;
 use Illuminate\Contracts\Encryption\Encrypter;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Str;
@@ -39,6 +40,7 @@ class DatabaseManagementService
         protected Encrypter $encrypter,
         protected DatabaseRepository $repository,
         protected ActivityLogService $logService,
+        protected DatabaseConnectionFactory $connections,
     ) {}
 
     /**
@@ -48,8 +50,7 @@ class DatabaseManagementService
      */
     public static function generateUniqueDatabaseName(string $name, int $serverId): string
     {
-        // Max of 48 characters, including the s123_ that we append to the front.
-        return sprintf('s%d_%s', $serverId, substr($name, 0, 48 - strlen("s{$serverId}_")));
+        return sprintf('s%d_%s', $serverId, mb_strcut($name, 0, 48 - strlen("s{$serverId}_"), 'UTF-8'));
     }
 
     /**
@@ -72,46 +73,60 @@ class DatabaseManagementService
      */
     public function create(Server $server, array $data): Database
     {
-        if (! config('panel.client_features.databases.enabled')) {
-            throw new DatabaseClientFeatureNotEnabledException();
-        }
-
-        if ($this->validateDatabaseLimit) {
-            // If the server has a limit assigned and we've already reached that limit, throw back
-            // an exception and kill the process.
-            if (! is_null($server->database_limit) && $server->databases()->count() >= $server->database_limit) {
-                throw new TooManyDatabasesException();
-            }
-        }
-
-        // Protect against developer mistakes...
-        if (empty($data['database']) || ! preg_match(self::MATCH_NAME_REGEX, $data['database'])) {
-            throw new \InvalidArgumentException('The database name passed to DatabaseManagementService::handle MUST be prefixed with "s{server_id}_".');
-        }
-
-        $plainPassword = Utilities::randomStringWithSpecialCharacters(24);
-
-        $data = array_merge($data, [
-            'server_id' => $server->id,
-            'username' => sprintf('u%d_%s', $server->id, Str::random(10)),
-            'password' => $this->encrypter->encrypt($plainPassword),
-        ]);
-
         $database = null;
+        $createdDatabase = false;
+        $createdUser = false;
 
         try {
-            return $this->connection->transaction(function () use ($data, &$database, $plainPassword) {
+            return $this->connection->transaction(function () use ($server, $data, &$database, &$createdDatabase, &$createdUser) {
+                // SQLite ignores FOR UPDATE, so acquire its write lock before reading the quota.
+                if ($server->getConnection()->getDriverName() === 'sqlite') {
+                    $server->newQuery()->whereKey($server->id)->toBase()->update(['database_limit' => $this->connection->raw('database_limit')]);
+                }
+
+                $server = $server->newQuery()->lockForUpdate()->findOrFail($server->id);
+
+                if (! config('panel.client_features.databases.enabled')) {
+                    throw new DatabaseClientFeatureNotEnabledException();
+                }
+
+                if ($this->validateDatabaseLimit) {
+                    // Use a current read even if an enclosing transaction already established a snapshot.
+                    if (! is_null($server->database_limit) && count($server->databases()->lockForUpdate()->get(['id'])) >= $server->database_limit) {
+                        throw new TooManyDatabasesException();
+                    }
+                }
+
+                // Protect against developer mistakes...
+                if (empty($data['database']) || ! preg_match(self::MATCH_NAME_REGEX, $data['database'])) {
+                    throw new \InvalidArgumentException('The database name passed to DatabaseManagementService::handle MUST be prefixed with "s{server_id}_".');
+                }
+
+                $plainPassword = Utilities::randomStringWithSpecialCharacters(24);
+
+                $data = array_merge($data, [
+                    'server_id' => $server->id,
+                    'username' => sprintf('u%d_%s', $server->id, Str::random(10)),
+                    'password' => $this->encrypter->encrypt($plainPassword),
+                ]);
+
                 $database = $this->createModel($data);
 
                 $this->dynamic->set('dynamic', $data['database_host_id']);
 
-                $this->repository->createDatabase($database->database);
+                // Never adopt a database that already exists on the host, otherwise a later failure
+                // would drop a database (and its data) that this request never created.
+                $this->repository->createDatabase($database->database, false);
+                $createdDatabase = true;
+
                 $this->repository->createUser(
                     $database->username,
                     $database->remote,
                     $plainPassword,
                     $database->max_connections
                 );
+                $createdUser = true;
+
                 $this->repository->assignUserToDatabase($database->database, $database->username, $database->remote);
                 $this->repository->flush();
 
@@ -119,13 +134,16 @@ class DatabaseManagementService
 
                 return $database;
             });
-        } catch (\Exception $exception) {
+        } catch (\Throwable $exception) {
             try {
-                // This is actually incorrect, it can be null in the case that the $database model
-                // itself isn't able to be created in Reviactyl's database.
-                if ($database instanceof Database) {
+                // Only remove what this request created on the host.
+                if ($database instanceof Database && $createdDatabase) {
                     $this->repository->dropDatabase($database->database);
-                    $this->repository->dropUser($database->username, $database->remote);
+
+                    if ($createdUser) {
+                        $this->repository->dropUser($database->username, $database->remote);
+                    }
+
                     $this->repository->flush();
                 }
             } catch (\Throwable $deletionException) {
@@ -147,6 +165,7 @@ class DatabaseManagementService
         $this->dynamic->set('dynamic', $database->database_host_id);
 
         $this->repository->dropDatabase($database->database);
+        $this->connections->deleteImportUser($database);
         $this->repository->dropUser($database->username, $database->remote);
         $this->repository->flush();
 

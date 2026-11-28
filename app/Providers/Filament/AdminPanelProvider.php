@@ -12,6 +12,8 @@ use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Navigation\NavigationGroup;
 use Filament\Panel;
 use Filament\PanelProvider;
+use Filament\Support\Assets\Css;
+use Filament\Support\Assets\Js;
 use Filament\Support\Colors\Color;
 use Filament\View\PanelsRenderHook;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
@@ -28,14 +30,32 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->path('admin')
+            ->spa(fn (): bool => ! request()->routeIs('filament.admin.pages.designify'))
+            ->spaUrlExceptions(fn (): array => [route('filament.admin.pages.designify')])
+            ->viteTheme('resources/css/filament/admin/theme.css')
             ->homeUrl('/admin')
             ->brandLogo(config('app.logo', '/reviactyl/logo.png'))
             ->brandLogoHeight('3rem')
-            ->favicon(config('app.favicon', '/favicons/favicon.ico'))
+            ->favicon(fn () => config('app.icon') ?? '/favicons/favicon.ico')
+            ->font('Poppins')
             ->colors([
                 'primary' => Color::Blue,
             ])
+            ->assets([
+                Css::make('filament-layout', resource_path('css/filament/layout.css')),
+                Css::make('filament-monitoring', resource_path('css/filament/monitoring.css')),
+                Js::make('admin-session-expired', resource_path('js/filament/admin-session-expired.js')),
+            ])
             ->breadcrumbs(false)
+            ->renderHook(
+                PanelsRenderHook::BODY_END,
+                fn () => Blade::render('
+                    @vite("resources/scripts/admin/filePicker.ts")
+                    @if (! config("panel.disable_support_popups") && request()->user())
+                        @include("filament.components.support-modal")
+                    @endif
+                '),
+            )
             ->navigationGroups([
                 NavigationGroup::make(fn () => trans('admin/navigation.administration.title'))
                     ->collapsible(false),
@@ -68,6 +88,6 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->authMiddleware([
                 AdminAuthenticate::class,
-            ]);
+            ], isPersistent: true);
     }
 }

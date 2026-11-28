@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { FaTrash } from 'react-icons/fa6';
-import tw from 'twin.macro';
 import Icon from '@/reviactyl/elements/Icon';
 import { ServerContext } from '@/state/server';
 import deleteServerAllocation from '@/api/server/network/deleteServerAllocation';
@@ -52,9 +51,10 @@ const DeleteAllocationButton = ({ allocation }: Props) => {
                 size={Button.Sizes.Small}
                 shape={Button.Shapes.IconSquare}
                 type={'button'}
+                aria-label={t('delete-allocation-title')}
                 onClick={() => setConfirm(true)}
             >
-                <Icon icon={FaTrash} css={tw`w-3 h-auto`} />
+                <Icon icon={FaTrash} className='w-3 h-auto' />
             </Button.Danger>
         </>
     );
