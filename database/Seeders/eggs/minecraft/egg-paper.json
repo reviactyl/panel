@@ -4,7 +4,7 @@
         "version": "RCYL_v26",
         "update_url": null
     },
-    "exported_at": "2026-05-23T11:41:23+00:00",
+    "exported_at": "2026-11-27T07:20:51+00:00",
     "name": "Paper",
     "image": "https:\/\/cdn.reviactyl.app\/@reviactyl\/eggs\/minecraft\/papermc.webp",
     "author": "authors@reviactyl.app",
@@ -34,7 +34,7 @@
     },
     "scripts": {
         "installation": {
-            "script": "#!\/bin\/ash\r\n# Paper Installation Script\r\n#\r\n# Server Files: \/mnt\/server\r\nPROJECT=paper\r\nUSER_AGENT=\"Reviactyl (https:\/\/reviactyl.app)\"\r\n\r\nif [ -n \"${DL_PATH}\" ]; then\r\n\techo -e \"Using supplied download url: ${DL_PATH}\"\r\n\tDOWNLOAD_URL=`eval echo $(echo ${DL_PATH} | sed -e 's\/{{\/${\/g' -e 's\/}}\/}\/g')`\r\nelse\r\n\tVER_EXISTS=`curl --user-agent \"${USER_AGENT}\"  -s https:\/\/fill.papermc.io\/v3\/projects\/${PROJECT} | jq -r --arg VERSION $MINECRAFT_VERSION '.versions | any(.[]; index($VERSION))' | grep -m1 true`\r\n\tLATEST_VERSION=`curl --user-agent \"${USER_AGENT}\"  -s https:\/\/fill.papermc.io\/v3\/projects\/${PROJECT} | jq -r '.versions | to_entries | .[0].value[0]'`\r\n\r\n\tif [ \"${VER_EXISTS}\" == \"true\" ]; then\r\n\t\techo -e \"Version is valid. Using version ${MINECRAFT_VERSION}\"\r\n\telse\r\n\t\techo -e \"Specified version not found. Defaulting to the latest ${PROJECT} version\"\r\n\t\tMINECRAFT_VERSION=${LATEST_VERSION}\r\n\tfi\r\n\r\n\tBUILD_EXISTS=`curl --user-agent \"${USER_AGENT}\"  -s https:\/\/fill.papermc.io\/v3\/projects\/${PROJECT}\/versions\/${MINECRAFT_VERSION} | jq -r --arg BUILD ${BUILD_NUMBER} '.builds[] | tostring | contains($BUILD)' | grep -m1 true`\r\n\tLATEST_BUILD=`curl --user-agent \"${USER_AGENT}\"  -s https:\/\/fill.papermc.io\/v3\/projects\/${PROJECT}\/versions\/${MINECRAFT_VERSION} | jq -r '.builds' | jq -r '.[0]'`\r\n\r\n\tif [ \"${BUILD_EXISTS}\" == \"true\" ]; then\r\n\t\techo -e \"Build is valid for version ${MINECRAFT_VERSION}. Using build ${BUILD_NUMBER}\"\r\n\telse\r\n\t\techo -e \"Using the latest ${PROJECT} build for version ${MINECRAFT_VERSION}\"\r\n\t\tBUILD_NUMBER=${LATEST_BUILD}\r\n\tfi\r\n\r\n\techo \"Version being downloaded\"\r\n\techo -e \"Project: ${PROJECT}\"\r\n\techo -e \"MC Version: ${MINECRAFT_VERSION}\"\r\n\techo -e \"Build: ${BUILD_NUMBER}\"\r\n\tDOWNLOAD_URL=`curl --user-agent \"${USER_AGENT}\"  -s https:\/\/fill.papermc.io\/v3\/projects\/${PROJECT}\/versions\/${MINECRAFT_VERSION}\/builds\/${BUILD_NUMBER} | jq -r '.downloads.\"server:default\".url'`\r\nfi\r\n\r\ncd \/mnt\/server\r\n\r\necho -e \"Running curl --user-agent \\\"${USER_AGENT}\\\"  -o ${SERVER_JARFILE} ${DOWNLOAD_URL}\"\r\n\r\nif [ -f ${SERVER_JARFILE} ]; then\r\n\tmv ${SERVER_JARFILE} ${SERVER_JARFILE}.old\r\nfi\r\n\r\ncurl --user-agent \"${USER_AGENT}\"  -o ${SERVER_JARFILE} ${DOWNLOAD_URL}\r\n\r\nif [ ! -f server.properties ]; then\r\n    echo -e \"Downloading MC server.properties\"\r\n    curl --user-agent \"${USER_AGENT}\"  -o server.properties https:\/\/raw.githubusercontent.com\/pterodactyl\/game-eggs\/main\/minecraft\/java\/server.properties\r\nfi",
+            "script": "\n#!\/bin\/ash\n#\n# Paper Installation Script\n#\n# Server Files: \/mnt\/server\n\nPROJECT=\"paper\"\nUSER_AGENT=\"Reviactyl (https:\/\/reviactyl.app)\"\n\ncd \/mnt\/server || exit 1\n\nif [ -n \"${DL_PATH}\" ]; then\n    echo \"Using supplied download URL: ${DL_PATH}\"\n    DOWNLOAD_URL=$(eval echo \"$(echo \"${DL_PATH}\" | sed -e 's\/{{\/${\/g' -e 's\/}}\/}\/g')\")\nelse\n    echo \"Fetching PaperMC project information...\"\n\n    PROJECT_RESPONSE=$(curl -fsSL -H \"User-Agent: ${USER_AGENT}\" \\\n        \"https:\/\/fill.papermc.io\/v3\/projects\/${PROJECT}\") || exit 1\n\n    LATEST_VERSION=$(echo \"${PROJECT_RESPONSE}\" | jq -r \\\n        '.versions | to_entries[0].value[0]')\n\n    if [ -z \"${MINECRAFT_VERSION}\" ] || [ \"${MINECRAFT_VERSION}\" = \"latest\" ]; then\n        MINECRAFT_VERSION=\"${LATEST_VERSION}\"\n    else\n        VER_EXISTS=$(echo \"${PROJECT_RESPONSE}\" | jq -r \\\n            --arg VERSION \"${MINECRAFT_VERSION}\" \\\n            '[.versions[][]] | any(. == $VERSION)')\n\n        if [ \"${VER_EXISTS}\" != \"true\" ]; then\n            echo \"Version not found. Defaulting to ${LATEST_VERSION}\"\n            MINECRAFT_VERSION=\"${LATEST_VERSION}\"\n        fi\n    fi\n\n    echo \"Fetching builds for Minecraft ${MINECRAFT_VERSION}...\"\n\n    BUILDS_RESPONSE=$(curl -fsSL -H \"User-Agent: ${USER_AGENT}\" \\\n        \"https:\/\/fill.papermc.io\/v3\/projects\/${PROJECT}\/versions\/${MINECRAFT_VERSION}\/builds\") || exit 1\n\n    # Check for API errors\n    if echo \"${BUILDS_RESPONSE}\" | jq -e '.ok == false' >\/dev\/null 2>&1; then\n        echo \"PaperMC API error:\"\n        echo \"${BUILDS_RESPONSE}\" | jq -r '.message \/\/ \"Unknown error\"'\n        exit 1\n    fi\n\n    # Find requested stable build, or fall back to latest stable build\n    if [ -n \"${BUILD_NUMBER}\" ] && [ \"${BUILD_NUMBER}\" != \"latest\" ]; then\n        BUILD_DATA=$(echo \"${BUILDS_RESPONSE}\" | jq -c \\\n            --arg BUILD \"${BUILD_NUMBER}\" \\\n            'first(.[] | select((.id | tostring) == $BUILD))')\n    else\n        BUILD_DATA=\"null\"\n    fi\n\n    if [ -z \"${BUILD_DATA}\" ] || [ \"${BUILD_DATA}\" = \"null\" ]; then\n        echo \"Using latest stable Paper build...\"\n        BUILD_DATA=$(echo \"${BUILDS_RESPONSE}\" | jq -c \\\n            'first(.[] | select(.channel == \"STABLE\"))')\n    else\n        echo \"Using requested stable build ${BUILD_NUMBER}\"\n    fi\n\n    if [ -z \"${BUILD_DATA}\" ] || [ \"${BUILD_DATA}\" = \"null\" ]; then\n        echo \"No stable builds found for Minecraft ${MINECRAFT_VERSION}.\"\n        exit 1\n    fi\n\n    BUILD_NUMBER=$(echo \"${BUILD_DATA}\" | jq -r '.id')\n    DOWNLOAD_URL=$(echo \"${BUILD_DATA}\" | jq -r '.downloads.\"server:default\".url')\n\n    if [ -z \"${DOWNLOAD_URL}\" ] || [ \"${DOWNLOAD_URL}\" = \"null\" ]; then\n        echo \"Failed to retrieve Paper download URL.\"\n        exit 1\n    fi\n\n    echo \"\"\n    echo \"Version being downloaded\"\n    echo \"Project: ${PROJECT}\"\n    echo \"Minecraft Version: ${MINECRAFT_VERSION}\"\n    echo \"Build: ${BUILD_NUMBER}\"\n    echo \"Channel: STABLE\"\nfi\n\necho \"\"\necho \"Downloading: ${DOWNLOAD_URL}\"\n\nTEMP_FILE=\"${SERVER_JARFILE}.download\"\n\nif ! curl -fSL --user-agent \"${USER_AGENT}\" -o \"${TEMP_FILE}\" \"${DOWNLOAD_URL}\"; then\n    echo \"Download failed.\"\n    rm -f \"${TEMP_FILE}\"\n    exit 1\nfi\n\nif [ -f \"${SERVER_JARFILE}\" ]; then\n    mv \"${SERVER_JARFILE}\" \"${SERVER_JARFILE}.old\"\nfi\n\nmv \"${TEMP_FILE}\" \"${SERVER_JARFILE}\"\n\nif [ ! -f server.properties ]; then\n    echo \"Downloading MC server.properties...\"\n    curl -fSL --user-agent \"${USER_AGENT}\" \\\n        -o server.properties \\\n        https:\/\/raw.githubusercontent.com\/pterodactyl\/game-eggs\/main\/minecraft\/java\/server.properties\nfi\n\necho \"Paper installation completed!\"",
             "container": "ghcr.io\/reviactyl\/installers:alpine",
             "entrypoint": "ash"
         }
@@ -48,6 +48,7 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "nullable|string|max:20",
+            "is_secret": false,
             "field_type": "text"
         },
         {
@@ -58,6 +59,7 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "required|regex:\/^([\\w\\d._-]+)(\\.jar)$\/",
+            "is_secret": false,
             "field_type": "text"
         },
         {
@@ -68,6 +70,7 @@
             "user_viewable": false,
             "user_editable": false,
             "rules": "nullable|string",
+            "is_secret": false,
             "field_type": "text"
         },
         {
@@ -78,6 +81,7 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "required|string|max:20",
+            "is_secret": false,
             "field_type": "text"
         }
     ]
