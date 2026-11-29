@@ -15,6 +15,8 @@ use Filament\Resources\Resource;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Log;
 
 class ExtensionResource extends Resource
 {
@@ -107,6 +109,7 @@ class ExtensionResource extends Resource
                     ->action(function (Extension $record): void {
                         try {
                             app(ExtensionManager::class)->enable($record->identifier);
+                            static::optimizeCaches($record);
                             Notification::make()->title(trans('admin/extensions.alerts.enabled'))->success()->sendToDatabase(auth()->user())->send();
                         } catch (\Throwable $exception) {
                             Notification::make()->title(trans('admin/extensions.alerts.enable_failed'))->body($exception->getMessage())->danger()->sendToDatabase(auth()->user())->send();
@@ -122,6 +125,7 @@ class ExtensionResource extends Resource
                     ->action(function (Extension $record): void {
                         try {
                             app(ExtensionManager::class)->disable($record->identifier);
+                            static::optimizeCaches($record);
                             Notification::make()->title(trans('admin/extensions.alerts.disabled'))->success()->sendToDatabase(auth()->user())->send();
                         } catch (\Throwable $exception) {
                             Notification::make()->title(trans('admin/extensions.alerts.disable_failed'))->body($exception->getMessage())->danger()->sendToDatabase(auth()->user())->send();
@@ -134,6 +138,7 @@ class ExtensionResource extends Resource
                     ->action(function (Extension $record): void {
                         try {
                             app(ExtensionManager::class)->remove($record->identifier);
+                            static::optimizeCaches($record);
                             Notification::make()->title(trans('admin/extensions.alerts.uninstalled'))->success()->sendToDatabase(auth()->user())->send();
                         } catch (\Throwable $exception) {
                             Notification::make()->title(trans('admin/extensions.alerts.uninstall_failed'))->body($exception->getMessage())->danger()->sendToDatabase(auth()->user())->send();
@@ -147,5 +152,17 @@ class ExtensionResource extends Resource
         return [
             'index' => ListExtensions::route('/'),
         ];
+    }
+
+    private static function optimizeCaches(Extension $extension): void
+    {
+        try {
+            Artisan::call('optimize');
+        } catch (\Throwable $exception) {
+            Log::error('Failed to optimize application caches after changing an extension.', [
+                'extension' => $extension->identifier,
+                'exception' => $exception,
+            ]);
+        }
     }
 }
