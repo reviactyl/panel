@@ -4,7 +4,7 @@
         "version": "RCYL_v26",
         "update_url": null
     },
-    "exported_at": "2026-06-14T03:56:50+00:00",
+    "exported_at": "2026-11-27T07:18:11+00:00",
     "name": "Bungeecord",
     "image": "https:\/\/cdn.reviactyl.app\/@reviactyl\/eggs\/minecraft\/bungeecord.webp",
     "author": "authors@reviactyl.app",
@@ -34,7 +34,7 @@
     },
     "scripts": {
         "installation": {
-            "script": "#!\/bin\/ash\n# Bungeecord Installation Script\n#\n# Server Files: \/mnt\/server\n\ncd \/mnt\/server\n\nif [ -z \"${BUNGEE_VERSION}\" ] || [ \"${BUNGEE_VERSION}\" == \"latest\" ]; then\n    BUNGEE_VERSION=\"lastStableBuild\"\nfi\n\ncurl -o ${SERVER_JARFILE} https:\/\/hub.spigotmc.org\/jenkins\/job\/BungeeCord\/${BUNGEE_VERSION}\/artifact\/bootstrap\/target\/BungeeCord.jar",
+            "script": "#!\/bin\/ash\n#\n# BungeeCord Installation Script\n#\n# Server Files: \/mnt\/server\n\ncd \/mnt\/server\n\nif [ -z \"${BUNGEE_VERSION}\" ] || [ \"${BUNGEE_VERSION}\" = \"latest\" ]; then\n    curl -fLo \"${SERVER_JARFILE}\" \\\n        \"https:\/\/github.com\/SpigotMC\/BungeeCord\/releases\/latest\/download\/BungeeCord.jar\"\nelse\n    ENCODED_VERSION=$(printf '%s' \"${BUNGEE_VERSION}\" | sed 's|\/|%2F|g')\n\n    curl -fLo \"${SERVER_JARFILE}\" \\\n        \"https:\/\/github.com\/SpigotMC\/BungeeCord\/releases\/download\/${ENCODED_VERSION}\/BungeeCord.jar\"\nfi",
             "container": "ghcr.io\/reviactyl\/installers:alpine",
             "entrypoint": "ash"
         }
@@ -48,6 +48,7 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "required|alpha_num|between:1,6",
+            "is_secret": false,
             "field_type": "text"
         },
         {
@@ -58,6 +59,7 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "required|regex:\/^([\\w\\d._-]+)(\\.jar)$\/",
+            "is_secret": false,
             "field_type": "text"
         }
     ]
