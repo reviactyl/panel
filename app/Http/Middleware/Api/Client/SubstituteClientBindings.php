@@ -23,7 +23,7 @@ class SubstituteClientBindings extends SubstituteBindings
                     Str::startsWith($value, 'serv_'),
                     fn ($builder) => $builder->whereIdentifier($value),
                     fn ($builder) => $builder->where(
-                        is_numeric($value) ? 'id' : (strlen($value) === 8 ? 'uuidShort' : 'uuid'),
+                        strlen($value) === 8 ? 'uuidShort' : (is_numeric($value) ? 'id' : 'uuid'),
                         $value
                     )
                 )
