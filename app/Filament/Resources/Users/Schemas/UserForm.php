@@ -10,7 +10,6 @@ use App\Services\Acl\RolePermission;
 use App\Services\Activity\ActivityLogService;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
-use Filament\Resources\Pages\CreateRecord;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
@@ -116,12 +115,10 @@ class UserForm
                                     ->label(trans('admin/user.details.password'))
                                     ->password()
                                     ->confirmed()
-                                    ->required(fn ($livewire) => $livewire instanceof CreateRecord)
                                     ->dehydrated(fn ($state) => filled($state)),
                                 TextInput::make('password_confirmation')
                                     ->label(trans('admin/user.details.password_confirmation'))
                                     ->password()
-                                    ->required(fn ($livewire) => $livewire instanceof CreateRecord)
                                     ->dehydrated(false),
                             ]),
 
