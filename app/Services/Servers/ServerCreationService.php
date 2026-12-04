@@ -177,14 +177,26 @@ class ServerCreationService
      */
     private function storeAssignedAllocations(Server $server, array $data): void
     {
-        $records = [$data['allocation_id']];
+        $records = array_unique([$data['allocation_id']]);
         if (isset($data['allocation_additional']) && is_array($data['allocation_additional'])) {
-            $records = array_merge($records, $data['allocation_additional']);
+            $records = array_unique(array_merge($records, $data['allocation_additional']));
         }
 
-        Allocation::query()->whereIn('id', $records)->update([
-            'server_id' => $server->id,
-        ]);
+        // Only claim allocations that belong to this server's node and are not already
+        // assigned to another server. Requiring every selected allocation to be updated
+        // protects against validation-time races: if two servers are created with the same
+        // allocation concurrently, the loser's transaction rolls back instead of the
+        // allocation silently ending up assigned to whichever server wrote last. Rolling
+        // back is safe here because this runs inside the creation transaction.
+        $updated = Allocation::query()
+            ->whereIn('id', $records)
+            ->where('node_id', $server->node_id)
+            ->whereNull('server_id')
+            ->update(['server_id' => $server->id]);
+
+        if ($updated !== count($records)) {
+            throw new DisplayException(trans('exceptions.allocations.invalid_or_assigned'));
+        }
     }
 
     /**
