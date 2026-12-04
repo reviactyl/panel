@@ -43,7 +43,7 @@ type Entry = {
     entry_id?: string;
     relative_path?: string;
 };
-type Listing = { data: Entry[]; size: number };
+type Listing = { data: Entry[]; size: number | null };
 
 export function RecycleBinRow({ grid, onOpen }: { grid: boolean; files: FileObject[]; onOpen: () => void }) {
     const { t } = useTranslation('server/recycle');
@@ -78,7 +78,7 @@ export function RecycleBinRow({ grid, onOpen }: { grid: boolean; files: FileObje
                 </span>
                 <span className={grid ? 'w-full truncate text-center' : 'flex-1 truncate'}>{t('title')}</span>
                 <span className={grid ? 'mt-2 text-xs text-gray-400' : 'w-1/6 text-end me-4'}>
-                    {data ? bytesToString(data.size) : '—'}
+                    {data && data.size !== null ? bytesToString(data.size) : '—'}
                 </span>
                 {!grid && (
                     <span className='w-1/5 text-end me-4 hidden md:block'>
