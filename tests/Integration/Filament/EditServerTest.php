@@ -2,11 +2,15 @@
 
 namespace Tests\Integration\Filament;
 
+use App\Exceptions\DisplayException;
 use App\Filament\Resources\Servers\Pages\EditServer;
 use App\Filament\Resources\Servers\RelationManagers\MountsRelationManager;
 use App\Filament\Resources\Servers\Schemas\EditServerForm;
 use App\Filament\Resources\Servers\ServerResource;
+use App\Models\Allocation;
+use App\Models\Location;
 use App\Models\Mount;
+use App\Models\Node;
 use App\Models\Role;
 use App\Models\Server;
 use App\Models\ServerVariable;
@@ -15,6 +19,7 @@ use App\Services\Servers\ReinstallServerService;
 use App\Services\Servers\SuspensionService;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
+use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -245,5 +250,49 @@ class EditServerTest extends IntegrationTestCase
             'zero value' => ['0'],
             'missing value' => [null],
         ];
+    }
+
+    public function test_transfer_allocations_are_claimed_atomically_for_the_target_node(): void
+    {
+        $server = $this->createServerModel();
+        $location = Location::factory()->create();
+        $node = Node::factory()->create(['location_id' => $location->id]);
+        $primary = Allocation::factory()->create(['node_id' => $node->id]);
+        $additional = Allocation::factory()->create(['node_id' => $node->id]);
+
+        (new ReflectionMethod(EditServerForm::class, 'assignTransferAllocations'))
+            ->invoke(null, $server, $node->id, $primary->id, [$additional->id]);
+
+        $this->assertSame($server->id, $primary->fresh()->server_id);
+        $this->assertSame($server->id, $additional->fresh()->server_id);
+    }
+
+    public function test_transfer_allocation_claiming_rolls_back_when_an_allocation_is_unavailable(): void
+    {
+        $server = $this->createServerModel();
+        $location = Location::factory()->create();
+        $node = Node::factory()->create(['location_id' => $location->id]);
+        $otherNode = Node::factory()->create(['location_id' => $location->id]);
+        $free = Allocation::factory()->create(['node_id' => $node->id]);
+        $foreign = Allocation::factory()->create(['node_id' => $otherNode->id]);
+        $taken = Allocation::factory()->create(['node_id' => $node->id, 'server_id' => $server->id]);
+        $method = new ReflectionMethod(EditServerForm::class, 'assignTransferAllocations');
+
+        foreach ([$foreign->id, $taken->id] as $unavailable) {
+            try {
+                $this->app->make(ConnectionInterface::class)->transaction(
+                    fn () => $method->invoke(null, $server, $node->id, $unavailable, [$free->id])
+                );
+
+                $this->fail('This execution pathway should not be reached.');
+            } catch (DisplayException) {
+                // The transaction rolls back, so no allocation may be claimed at all.
+            }
+
+            $this->assertNull($free->fresh()->server_id);
+        }
+
+        $this->assertNull($foreign->fresh()->server_id);
+        $this->assertSame($server->id, $taken->fresh()->server_id);
     }
 }
