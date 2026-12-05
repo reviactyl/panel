@@ -2,8 +2,8 @@
 
 namespace App\Filament\Resources\Servers\Schemas;
 
-use App\Contracts\Repository\AllocationRepositoryInterface;
 use App\Enum\JwtScope;
+use App\Exceptions\DisplayException;
 use App\Filament\Resources\Servers\ServerResource;
 use App\Helpers\StorageUnit;
 use App\Models\Allocation;
@@ -655,18 +655,22 @@ class EditServerForm
 
     private static function assignTransferAllocations(Server $server, int $nodeId, int $allocationId, array $additionalAllocations): void
     {
-        $allocations = [...$additionalAllocations, $allocationId];
-        $unassigned = app(AllocationRepositoryInterface::class)->getUnassignedAllocationIds($nodeId);
+        $records = array_unique([...$additionalAllocations, $allocationId]);
 
-        $updateIds = [];
-        foreach ($allocations as $allocation) {
-            if (in_array($allocation, $unassigned, true)) {
-                $updateIds[] = $allocation;
-            }
-        }
+        // Atomically claim every selected allocation, requiring them to belong to the
+        // target node and still be unassigned. Silently dropping unavailable allocations
+        // here would start a transfer that is missing its primary or additional
+        // allocations, and claiming them unconditionally would allow a race with server
+        // creation to reassign an allocation away from another server. Throwing inside
+        // the transfer transaction rolls back the transfer so the admin can retry.
+        $updated = Allocation::query()
+            ->whereIn('id', $records)
+            ->where('node_id', $nodeId)
+            ->whereNull('server_id')
+            ->update(['server_id' => $server->id]);
 
-        if ($updateIds !== []) {
-            app(AllocationRepositoryInterface::class)->updateWhereIn('id', $updateIds, ['server_id' => $server->id]);
+        if ($updated !== count($records)) {
+            throw new DisplayException(trans('exceptions.allocations.invalid_or_assigned'));
         }
     }
 
