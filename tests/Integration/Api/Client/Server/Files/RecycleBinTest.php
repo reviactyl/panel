@@ -2,14 +2,19 @@
 
 namespace Tests\Integration\Api\Client\Server\Files;
 
+use App\Exceptions\Http\Connection\DaemonConnectionException;
 use App\Models\Permission;
 use App\Repositories\Agent\DaemonFileRepository;
 use App\Services\Servers\RecycleBinService;
+use GuzzleHttp\Exception\ConnectException;
+use GuzzleHttp\Exception\RequestException;
+use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Mockery\MockInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Integration\Api\Client\ClientApiIntegrationTestCase;
 
 class RecycleBinTest extends ClientApiIntegrationTestCase
@@ -17,6 +22,8 @@ class RecycleBinTest extends ClientApiIntegrationTestCase
     private array $disk = [];
 
     private array $directoryReads = [];
+
+    private array $directoryFailures = [];
 
     private int $deleteFilesCalls = 0;
 
@@ -33,6 +40,9 @@ class RecycleBinTest extends ClientApiIntegrationTestCase
             $mock->shouldReceive('setServer')->andReturnSelf();
             $mock->shouldReceive('getDirectory')->andReturnUsing(function ($path) {
                 $this->directoryReads[] = $path;
+                if (isset($this->directoryFailures[$path])) {
+                    throw $this->directoryFailures[$path];
+                }
                 $items = [];
                 foreach ($this->disk as $name => $content) {
                     if (dirname($name) === $path) {
@@ -172,6 +182,64 @@ class RecycleBinTest extends ClientApiIntegrationTestCase
         $this->assertSame($id, $listing['data'][0]['id']);
         $this->assertNull($listing['data'][0]['size']);
         $this->assertFalse($listing['data'][0]['is_file']);
+    }
+
+    public function test_listing_survives_storage_disappearing_after_the_root_read(): void
+    {
+        [$user, $server] = $this->generateTestAccount();
+        $this->actingAs($user)->postJson($this->link($server, '/files/delete'), ['root' => '/', 'files' => ['folder']])->assertNoContent();
+        $id = DB::table('recycled_files')->value('id');
+        $this->directoryFailures['/.recycle-bin/'.$id] = new DaemonConnectionException(RequestException::create(
+            new Request('GET', '/files/list-directory'),
+            new Response(404, [], '{"error":"The requested resources was not found on the system."}'),
+        ));
+
+        $this->getJson($this->link($server, '/files/recycle-bin'))->assertOk()
+            ->assertJsonPath('data.0.id', $id)
+            ->assertJsonPath('data.0.size', null);
+    }
+
+    public function test_listing_an_uncreated_recycle_bin_returns_empty(): void
+    {
+        [$user, $server] = $this->generateTestAccount();
+        $this->directoryFailures['/.recycle-bin'] = new DaemonConnectionException(RequestException::create(
+            new Request('GET', '/files/list-directory'),
+            new Response(404, [], '{"error":"The requested directory does not exist."}'),
+        ));
+
+        $this->actingAs($user)->getJson($this->link($server, '/files/recycle-bin'))->assertOk()
+            ->assertJsonPath('data', [])
+            ->assertJsonPath('size', 0);
+    }
+
+    #[DataProvider('listingFailures')]
+    public function test_listing_propagates_agent_failures_and_retries_without_caching_them(bool $atRoot, int $status): void
+    {
+        [$user, $server] = $this->generateTestAccount();
+        $this->actingAs($user)->postJson($this->link($server, '/files/delete'), ['root' => '/folder', 'files' => ['file.txt']])->assertNoContent();
+        $id = DB::table('recycled_files')->value('id');
+        $path = $atRoot ? '/.recycle-bin' : '/.recycle-bin/'.$id;
+        $request = new Request('GET', '/files/list-directory');
+        $this->directoryFailures[$path] = new DaemonConnectionException($status === 504
+            ? new ConnectException('Agent unavailable', $request)
+            : RequestException::create($request, new Response($status, [], '{"error":"The requested resource does not exist on this instance."}')));
+
+        $url = $this->link($server, '/files/recycle-bin');
+        $this->getJson($url)->assertStatus($status)->assertJsonStructure(['errors' => [['detail']]]);
+
+        unset($this->directoryFailures[$path]);
+        $this->getJson($url)->assertOk()
+            ->assertJsonPath('data.0.is_file', true)
+            ->assertJsonPath('data.0.size', strlen('original'));
+    }
+
+    public static function listingFailures(): array
+    {
+        return [
+            'connection failure reading the recycle bin' => [true, 504],
+            'agent error reading a recycled entry' => [false, 503],
+            'server missing from the agent' => [true, 404],
+        ];
     }
 
     public function test_unusual_filenames_round_trip_without_normalizing_the_name(): void

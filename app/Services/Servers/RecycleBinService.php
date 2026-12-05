@@ -6,6 +6,8 @@ use App\Exceptions\Http\Connection\DaemonConnectionException;
 use App\Models\Server;
 use App\Repositories\Agent\DaemonFileRepository;
 use Carbon\Carbon;
+use GuzzleHttp\Exception\ClientException;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -96,22 +98,14 @@ class RecycleBinService
         $listing = Cache::remember('recycle-bin:listing:'.$server->id.':'.$version, 60, function () use ($server) {
             $this->files->setServer($server);
 
-            try {
-                $storage = collect($this->files->getDirectory('/'.self::DIRECTORY))->keyBy('name');
-            } catch (DaemonConnectionException) {
-                $storage = collect();
-            }
+            $storage = collect($this->listDirectoryIfPresent('/'.self::DIRECTORY))->keyBy('name');
 
             $entries = DB::table('recycled_files')->where('server_id', $server->id)->orderByDesc('created_at')->get();
             $data = [];
             foreach ($entries as $entry) {
                 $payload = null;
                 if ($storage->has($entry->id)) {
-                    try {
-                        $payload = collect($this->files->getDirectory('/'.self::DIRECTORY.'/'.$entry->id))->firstWhere('name', 'file');
-                    } catch (DaemonConnectionException) {
-                        $payload = null;
-                    }
+                    $payload = collect($this->listDirectoryIfPresent('/'.self::DIRECTORY.'/'.$entry->id))->firstWhere('name', 'file');
                 }
 
                 $size = $payload && (($payload['file'] ?? false) || ($payload['symlink'] ?? false))
@@ -271,6 +265,27 @@ class RecycleBinService
     private function storagePath(string $id): string
     {
         return '/'.self::DIRECTORY.'/'.$id.'/file';
+    }
+
+    private function listDirectoryIfPresent(string $path): array
+    {
+        try {
+            return $this->files->getDirectory($path);
+        } catch (DaemonConnectionException $exception) {
+            $previous = $exception->getPrevious();
+            if ($exception->getStatusCode() === Response::HTTP_NOT_FOUND && $previous instanceof ClientException) {
+                // The Agent also returns 404 when it cannot find the server itself.
+                $body = json_decode((string) $previous->getResponse()->getBody(), true);
+                if (in_array($body['error'] ?? null, [
+                    'The requested resources was not found on the system.',
+                    'The requested directory does not exist.',
+                ], true)) {
+                    return [];
+                }
+            }
+
+            throw $exception;
+        }
     }
 
     private function exists(string $path, array &$directories = []): bool
