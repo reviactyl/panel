@@ -12,6 +12,7 @@ return [
     'cancel' => 'Abbrechen',
     'retry' => 'Erneut versuchen',
     'empty' => 'Der Papierkorb ist leer.',
+    'duplicate-path-warning' => 'Mehrere ausgewählte Einträge werden am selben Pfad wiederhergestellt. Wähle nur eine Version jeder Datei aus und versuche es erneut.',
     'restore' => 'Wiederherstellen',
     'replace-title' => 'Vorhandene Dateien ersetzen?',
     'replace-warning' => 'Alte Dateien überschreiben.',

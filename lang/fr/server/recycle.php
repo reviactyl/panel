@@ -12,6 +12,7 @@ return [
     'cancel' => 'Annuler',
     'retry' => 'Réessayer',
     'empty' => 'La corbeille est vide.',
+    'duplicate-path-warning' => 'Plusieurs éléments sélectionnés seront restaurés au même emplacement. Sélectionnez une seule version de chaque fichier, puis réessayez.',
     'restore' => 'Restaurer',
     'replace-title' => 'Remplacer les fichiers existants ?',
     'replace-warning' => 'Écraser les anciens fichiers.',

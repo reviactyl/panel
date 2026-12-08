@@ -12,6 +12,7 @@ return [
     'cancel' => 'Avbryt',
     'retry' => 'Försök igen',
     'empty' => 'Papperskorgen är tom.',
+    'duplicate-path-warning' => 'Flera valda poster återställs till samma sökväg. Välj bara en version av varje fil och försök igen.',
     'restore' => 'Återställ',
     'replace-title' => 'Ersätta befintliga filer?',
     'replace-warning' => 'Skriv över gamla filer.',

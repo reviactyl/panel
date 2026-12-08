@@ -12,6 +12,7 @@ return [
     'cancel' => 'Hủy',
     'retry' => 'Thử lại',
     'empty' => 'Thùng rác trống.',
+    'duplicate-path-warning' => 'Nhiều mục đã chọn sẽ được khôi phục vào cùng một đường dẫn. Chỉ chọn một phiên bản của mỗi tệp rồi thử lại.',
     'restore' => 'Khôi phục',
     'replace-title' => 'Thay thế tệp hiện có?',
     'replace-warning' => 'Ghi đè các tệp cũ.',

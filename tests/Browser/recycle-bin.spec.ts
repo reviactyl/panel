@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
 
+test.use({ extraHTTPHeaders: { 'Accept-Encoding': 'identity' } });
+
 test('recycle bin uses file controls and supports browsing, editing, nested restore, delete and empty confirmation', async ({
     page,
 }, testInfo) => {
@@ -121,4 +123,85 @@ test('recycle bin uses file controls and supports browsing, editing, nested rest
     await dialog.getByRole('button', { name: 'Go back', exact: true }).click();
     expect((await (await page.request.get(`${api}/recycle-bin`)).json()).data.length).toBeGreaterThan(0);
     await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+});
+
+test('bulk restore rejects same-path versions before writes and restores the chosen version with distinct paths', async ({
+    page,
+}) => {
+    const url = process.env.RECYCLE_BIN_DEMO_URL;
+    test.skip(!url, 'Requires the task-owned isolated Panel and Agent demo.');
+    test.setTimeout(90000);
+    await page.goto(`${url}/auth/login`);
+    await page.locator('input[name=username]').fill('demo');
+    await page.locator('input[name=password]').fill('demo');
+    await page.getByRole('button', { name: 'Login', exact: true }).click();
+    await page.waitForURL(`${url}/`);
+    const servers = await (await page.request.get(`${url}/api/client`)).json();
+    const id = servers.data[0].attributes.identifier;
+    const api = `${url}/api/client/servers/${id}/files`;
+    const csrf = decodeURIComponent(
+        (await page.context().cookies()).find((cookie) => cookie.name === 'XSRF-TOKEN')!.value,
+    );
+    const headers = { 'X-XSRF-TOKEN': csrf, Accept: 'application/json' };
+    const post = async (route: string, data: unknown) => {
+        const response = await page.request.post(`${api}/${route}`, { headers, data });
+        expect(response.ok(), `${route}: ${await response.text()}`).toBe(true);
+        return response;
+    };
+    const recycle = async (name: string, content: string) => {
+        const response = await page.request.post(`${api}/write?file=/${name}`, {
+            headers: { ...headers, 'Content-Type': 'text/plain' },
+            data: content,
+        });
+        expect(response.ok()).toBe(true);
+        await post('delete', { root: '/', files: [name] });
+    };
+    const versionName = `bulk-version-${Date.now()}.txt`;
+    const distinctName = `bulk-distinct-${Date.now()}.txt`;
+    await recycle(versionName, 'first version');
+    await recycle(versionName, 'second version');
+    await recycle(distinctName, 'distinct contents');
+    const listing = await (await page.request.get(`${api}/recycle-bin`)).json();
+    const versions = listing.data.filter(
+        (entry: { original_path: string }) => entry.original_path === `/${versionName}`,
+    );
+    expect(versions).toHaveLength(2);
+    for (const entry of versions) {
+        const preview = await post('recycle-bin/restore', { id: entry.id, preview: true });
+        expect(await preview.json()).toEqual({ conflict: null });
+    }
+    const chosenContents = await (await page.request.get(`${api}/contents?file=${versions[1].storage_path}`)).text();
+    await page.goto(`${url}/server/${id}/files#/.recycle-bin`);
+    const versionCheckboxes = page.getByRole('checkbox', { name: `/${versionName}`, exact: true });
+    await expect(versionCheckboxes).toHaveCount(2);
+    await versionCheckboxes.nth(0).check();
+    await versionCheckboxes.nth(1).check();
+    await page.getByRole('checkbox', { name: `/${distinctName}`, exact: true }).check();
+    const restoreRequests: unknown[] = [];
+    page.on('request', (request) => {
+        if (request.url().endsWith('/files/recycle-bin/restore')) restoreRequests.push(request.postDataJSON());
+    });
+    await page.getByRole('button', { name: 'Restore', exact: true }).click();
+    const warning = page.getByRole('alert').filter({ hasText: 'Select only one version of each file' });
+    await expect(warning).toBeVisible();
+    await expect(warning).toContainText(`/${versionName}`);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    expect(restoreRequests).toEqual([]);
+    const files = await (await page.request.get(`${api}/list?directory=/`)).json();
+    expect(files.data.some((entry: { attributes: { name: string } }) => entry.attributes.name === versionName)).toBe(
+        false,
+    );
+    expect((await (await page.request.get(`${api}/recycle-bin`)).json()).data).toHaveLength(listing.data.length);
+    await versionCheckboxes.nth(0).uncheck();
+    await page.getByRole('button', { name: 'Restore', exact: true }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toContainText(`/${versionName}`);
+    await expect(dialog).toContainText(`/${distinctName}`);
+    await dialog.getByRole('button', { name: 'Restore', exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+    expect(await (await page.request.get(`${api}/contents?file=/${versionName}`)).text()).toBe(chosenContents);
+    expect(await (await page.request.get(`${api}/contents?file=/${distinctName}`)).text()).toBe('distinct contents');
+    const remaining = (await (await page.request.get(`${api}/recycle-bin`)).json()).data;
+    expect(remaining.some((entry: { id: string }) => entry.id === versions[0].id)).toBe(true);
+    expect(remaining.some((entry: { id: string }) => entry.id === versions[1].id)).toBe(false);
 });

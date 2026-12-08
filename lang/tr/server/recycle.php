@@ -12,6 +12,7 @@ return [
     'cancel' => 'İptal',
     'retry' => 'Tekrar dene',
     'empty' => 'Geri dönüşüm kutusu boş.',
+    'duplicate-path-warning' => 'Seçilen birden fazla öğe aynı yola geri yüklenecek. Her dosyanın yalnızca bir sürümünü seçip tekrar deneyin.',
     'restore' => 'Geri yükle',
     'replace-title' => 'Mevcut dosyalar değiştirilsin mi?',
     'replace-warning' => 'Eski dosyaların üzerine yaz.',
