@@ -63,9 +63,7 @@ const extractFilename = (url: string): string | null => {
 export default ({ className }: WithClassname & { compact?: boolean }) => {
     const { t } = useTranslation('server/files');
     const [open, setOpen] = useState(false);
-    const [downloading, setDownloading] = useState(false);
-    const [downloadingFile, setDownloadingFile] = useState<string | null>(null);
-    const [downloadIdentifier, setDownloadIdentifier] = useState<string | null>(null);
+    const [activeDownloads, setActiveDownloads] = useState<{ identifier: string; filename: string | null }[]>([]);
 
     const uuid = ServerContext.useStoreState((state) => state.server.data!.uuid);
     const directory = ServerContext.useStoreState((state) => state.files.directory);
@@ -73,7 +71,7 @@ export default ({ className }: WithClassname & { compact?: boolean }) => {
     const { clearAndAddHttpError, clearFlashes } = useFlashKey('files:url-download-modal');
 
     useEffect(() => {
-        if (!downloading || !downloadIdentifier) return;
+        if (activeDownloads.length === 0) return;
 
         let active = true;
         let poll: ReturnType<typeof setTimeout>;
@@ -81,16 +79,21 @@ export default ({ className }: WithClassname & { compact?: boolean }) => {
             try {
                 const downloads = await getFileDownloads(uuid);
                 if (!active) return;
-                if (downloads.some((download) => download.identifier === downloadIdentifier)) {
+                const completed = activeDownloads.filter(
+                    ({ identifier }) => !downloads.some((download) => download.identifier === identifier),
+                );
+                if (completed.length === 0) {
                     poll = setTimeout(checkDownload, 2000);
                     return;
                 }
 
                 await mutate();
                 if (!active) return;
-                setDownloading(false);
-                setDownloadingFile(null);
-                setDownloadIdentifier(null);
+                setActiveDownloads((current) =>
+                    current.filter(
+                        ({ identifier }) => !completed.some((download) => download.identifier === identifier),
+                    ),
+                );
             } catch {
                 if (active) poll = setTimeout(checkDownload, 2000);
             }
@@ -101,7 +104,7 @@ export default ({ className }: WithClassname & { compact?: boolean }) => {
             active = false;
             clearTimeout(poll);
         };
-    }, [downloading, downloadIdentifier, uuid]);
+    }, [activeDownloads, uuid]);
 
     const submit = ({ url }: Values, { setSubmitting }: FormikHelpers<Values>) => {
         clearFlashes();
@@ -109,9 +112,7 @@ export default ({ className }: WithClassname & { compact?: boolean }) => {
         pullFile(uuid, url.trim(), directory)
             .then((identifier) => {
                 setOpen(false);
-                setDownloadingFile(filename);
-                setDownloadIdentifier(identifier);
-                setDownloading(true);
+                setActiveDownloads((current) => [...current, { identifier, filename }]);
             })
             .catch((error) => {
                 setSubmitting(false);
@@ -121,8 +122,8 @@ export default ({ className }: WithClassname & { compact?: boolean }) => {
 
     return (
         <>
-            {downloading && (
-                <Tooltip content={`Downloading${downloadingFile ? ` ${downloadingFile}` : ''}...`}>
+            {activeDownloads.map(({ identifier, filename }) => (
+                <Tooltip key={identifier} content={`Downloading${filename ? ` ${filename}` : ''}...`}>
                     <button
                         className={
                             className ||
@@ -133,7 +134,7 @@ export default ({ className }: WithClassname & { compact?: boolean }) => {
                         <FaCloudArrowUp className={'h-3 absolute mx-auto animate-pulse'} />
                     </button>
                 </Tooltip>
-            )}
+            ))}
             <Dialog open={open} onClose={() => setOpen(false)} title={t('url-download.button')}>
                 <FlashMessageRender byKey={'files:url-download-modal'} />
                 <Formik

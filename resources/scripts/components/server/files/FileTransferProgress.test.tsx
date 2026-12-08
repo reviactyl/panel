@@ -135,3 +135,56 @@ describe.each(['light', 'dark'])('%s file transfer indicators', (theme) => {
         expect(mocks.error).not.toHaveBeenCalled();
     });
 });
+
+describe('concurrent URL downloads', () => {
+    const start = async (filename: string) => {
+        await act(async () =>
+            container.querySelector<HTMLButtonElement>('button[aria-label="url-download.button"]')!.click(),
+        );
+        await act(async () =>
+            fireEvent.change(container.querySelector('#url')!, {
+                target: { value: `https://example.com/${filename}` },
+            }),
+        );
+        const submit = Array.from(container.querySelectorAll('button')).find(
+            (button) => button.textContent === 'url-download.download',
+        )!;
+        await act(async () => submit.click());
+    };
+
+    it.each(['first', 'second'])('keeps the other transfer visible when %s finishes first', async (finished) => {
+        mocks.pull.mockResolvedValueOnce('first').mockResolvedValueOnce('second');
+        mocks.downloads.mockResolvedValueOnce([{ identifier: 'first' }, { identifier: 'second' }]);
+        await act(async () =>
+            root.render(
+                <StoreProvider store={store}>
+                    <UrlDownloadButton />
+                </StoreProvider>,
+            ),
+        );
+        await start('first.zip');
+        expectThemedRings(1);
+        await start('second.zip');
+        expectThemedRings(2);
+        await act(async () => vi.advanceTimersByTime(2000));
+        expectThemedRings(2);
+        expect(mocks.mutate).not.toHaveBeenCalled();
+
+        const remaining = finished === 'first' ? 'second' : 'first';
+        mocks.downloads.mockResolvedValueOnce([{ identifier: remaining }]);
+        await act(async () => vi.advanceTimersByTime(2000));
+        expectThemedRings(1);
+        expect(mocks.mutate).toHaveBeenCalledOnce();
+
+        mocks.downloads.mockResolvedValueOnce([{ identifier: remaining }]);
+        await act(async () => vi.advanceTimersByTime(2000));
+        expectThemedRings(1);
+        expect(mocks.mutate).toHaveBeenCalledOnce();
+
+        mocks.downloads.mockResolvedValueOnce([]);
+        await act(async () => vi.advanceTimersByTime(2000));
+        expectThemedRings(0);
+        expect(mocks.mutate).toHaveBeenCalledTimes(2);
+        expect(mocks.error).not.toHaveBeenCalled();
+    });
+});
