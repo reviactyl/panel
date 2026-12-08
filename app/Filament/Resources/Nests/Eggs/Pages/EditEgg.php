@@ -2,14 +2,21 @@
 
 namespace App\Filament\Resources\Nests\Eggs\Pages;
 
+use App\Exceptions\Model\DataValidationException;
+use App\Exceptions\Service\InvalidFileUploadException;
 use App\Filament\Resources\Nests\EggResource;
 use App\Filament\Resources\Nests\NestResource;
 use App\Models\Egg;
 use App\Models\Nest;
 use App\Services\Eggs\Sharing\EggExporterService;
+use App\Services\Eggs\Sharing\EggUpdateImporterService;
 use Filament\Actions;
+use Filament\Forms\Components\FileUpload;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Validation\ValidationException;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 class EditEgg extends EditRecord
 {
@@ -43,6 +50,42 @@ class EditEgg extends EditRecord
                     return response()->streamDownload(function () use ($json) {
                         echo $json;
                     }, 'egg-'.$filename.'.json');
+                }),
+            Actions\Action::make('import')
+                ->label(trans('admin/nests.actions.import'))
+                ->icon('heroicon-o-arrow-up-tray')
+                ->authorize(fn (): bool => EggResource::canEdit($this->getRecord()))
+                ->schema([
+                    FileUpload::make('file')
+                        ->label(trans('admin/nests.import.file_label'))
+                        ->extraAttributes([
+                            'data-compatible-file-picker' => 'json',
+                            'data-file-picker-select-error' => trans('generic.file-picker-select-error'),
+                            'data-file-picker-read-error' => trans('generic.file-picker-read-error'),
+                            'data-file-picker-fallback' => trans('generic.file-picker-fallback'),
+                        ])
+                        ->acceptedFileTypes(['application/json'])
+                        ->required()
+                        ->storeFiles(false),
+                ])
+                ->action(function (array $data): void {
+                    /** @var TemporaryUploadedFile $file */
+                    $file = $data['file'];
+                    /** @var Egg $egg */
+                    $egg = $this->getRecord();
+                    try {
+                        app(EggUpdateImporterService::class)->handle($egg, new UploadedFile(
+                            $file->getRealPath(), $file->getClientOriginalName(), $file->getMimeType(), null, true
+                        ));
+                    } catch (InvalidFileUploadException|DataValidationException|\JsonException|ValidationException $exception) {
+                        throw ValidationException::withMessages([
+                            $this->getMountedActionSchema()->getStatePath().'.file' => $exception->getMessage(),
+                        ]);
+                    }
+
+                    $this->clearEggImageUpload();
+                    $this->fillForm();
+                    Notification::make()->title(trans('admin/nests.eggs.notices.updated_via_import'))->success()->send();
                 }),
             Actions\DeleteAction::make()
                 ->successRedirectUrl(function (): string {

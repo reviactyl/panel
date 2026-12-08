@@ -51,6 +51,50 @@ class EggTest extends IntegrationTestCase
         $this->assertSame($contents, $this->get($updated->image_url)->assertOk()->getContent());
     }
 
+    public function test_json_update_replaces_an_image_url(): void
+    {
+        $egg = $this->createServerModel()->egg;
+        $egg->update(['image' => 'https://example.com/original.png']);
+        $parsed = json_decode(app(EggExporterService::class)->handle($egg->id), true, flags: JSON_THROW_ON_ERROR);
+        $parsed['name'] = 'Updated image';
+        $parsed['image'] = 'https://example.com/replacement.png';
+
+        $updated = app(EggUpdateImporterService::class)->handle($egg, UploadedFile::fake()->createWithContent(
+            'egg.json', json_encode($parsed, JSON_THROW_ON_ERROR)
+        ));
+
+        $this->assertSame('Updated image', $updated->name);
+        $this->assertSame($parsed['image'], $updated->image);
+        $this->assertSame($parsed['image'], json_decode(app(EggExporterService::class)->handle($egg->id), true)['image']);
+    }
+
+    #[DataProvider('missingImages')]
+    public function test_json_update_without_an_image_preserves_the_existing_image(string $kind): void
+    {
+        $this->actingAs(User::factory()->create());
+        $egg = $this->createServerModel()->egg;
+        $contents = file_get_contents(public_path('reviactyl/icon.png'));
+        app(EggImageService::class)->store($egg, UploadedFile::fake()->createWithContent('original.png', $contents));
+        $original = $egg->image;
+        $parsed = json_decode(app(EggExporterService::class)->handle($egg->id), true, flags: JSON_THROW_ON_ERROR);
+        unset($parsed['image']);
+        if ($kind !== 'missing') {
+            $parsed['image'] = $kind === 'null' ? null : '';
+        }
+
+        app(EggUpdateImporterService::class)->handle($egg, UploadedFile::fake()->createWithContent(
+            'egg.json', json_encode($parsed, JSON_THROW_ON_ERROR)
+        ));
+
+        $this->assertSame($original, $egg->fresh()->image);
+        $this->assertSame($contents, $this->get($egg->image_url)->assertOk()->getContent());
+    }
+
+    public static function missingImages(): array
+    {
+        return [['missing'], ['null'], ['empty']];
+    }
+
     public static function uploadedImageFormats(): array
     {
         return [['png', 'image/png'], ['svg', 'image/svg+xml'], ['gif', 'image/gif']];
