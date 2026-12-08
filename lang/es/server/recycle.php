@@ -12,6 +12,7 @@ return [
     'cancel' => 'Cancelar',
     'retry' => 'Reintentar',
     'empty' => 'La papelera está vacía.',
+    'duplicate-path-warning' => 'Varias entradas seleccionadas se restaurarán en la misma ruta. Selecciona solo una versión de cada archivo y vuelve a intentarlo.',
     'restore' => 'Restaurar',
     'replace-title' => '¿Reemplazar archivos existentes?',
     'replace-warning' => 'Sobrescribir archivos antiguos.',

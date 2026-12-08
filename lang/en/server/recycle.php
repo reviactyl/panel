@@ -12,6 +12,7 @@ return [
     'cancel' => 'Cancel',
     'retry' => 'Try again',
     'empty' => 'The Recycle Bin is empty.',
+    'duplicate-path-warning' => 'Multiple selected entries restore to the same path. Select only one version of each file, then try again.',
     'restore' => 'Restore',
     'replace-title' => 'Replace existing files?',
     'replace-warning' => 'Overwrite old files.',

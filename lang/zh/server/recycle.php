@@ -12,6 +12,7 @@ return [
     'cancel' => '取消',
     'retry' => '重试',
     'empty' => '回收站为空。',
+    'duplicate-path-warning' => '所选的多个条目将恢复到同一路径。请为每个文件只选择一个版本，然后重试。',
     'restore' => '还原',
     'replace-title' => '替换现有文件？',
     'replace-warning' => '覆盖旧文件。',

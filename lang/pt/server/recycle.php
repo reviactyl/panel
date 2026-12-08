@@ -12,6 +12,7 @@ return [
     'cancel' => 'Cancelar',
     'retry' => 'Tentar novamente',
     'empty' => 'A lixeira está vazia.',
+    'duplicate-path-warning' => 'Várias entradas selecionadas serão restauradas no mesmo caminho. Selecione apenas uma versão de cada arquivo e tente novamente.',
     'restore' => 'Restaurar',
     'replace-title' => 'Substituir arquivos existentes?',
     'replace-warning' => 'Sobrescrever arquivos antigos.',

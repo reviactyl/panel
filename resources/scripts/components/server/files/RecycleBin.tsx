@@ -380,6 +380,16 @@ export default function RecycleBin() {
         setBusy(true);
         setFailure('');
         try {
+            const destinations = new Set<string>();
+            const duplicates = new Set<string>();
+            for (const entry of entries) {
+                if (destinations.has(entry.original_path)) duplicates.add(entry.original_path);
+                destinations.add(entry.original_path);
+            }
+            if (duplicates.size) {
+                setFailure(`${t('duplicate-path-warning')} ${[...duplicates].join(', ')}`);
+                return;
+            }
             const conflicts: string[] = [];
             for (const entry of entries) {
                 const response = await http.post(`${url}/restore`, { ...payload(entry), preview: true });

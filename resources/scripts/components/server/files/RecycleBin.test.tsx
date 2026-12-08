@@ -23,6 +23,7 @@ const mocks = vi.hoisted(() => ({
     conflict: false,
     nested: false,
     sorting: false,
+    samePath: false,
     load: vi.fn(),
     navigate: vi.fn(),
 }));
@@ -80,7 +81,7 @@ vi.mock('swr', () => ({
                                   },
                                   {
                                       id: 'b',
-                                      original_path: '/world/two.txt',
+                                      original_path: mocks.samePath ? '/world/one.txt' : '/world/two.txt',
                                       created_at: '2026-11-10T12:00:00Z',
                                       size: 2,
                                       is_file: true,
@@ -115,6 +116,7 @@ beforeEach(async () => {
     mocks.conflict = false;
     mocks.nested = false;
     mocks.sorting = false;
+    mocks.samePath = false;
     mocks.listingError = false;
     mocks.browseError = false;
     mocks.navigate.mockReset();
@@ -204,6 +206,30 @@ describe('recycle bin sort indicators and order', () => {
 });
 
 describe('recycle bin restore workflow', () => {
+    it.each([0, 1])('blocks same-path versions before writes and lets the user choose version %i', async (version) => {
+        mocks.samePath = true;
+        await act(async () =>
+            root.render(
+                <MemoryRouter>
+                    <RecycleBin />
+                </MemoryRouter>,
+            ),
+        );
+        await click(getByRole(container, 'checkbox', { name: 'strings:select_all' }));
+        await click(getByRole(container, 'button', { name: 'restore' }));
+        expect(getByRole(container, 'alert').textContent).toContain('duplicate-path-warning');
+        expect(getByRole(container, 'alert').textContent).toContain('/world/one.txt');
+        expect(container.querySelector('[role="dialog"]')).toBeNull();
+        expect(mocks.post).not.toHaveBeenCalled();
+        await click(getAllByRole(container, 'checkbox', { name: '/world/one.txt' })[1 - version]!);
+        await click(getByRole(container, 'button', { name: 'restore' }));
+        expect(container.querySelector('[role="alert"]')).toBeNull();
+        await click(getByRole(getByRole(container, 'dialog'), 'button', { name: 'restore' }));
+        expect(mocks.post.mock.calls.map((call) => call[1])).toEqual([
+            { id: version === 0 ? 'a' : 'b', preview: true },
+            { id: version === 0 ? 'a' : 'b', replace: false },
+        ]);
+    });
     it('previews a bulk restore and waits for explicit confirmation', async () => {
         await click(getByRole(container, 'checkbox', { name: 'strings:select_all' }));
         await click(getByRole(container, 'button', { name: 'restore' }));
