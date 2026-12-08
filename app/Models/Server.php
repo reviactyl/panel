@@ -47,6 +47,7 @@ use Znck\Eloquent\Traits\BelongsToThrough;
  * @property int $nest_id
  * @property int $egg_id
  * @property string $startup
+ * @property bool $image_is_custom
  * @property string $image
  * @property int|null $allocation_limit
  * @property int|null $database_limit
@@ -171,7 +172,7 @@ class Server extends Model implements Identifiable
     /**
      * Fields that are not mass assignable.
      */
-    protected $guarded = ['id', self::CREATED_AT, self::UPDATED_AT, 'deleted_at', 'installed_at'];
+    protected $guarded = ['id', self::CREATED_AT, self::UPDATED_AT, 'deleted_at', 'installed_at', 'image_is_custom'];
 
     public static array $validationRules = [
         'external_id' => 'sometimes|nullable|string|between:1,191|unique:servers',
@@ -206,6 +207,7 @@ class Server extends Model implements Identifiable
     protected $casts = [
         'node_id' => 'integer',
         'skip_scripts' => 'boolean',
+        'image_is_custom' => 'boolean',
         'is_reinstalling' => 'boolean',
         'owner_id' => 'integer',
         'memory' => 'integer',
