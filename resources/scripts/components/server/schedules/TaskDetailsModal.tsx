@@ -1,8 +1,9 @@
 import { useContext, useEffect } from 'react';
 import { Schedule, Task } from '@/api/server/schedules/getServerSchedules';
-import { Field as FormikField, Form, Formik, FormikHelpers, useField } from 'formik';
+import { Field as FormikField, Form, Formik, useField } from 'formik';
 import { ServerContext } from '@/state/server';
 import createOrUpdateScheduleTask from '@/api/server/schedules/createOrUpdateScheduleTask';
+import getServerSchedule from '@/api/server/schedules/getServerSchedule';
 import { httpErrorToHuman } from '@/api/http';
 import Field from '@/reviactyl/elements/Field';
 import FlashMessageRender from '@/components/FlashMessageRender';
@@ -86,34 +87,44 @@ const TaskDetailsModal = ({ schedule, task }: Props) => {
         };
     }, []);
 
-    const submit = (values: Values, { setSubmitting }: FormikHelpers<Values>) => {
+    const submit = async (values: Values) => {
         clearFlashes('schedule:task');
         if (backupLimit === 0 && values.action === 'backup') {
-            setSubmitting(false);
             addError({
                 message: "A backup task cannot be created when the server's backup limit is set to 0.",
                 key: 'schedule:task',
             });
-        } else {
-            createOrUpdateScheduleTask(uuid, schedule.id, task?.id, {
+            return;
+        }
+
+        let savedTask: Task;
+        try {
+            savedTask = await createOrUpdateScheduleTask(uuid, schedule.id, task?.id, {
                 ...values,
                 timeOffset: isFirstTask ? '0' : values.timeOffset,
-            })
-                .then((task) => {
-                    let tasks = schedule.tasks.map((t) => (t.id === task.id ? task : t));
-                    if (!schedule.tasks.find((t) => t.id === task.id)) {
-                        tasks = [...tasks, task];
-                    }
-
-                    appendSchedule({ ...schedule, tasks });
-                    dismiss();
-                })
-                .catch((error) => {
-                    console.error(error);
-                    setSubmitting(false);
-                    addError({ message: httpErrorToHuman(error), key: 'schedule:task' });
-                });
+            });
+        } catch (error) {
+            console.error(error);
+            addError({ message: httpErrorToHuman(error), key: 'schedule:task' });
+            return;
         }
+
+        if (task) {
+            try {
+                appendSchedule(await getServerSchedule(uuid, schedule.id));
+            } catch (error) {
+                // The edit keeps the existing order. Keep every sequence ID from the same snapshot.
+                const tasks = schedule.tasks.map((t) =>
+                    t.id === savedTask.id ? { ...savedTask, sequenceId: t.sequenceId } : t,
+                );
+                appendSchedule({ ...schedule, tasks });
+                addError({ message: httpErrorToHuman(error), key: 'schedules' });
+            }
+        } else {
+            appendSchedule({ ...schedule, tasks: [...schedule.tasks, savedTask] });
+        }
+
+        dismiss();
     };
 
     return (

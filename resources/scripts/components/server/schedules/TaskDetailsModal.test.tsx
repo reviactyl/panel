@@ -7,8 +7,9 @@ import type { Schedule, Task } from '@/api/server/schedules/getServerSchedules';
 import { ServerContext } from '@/state/server';
 import TaskDetailsModal from './TaskDetailsModal';
 
-const mocks = vi.hoisted(() => ({ saveTask: vi.fn(), clearFlashes: vi.fn(), addError: vi.fn() }));
+const mocks = vi.hoisted(() => ({ saveTask: vi.fn(), getSchedule: vi.fn(), clearFlashes: vi.fn(), addError: vi.fn() }));
 vi.mock('@/api/server/schedules/createOrUpdateScheduleTask', () => ({ default: mocks.saveTask }));
+vi.mock('@/api/server/schedules/getServerSchedule', () => ({ default: mocks.getSchedule }));
 vi.mock('@/plugins/useFlash', () => ({ default: () => mocks }));
 vi.mock('@/plugins/usePermissions', () => ({ usePermissions: () => [true, true, true, true, true] }));
 vi.mock('@/hoc/asModal', () => ({ default: () => (Component: ComponentType) => Component }));
@@ -55,8 +56,9 @@ const submit = async () => {
 };
 beforeEach(() => {
     Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-    vi.clearAllMocks();
+    vi.resetAllMocks();
     mocks.saveTask.mockResolvedValue(task(1, 1, 0));
+    mocks.getSchedule.mockResolvedValue(schedule([task(1, 1, 0)]));
     container = document.createElement('div');
     root = createRoot(container);
 });
@@ -105,4 +107,56 @@ describe('first task offsets', () => {
             expect.objectContaining({ timeOffset: '90' }),
         );
     });
+
+    it.each([false, true])(
+        'keeps a later delay editable after renumbering (refresh fails=%s)',
+        async (refreshFails) => {
+            const first = task(1, 4, 0);
+            const later = task(2, 9, 60);
+            const saved = task(2, 2, 90);
+            const original = schedule([first, later]);
+            const refreshed = schedule([{ ...first, sequenceId: 1 }, saved]);
+            mocks.saveTask.mockResolvedValue(saved);
+            if (refreshFails) {
+                mocks.getSchedule.mockRejectedValue(new Error('Schedule refresh failed'));
+            } else {
+                mocks.getSchedule.mockResolvedValue(refreshed);
+            }
+
+            const Editor = () => {
+                const current = ServerContext.useStoreState((state) => state.schedules.data[0]) ?? original;
+                return (
+                    <TaskDetailsModal schedule={current} task={current.tasks.find((t) => t.id === later.id)} visible />
+                );
+            };
+            const Setup = () => {
+                const store = ServerContext.useStore();
+                store.getActions().server.setServer({ uuid: 'server-uuid', featureLimits: { backups: 1 } } as Server);
+                store.getActions().schedules.setSchedules([original]);
+                return <Editor />;
+            };
+            await act(async () =>
+                root.render(
+                    <ServerContext.Provider>
+                        <Setup />
+                    </ServerContext.Provider>,
+                ),
+            );
+            expect(offset().disabled).toBe(false);
+            await act(async () => fireEvent.change(offset(), { target: { value: '90' } }));
+            await submit();
+
+            expect(offset().disabled).toBe(false);
+            expect(mocks.getSchedule).toHaveBeenCalledWith('server-uuid', 1);
+            expect(mocks.addError).toHaveBeenCalledTimes(refreshFails ? 1 : 0);
+            await act(async () => fireEvent.change(offset(), { target: { value: '75' } }));
+            await submit();
+            expect(mocks.saveTask).toHaveBeenLastCalledWith(
+                'server-uuid',
+                1,
+                2,
+                expect.objectContaining({ timeOffset: '75' }),
+            );
+        },
+    );
 });
