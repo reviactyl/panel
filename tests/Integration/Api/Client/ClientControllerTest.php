@@ -245,6 +245,47 @@ class ClientControllerTest extends ClientApiIntegrationTestCase
             ->assertJsonPath('data.1.attributes.identifier', $server2->uuidShort);
     }
 
+    #[DataProvider('ipv6SearchDataProvider')]
+    public function test_servers_are_filtered_using_ipv6_allocations(string $ip, string $term, int $expectedCount): void
+    {
+        [$user, $server] = $this->generateTestAccount();
+        $server2 = $this->createServerModel(['user_id' => $user->id, 'node_id' => $server->node_id]);
+        $hiddenServer = $this->createServerModel();
+
+        foreach ([[$server, 25565], [$server2, 25570], [$hiddenServer, 25565]] as [$target, $port]) {
+            Allocation::factory()->create(['node_id' => $target->node_id, 'server_id' => $target->id, 'ip' => $ip, 'port' => $port]);
+        }
+
+        $response = $this->actingAs($user)->getJson('/api/client?'.http_build_query(['filter' => ['*' => $term]]))
+            ->assertOk()
+            ->assertJsonCount($expectedCount, 'data');
+
+        $expected = match ($expectedCount) {
+            0 => [],
+            1 => [$server->uuid],
+            2 => [$server->uuid, $server2->uuid],
+        };
+        $this->assertSame($expected, array_column(array_column($response->json('data'), 'attributes'), 'uuid'));
+    }
+
+    public static function ipv6SearchDataProvider(): array
+    {
+        return [
+            'bare address' => ['2001:db8::240', '2001:db8::240', 2],
+            'bracketed endpoint' => ['2001:db8::240', '[2001:db8::240]:25565', 1],
+            'partial endpoint port' => ['2001:db8::240', '[2001:db8::240]:255', 2],
+            'uppercase search' => ['2001:db8::240', '2001:DB8::240', 2],
+            'expanded search for compressed address' => ['2001:db8::240', '2001:0db8:0:0:0:0:0:0240', 2],
+            'compressed endpoint for expanded address' => ['2001:0db8:0:0:0:0:0:0240', '[2001:db8::240]:25565', 1],
+            'loopback' => ['::1', '::1', 2],
+            'loopback endpoint' => ['::1', '[::1]:25565', 1],
+            'IPv4 mapped address' => ['::ffff:192.0.2.240', '[::ffff:192.0.2.240]:25565', 1],
+            'hexadecimal endpoint for IPv4 mapped address' => ['::ffff:192.0.2.240', '[::ffff:c000:2f0]:25565', 1],
+            'wrong host' => ['2001:db8::240', '2001:db8::241', 0],
+            'wrong port' => ['2001:db8::240', '[2001:db8::240]:25566', 0],
+        ];
+    }
+
     /**
      * Test that servers where the user is a subuser are returned by default in the API call.
      */
