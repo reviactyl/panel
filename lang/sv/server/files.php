@@ -65,6 +65,8 @@ return [
         'url-invalid' => 'Ange en giltig URL.',
     ],
     'search' => [
+        'truncated' => 'Endast de första 250 träffarna visas. Begränsa sökningen för att hitta fler filer.',
+        'refine' => 'Begränsa sökningen',
         'incomplete' => 'Sökningen är ofullständig. Vissa kataloger kunde inte genomsökas. Försök igen.',
         'placeholder' => 'Sök filer...',
         'button' => 'Söka',

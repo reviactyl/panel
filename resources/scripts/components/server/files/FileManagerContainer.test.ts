@@ -105,9 +105,10 @@ function harness() {
             'setRecursiveResults',
             'setIsSearching',
             'setSearchIncomplete',
+            'setSearchTruncated',
             'uuid',
             `${compiled}\nreturn effect();`,
-        )(query, searchGenRef, loadDirectory, setRecursiveResults, setIsSearching, vi.fn(), 'uuid');
+        )(query, searchGenRef, loadDirectory, setRecursiveResults, setIsSearching, vi.fn(), vi.fn(), 'uuid');
     return { run, loadDirectory, setRecursiveResults, setIsSearching };
 }
 const entry = (name: string, isFile: boolean) => ({ name, isFile }) as FileObject;

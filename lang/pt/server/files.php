@@ -65,6 +65,8 @@ return [
         'url-invalid' => 'Insira um URL válido.',
     ],
     'search' => [
+        'truncated' => 'Apenas os primeiros 250 resultados são exibidos. Refine sua pesquisa para encontrar mais arquivos.',
+        'refine' => 'Refinar pesquisa',
         'incomplete' => 'Pesquisa incompleta. Não foi possível pesquisar alguns diretórios. Tente novamente.',
         'placeholder' => 'Pesquisar arquivos...',
         'button' => 'Procurar',

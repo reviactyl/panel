@@ -70,6 +70,7 @@ export default () => {
     const [recursiveResults, setRecursiveResults] = useState<SearchResult[]>([]);
     const [isSearching, setIsSearching] = useState(false);
     const [searchIncomplete, setSearchIncomplete] = useState(false);
+    const [searchTruncated, setSearchTruncated] = useState(false);
     const searchGenRef = useRef(0);
     const searchInputRef = useRef<HTMLInputElement>(null);
     const isSearchExpanded = searchExpanded || !!inputValue;
@@ -101,6 +102,7 @@ export default () => {
         const gen = ++searchGenRef.current;
         const controller = new AbortController();
         setSearchIncomplete(false);
+        setSearchTruncated(false);
 
         if (!query) {
             setRecursiveResults([]);
@@ -122,7 +124,7 @@ export default () => {
                 queue.length > 0 &&
                 !controller.signal.aborted &&
                 gen === searchGenRef.current &&
-                matches.length < MAX_FILES
+                matches.length <= MAX_FILES
             ) {
                 const batch = queue.splice(0, CONCURRENCY);
                 const settled = await Promise.allSettled(
@@ -146,13 +148,14 @@ export default () => {
                             queue.push(fp);
                         }
                         if (f.name.toLowerCase().includes(query.toLowerCase())) {
-                            if (matches.length < MAX_FILES) matches.push({ ...f, fullPath: fp, key: fp });
+                            if (matches.length <= MAX_FILES) matches.push({ ...f, fullPath: fp, key: fp });
                         }
                     }
                 }
 
                 if (gen === searchGenRef.current) {
-                    setRecursiveResults([...matches]);
+                    setRecursiveResults(matches.slice(0, MAX_FILES));
+                    setSearchTruncated(matches.length > MAX_FILES);
                 }
             }
 
@@ -365,6 +368,21 @@ export default () => {
                         <p role='status' className='mb-2 rounded bg-yellow-400 p-3 text-sm text-yellow-900'>
                             {t('search.incomplete')}
                         </p>
+                    )}
+                    {query && searchTruncated && (
+                        <div role='status' className='mb-2 rounded bg-yellow-400 p-3 text-sm text-yellow-900'>
+                            <p>{t('search.truncated')}</p>
+                            <button
+                                type='button'
+                                className='mt-2 underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2'
+                                onClick={() => {
+                                    searchInputRef.current?.focus();
+                                    searchInputRef.current?.select();
+                                }}
+                            >
+                                {t('search.refine')}
+                            </button>
+                        </div>
                     )}
                     {query ? (
                         isSearching && recursiveResults.length === 0 ? (

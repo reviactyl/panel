@@ -65,6 +65,8 @@ return [
         'url-invalid' => 'Bitte geben Sie eine gültige URL ein.',
     ],
     'search' => [
+        'truncated' => 'Es werden nur die ersten 250 Treffer angezeigt. Grenze deine Suche ein, um weitere Dateien zu finden.',
+        'refine' => 'Suche eingrenzen',
         'incomplete' => 'Suche unvollständig. Einige Verzeichnisse konnten nicht durchsucht werden. Versuche es erneut.',
         'placeholder' => 'Dateien durchsuchen...',
         'button' => 'Suchen',

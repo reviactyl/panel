@@ -379,6 +379,74 @@ describe('file column headers', () => {
 });
 
 describe('incomplete recursive file searches', () => {
+    it.each([249, 250, 251])('distinguishes complete and truncated searches with %s matches', async (count) => {
+        mocks.load.mockResolvedValue(entries(count));
+        await render();
+        vi.useFakeTimers();
+        await setSearch('file-');
+
+        expect(container.textContent?.includes('search.truncated')).toBe(count > 250);
+        expect(container.textContent).not.toContain('search.incomplete');
+        expect(container.textContent).toContain('/file-000.txt');
+        expect(container.textContent).toContain(`/file-${Math.min(count, 250) - 1}.txt`);
+        expect(container.textContent).not.toContain('/file-250.txt');
+
+        if (count > 250) {
+            await click(getByRole(container, 'button', { name: 'search.refine' }));
+            const input = getByRole<HTMLInputElement>(container, 'textbox', { name: 'search.placeholder' });
+            expect(document.activeElement).toBe(input);
+            expect(input.selectionStart).toBe(0);
+            expect(input.selectionEnd).toBe(input.value.length);
+            await setSearch('file-250');
+            expect(container.textContent).toContain('/file-250.txt');
+            expect(queryByRole(container, 'status')).toBeNull();
+        }
+        await setSearch('');
+        expect(queryByRole(container, 'status')).toBeNull();
+    });
+
+    it.each([false, true])('checks descendants after exactly 250 matches (extra match: %s)', async (extra) => {
+        mocks.load.mockImplementation(async (_uuid, directory) =>
+            directory === '/'
+                ? [...entries(250), { name: 'nested', isFile: false }]
+                : [{ name: extra ? 'file-extra.txt' : 'other.txt', isFile: true }],
+        );
+        await render();
+        vi.useFakeTimers();
+        await setSearch('file-');
+        expect(mocks.load).toHaveBeenCalledWith('uuid', '/nested', expect.any(AbortSignal));
+        expect(container.textContent?.includes('search.truncated')).toBe(extra);
+        expect(container.textContent).toContain('/file-249.txt');
+    });
+
+    it('preserves independent failure and truncation warnings with successful matches', async () => {
+        mocks.load.mockImplementation(async (_uuid, directory) => {
+            if (directory === '/')
+                return [
+                    { name: 'blocked', isFile: false },
+                    { name: 'accessible', isFile: false },
+                ];
+            if (directory === '/blocked') throw new Error('Directory unavailable');
+            return entries(251);
+        });
+        await render();
+        vi.useFakeTimers();
+        await setSearch('file-');
+        expect(container.textContent).toContain('search.incomplete');
+        expect(container.textContent).toContain('search.truncated');
+        expect(container.textContent).toContain('/accessible/file-249.txt');
+        expect(container.textContent).not.toContain('/accessible/file-250.txt');
+
+        await setSearch('file-250');
+        expect(container.textContent).toContain('/accessible/file-250.txt');
+        expect(container.textContent).toContain('search.incomplete');
+        expect(container.textContent).not.toContain('search.truncated');
+        mocks.load.mockResolvedValue(entries(251));
+        await setSearch('file-');
+        expect(container.textContent).toContain('search.truncated');
+        expect(container.textContent).not.toContain('search.incomplete');
+    });
+
     it.each([false, true])(
         'shows failed listings without losing successful matches (has match: %s)',
         async (hasMatch) => {
