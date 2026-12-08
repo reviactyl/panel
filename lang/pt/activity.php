@@ -32,14 +32,14 @@ return [
     ],
     'user' => [
         'user' => [
-            'create' => 'Criado um novo usuário: e-mail',
+            'create' => 'Criado um novo usuário: :email',
         ],
         'account' => [
             'email-changed' => 'E-mail alterado de :old para :new',
             'password-changed' => 'Senha alterada',
             'language-changed' => 'Alterou o idioma de :old para :new',
-            'file-editor-changed' => 'Alterou o editor de arquivos de :antigo para :novo',
-            'avatar-changed' => 'Alterei o estilo do avatar de :antigo para :novo',
+            'file-editor-changed' => 'Alterou o editor de arquivos de :old para :new',
+            'avatar-changed' => 'Alterei o estilo do avatar de :old para :new',
         ],
         'api-key' => [
             'create' => 'Criada nova chave de API :identifier',
@@ -55,7 +55,7 @@ return [
         ],
         'passkey' => [
             'create' => 'Registrou uma nova senha',
-            'delete' => 'Chave de acesso removida: id',
+            'delete' => 'Chave de acesso removida: :id',
         ],
     ],
     'server' => [
@@ -93,7 +93,7 @@ return [
             'recycle_one' => 'Mover para a lixeira · :directory:files.0',
             'recycle_other' => 'Mover para a lixeira · :count · :directory',
             'restore' => 'Restaurar · :id',
-            'compress_one' => 'Arquivo :directory:file compactado',
+            'compress_one' => 'Arquivo :directory:files.0 compactado',
             'compress_other' => 'Compactados :count arquivos em :directory',
             'read' => 'Visualizado o conteúdo de :file',
             'copy' => 'Criada cópia de :file',

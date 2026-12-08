@@ -32,7 +32,7 @@ return [
     ],
     'user' => [
         'user' => [
-            'create' => 'Se ha creado un nuevo usuario: correo electrónico',
+            'create' => 'Se ha creado un nuevo usuario: :email',
         ],
         'account' => [
             'email-changed' => 'Correo cambiado de :old a :new',
@@ -93,7 +93,7 @@ return [
             'recycle_one' => 'Mover a la papelera · :directory:files.0',
             'recycle_other' => 'Mover a la papelera · :count · :directory',
             'restore' => 'Restaurar · :id',
-            'compress_one' => 'Archivo :directory:file comprimido',
+            'compress_one' => 'Archivo :directory:files.0 comprimido',
             'compress_other' => 'Comprimidos :count archivos en :directory',
             'read' => 'Visto el contenido de :file',
             'copy' => 'Creada una copia de :file',
