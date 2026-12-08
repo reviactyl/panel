@@ -90,6 +90,8 @@ const FileUploadList = () => {
                     </Tooltip>
                     <Code>{upload.name}</Code>
                     <button
+                        type='button'
+                        aria-label={t('cancel-upload', { name: upload.name })}
                         onClick={() => upload.keys.forEach((key) => cancelFileUpload(key))}
                         className={'text-muted hover:text-gray-200 transition-colors duration-75'}
                     >
@@ -130,6 +132,8 @@ export default ({ className }: WithClassname) => {
             {count > 0 && (
                 <Tooltip content={t('uploads-tooltip', { count })}>
                     <button
+                        type='button'
+                        aria-label={t('uploads-tooltip', { count })}
                         className={
                             className ||
                             'flex items-center justify-center w-10 h-10 rounded-ui bg-gray-900 border border-gray-800 text-accent hover:text-accent hover:border-gray-600 transition-colors'

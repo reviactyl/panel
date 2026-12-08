@@ -37,6 +37,7 @@ return [
     ],
     'new-location' => 'New location:',
     'cancel-uploads' => 'Cancel Uploads',
+    'cancel-upload' => 'Cancel upload of {{name}}',
     'close' => 'Close',
     'upload' => 'Upload',
     'upload-files' => 'Upload Files',

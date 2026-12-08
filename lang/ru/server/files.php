@@ -37,6 +37,7 @@ return [
     ],
     'new-location' => 'Новое расположение:',
     'cancel-uploads' => 'Отменить загрузки',
+    'cancel-upload' => 'Отменить загрузку {{name}}',
     'close' => 'Закрыть',
     'upload' => 'Загрузить',
     'upload-files' => 'Загрузить файлы',

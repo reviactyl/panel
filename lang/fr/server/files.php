@@ -37,6 +37,7 @@ return [
     ],
     'new-location' => 'Nouvel emplacement :',
     'cancel-uploads' => 'Annuler les téléchargements',
+    'cancel-upload' => 'Annuler le téléversement de {{name}}',
     'close' => 'Fermer',
     'upload' => 'Téléverser',
     'upload-files' => 'Télécharger des fichiers',

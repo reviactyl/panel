@@ -37,6 +37,7 @@ return [
     ],
     'new-location' => 'নতুন অবস্থান:',
     'cancel-uploads' => 'আপলোড বাতিল করুন',
+    'cancel-upload' => '{{name}} আপলোড বাতিল করুন',
     'close' => 'বন্ধ করুন',
     'upload' => 'আপলোড',
     'upload-files' => 'ফাইল আপলোড করুন',
