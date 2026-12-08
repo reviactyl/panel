@@ -19,11 +19,11 @@ class MultiFieldServerFilter implements Filter
      * search across multiple columns. This allows us to provide a very generic search ability for
      * the frontend.
      *
-     * @param  string  $value
+     * @param  string|string[]  $value
      */
     public function __invoke(Builder $query, $value, string $property)
     {
-        $value = mb_strtolower((string) $value);
+        $value = mb_strtolower(is_array($value) ? implode(',', $value) : (string) $value);
 
         if ($query->getQuery()->from !== 'servers') {
             throw new \BadMethodCallException('Cannot use the MultiFieldServerFilter against a non-server model.');
