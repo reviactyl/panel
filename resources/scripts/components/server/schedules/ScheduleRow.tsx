@@ -3,8 +3,10 @@ import { FaCalendarDays } from 'react-icons/fa6';
 import { ServerContext } from '@/state/server';
 import { formatInTimezone } from '@/lib/timezones';
 import ScheduleCronRow from '@/components/server/schedules/ScheduleCronRow';
+import { useTranslation } from 'react-i18next';
 
 export default ({ schedule }: { schedule: Schedule }) => {
+    const { t } = useTranslation('server/schedules');
     const timezone = ServerContext.useStoreState(
         (state) => state.server.data!.timezone ?? state.server.data!.defaultTimezone,
     );
@@ -18,7 +20,9 @@ export default ({ schedule }: { schedule: Schedule }) => {
             <div className='min-w-0 flex-1 md:ml-4'>
                 <p className='wrap-anywhere'>{schedule.name}</p>
                 <p className='text-xs text-gray-400'>
-                    Last run at: {schedule.lastRunAt ? formatInTimezone(schedule.lastRunAt, timezone) : 'never'}
+                    {t('last-run-at', {
+                        time: schedule.lastRunAt ? formatInTimezone(schedule.lastRunAt, timezone) : t('never'),
+                    })}
                 </p>
             </div>
             <div>
