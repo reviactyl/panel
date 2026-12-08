@@ -12,6 +12,7 @@ return [
         'invalid_mapping' => 'Mappningen som tillhandahölls för :port var ogiltig och kunde inte bearbetas.',
         'cidr_out_of_range' => 'CIDR-notation tillåter endast masker mellan /25 och /32.',
         'port_out_of_range' => 'Portar i en allokering måste vara större än 1024 och mindre än eller lika med 65535.',
+        'invalid_or_assigned' => 'En eller flera valda allokeringar tillhör inte den här noden eller är redan tilldelade en annan server.',
     ],
     'nest' => [
         'delete_has_servers' => 'Ett Näste med aktiva servrar kopplade kan inte tas bort från Panelen.',

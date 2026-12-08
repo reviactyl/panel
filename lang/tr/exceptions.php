@@ -12,6 +12,7 @@ return [
         'invalid_mapping' => ':port için sağlanan eşleştirme geçersiz ve işlenemedi.',
         'cidr_out_of_range' => 'CIDR gösterimi yalnızca /25 ile /32 arasındaki maskelere izin verir.',
         'port_out_of_range' => 'Tahsis edilen portlar 1024\'ten büyük ve 65535\'ten küçük veya eşit olmalıdır.',
+        'invalid_or_assigned' => 'Seçilen tahsislerden biri veya birkaçı bu düğüme ait değil ya da başka bir sunucuya zaten atanmış.',
     ],
     'nest' => [
         'delete_has_servers' => 'Ona bağlı aktif sunucuları olan bir Nest, Panelden silinemez.',

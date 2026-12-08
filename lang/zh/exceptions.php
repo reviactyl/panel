@@ -12,6 +12,7 @@ return [
         'invalid_mapping' => '为 :port 提供的映射无效，无法处理。',
         'cidr_out_of_range' => 'CIDR 表示法只允许 /25 到 /32 之间的掩码。',
         'port_out_of_range' => '分配中的端口必须大于 1024 且小于或等于 65535。',
+        'invalid_or_assigned' => '一个或多个所选分配不属于此节点，或已分配给其他服务器。',
     ],
     'nest' => [
         'delete_has_servers' => '无法从面板中删除有活动服务器附加的巢穴。',

@@ -6,15 +6,19 @@ use App\Filament\Resources\Servers\Pages\EditServer;
 use App\Filament\Resources\Servers\RelationManagers\MountsRelationManager;
 use App\Filament\Resources\Servers\Schemas\EditServerForm;
 use App\Filament\Resources\Servers\ServerResource;
+use App\Models\Allocation;
 use App\Models\Mount;
+use App\Models\Node;
 use App\Models\Role;
 use App\Models\Server;
 use App\Models\ServerVariable;
 use App\Models\User;
+use App\Repositories\Agent\DaemonTransferRepository;
 use App\Services\Servers\ReinstallServerService;
 use App\Services\Servers\SuspensionService;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
+use Filament\Notifications\Notification;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -245,5 +249,60 @@ class EditServerTest extends IntegrationTestCase
             'zero value' => ['0'],
             'missing value' => [null],
         ];
+    }
+
+    public function test_transfer_claims_all_selected_allocations_before_notifying_the_agent(): void
+    {
+        $server = $this->createServerModel(['status' => null]);
+        $node = Node::factory()->create(['location_id' => $server->node->location_id]);
+        $primary = Allocation::factory()->create(['node_id' => $node->id]);
+        $additional = Allocation::factory()->create(['node_id' => $node->id]);
+        $repository = $this->mock(DaemonTransferRepository::class);
+        $repository->expects('setServer')->with($server)->andReturnSelf();
+        $repository->expects('notify')->withArgs(function (Node $target) use ($server, $node, $primary, $additional): bool {
+            $this->assertSame($node->id, $target->id);
+            $this->assertSame($server->id, $primary->fresh()->server_id);
+            $this->assertSame($server->id, $additional->fresh()->server_id);
+
+            return true;
+        });
+
+        (new ReflectionMethod(EditServerForm::class, 'transfer'))->invoke(null, $server, [
+            'node_id' => $node->id,
+            'allocation_id' => $primary->id,
+            'allocation_additional' => [$additional->id],
+        ]);
+
+        $this->assertDatabaseHas('server_transfers', [
+            'server_id' => $server->id,
+            'new_node' => $node->id,
+            'new_allocation' => $primary->id,
+        ]);
+    }
+
+    public function test_transfer_rolls_back_when_a_selected_allocation_is_unavailable(): void
+    {
+        $server = $this->createServerModel(['status' => null]);
+        $node = Node::factory()->create(['location_id' => $server->node->location_id]);
+        $free = Allocation::factory()->create(['node_id' => $node->id]);
+        $foreign = Allocation::factory()->create(['node_id' => $server->node_id]);
+        $existing = $this->createServerModel(['node_id' => $node->id]);
+        $repository = $this->mock(DaemonTransferRepository::class);
+        $repository->shouldNotReceive('setServer', 'notify');
+
+        foreach ([$foreign->id, $existing->allocation_id] as $unavailable) {
+            (new ReflectionMethod(EditServerForm::class, 'transfer'))->invoke(null, $server, [
+                'node_id' => $node->id,
+                'allocation_id' => $unavailable,
+                'allocation_additional' => [$free->id],
+            ]);
+
+            Notification::assertNotified(trans('exceptions.allocations.invalid_or_assigned'));
+            $this->assertDatabaseMissing('server_transfers', ['server_id' => $server->id]);
+            $this->assertNull($free->fresh()->server_id);
+        }
+
+        $this->assertNull($foreign->fresh()->server_id);
+        $this->assertSame($existing->id, $existing->allocation->fresh()->server_id);
     }
 }

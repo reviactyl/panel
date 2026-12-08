@@ -179,12 +179,18 @@ class ServerCreationService
     {
         $records = [$data['allocation_id']];
         if (isset($data['allocation_additional']) && is_array($data['allocation_additional'])) {
-            $records = array_merge($records, $data['allocation_additional']);
+            $records = array_unique(array_merge($records, $data['allocation_additional']));
         }
 
-        Allocation::query()->whereIn('id', $records)->update([
-            'server_id' => $server->id,
-        ]);
+        $updated = Allocation::query()
+            ->whereIn('id', $records)
+            ->where('node_id', $server->node_id)
+            ->whereNull('server_id')
+            ->update(['server_id' => $server->id]);
+
+        if ($updated !== count($records)) {
+            throw new DisplayException(trans('exceptions.allocations.invalid_or_assigned'));
+        }
     }
 
     /**
