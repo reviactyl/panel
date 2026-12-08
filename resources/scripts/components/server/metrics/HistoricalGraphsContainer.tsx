@@ -18,7 +18,7 @@ import ServerContentBlock from '@/reviactyl/elements/ServerContentBlock';
 import { format } from 'date-fns';
 import http from '@/api/http';
 import FlashMessageRender from '@/components/FlashMessageRender';
-import { ServerError } from '@/reviactyl/elements/ScreenBlock';
+import MessageBox from '@/components/MessageBox';
 import { bytesToMb, megabyteLabel } from '@/lib/formatters';
 import { useTranslation } from 'react-i18next';
 import Select from '@/reviactyl/elements/Select';
@@ -61,14 +61,6 @@ export default () => {
         },
         { refreshInterval: 60_000 },
     );
-
-    if (error) {
-        return <ServerError message={t('error')} />;
-    }
-
-    if (!data && isValidating) {
-        return <Spinner centered />;
-    }
 
     const stats = data?.data || [];
 
@@ -179,32 +171,38 @@ export default () => {
                 </Select>
             </div>
 
-            <div className='grid grid-cols-1 gap-4 md:grid-cols-2'>
-                <div className='rounded-ui border border-gray-800 bg-gray-900 p-4'>
-                    <h3 className='mb-2 font-semibold text-gray-200'>{t('charts.cpu.title')}</h3>
-                    <div className='h-64'>
-                        <Line options={{ ...chartOptions, maintainAspectRatio: false }} data={cpuData} />
+            {error ? (
+                <MessageBox type='error'>{t('error')}</MessageBox>
+            ) : !data && isValidating ? (
+                <Spinner centered />
+            ) : (
+                <div className='grid grid-cols-1 gap-4 md:grid-cols-2'>
+                    <div className='rounded-ui border border-gray-800 bg-gray-900 p-4'>
+                        <h3 className='mb-2 font-semibold text-gray-200'>{t('charts.cpu.title')}</h3>
+                        <div className='h-64'>
+                            <Line options={{ ...chartOptions, maintainAspectRatio: false }} data={cpuData} />
+                        </div>
+                    </div>
+                    <div className='rounded-ui border border-gray-800 bg-gray-900 p-4'>
+                        <h3 className='mb-2 font-semibold text-gray-200'>{t('charts.memory.title')}</h3>
+                        <div className='h-64'>
+                            <Line options={{ ...chartOptions, maintainAspectRatio: false }} data={memoryData} />
+                        </div>
+                    </div>
+                    <div className='rounded-ui border border-gray-800 bg-gray-900 p-4'>
+                        <h3 className='mb-2 font-semibold text-gray-200'>{t('charts.disk.title')}</h3>
+                        <div className='h-64'>
+                            <Line options={{ ...chartOptions, maintainAspectRatio: false }} data={diskData} />
+                        </div>
+                    </div>
+                    <div className='rounded-ui border border-gray-800 bg-gray-900 p-4'>
+                        <h3 className='mb-2 font-semibold text-gray-200'>{t('charts.network.title')}</h3>
+                        <div className='h-64'>
+                            <Line options={{ ...chartOptions, maintainAspectRatio: false }} data={networkData} />
+                        </div>
                     </div>
                 </div>
-                <div className='rounded-ui border border-gray-800 bg-gray-900 p-4'>
-                    <h3 className='mb-2 font-semibold text-gray-200'>{t('charts.memory.title')}</h3>
-                    <div className='h-64'>
-                        <Line options={{ ...chartOptions, maintainAspectRatio: false }} data={memoryData} />
-                    </div>
-                </div>
-                <div className='rounded-ui border border-gray-800 bg-gray-900 p-4'>
-                    <h3 className='mb-2 font-semibold text-gray-200'>{t('charts.disk.title')}</h3>
-                    <div className='h-64'>
-                        <Line options={{ ...chartOptions, maintainAspectRatio: false }} data={diskData} />
-                    </div>
-                </div>
-                <div className='rounded-ui border border-gray-800 bg-gray-900 p-4'>
-                    <h3 className='mb-2 font-semibold text-gray-200'>{t('charts.network.title')}</h3>
-                    <div className='h-64'>
-                        <Line options={{ ...chartOptions, maintainAspectRatio: false }} data={networkData} />
-                    </div>
-                </div>
-            </div>
+            )}
         </ServerContentBlock>
     );
 };

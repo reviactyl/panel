@@ -31,7 +31,6 @@ vi.mock('@/reviactyl/elements/ServerContentBlock', () => ({
     default: ({ children }: { children: ReactNode }) => children,
 }));
 vi.mock('@/components/FlashMessageRender', () => ({ default: () => null }));
-vi.mock('@/reviactyl/elements/ScreenBlock', () => ({ ServerError: () => null }));
 
 let container: HTMLDivElement;
 let root: Root;
@@ -45,7 +44,7 @@ function Metrics() {
 
 function renderMetrics() {
     root.render(
-        <SWRConfig value={{ provider: () => cache, dedupingInterval: 0 }}>
+        <SWRConfig value={{ provider: () => cache, dedupingInterval: 0, shouldRetryOnError: false }}>
             <Metrics />
         </SWRConfig>,
     );
@@ -110,6 +109,58 @@ describe('historical metrics sample times', () => {
             expect(titles).toEqual(expected);
             expect(options.scales?.x?.ticks?.maxTicksLimit).toBe(10);
         }
+    });
+});
+
+describe('historical metrics range recovery', () => {
+    it('keeps the range selector through a failed range and displays a different range without remounting', async () => {
+        mocks.get.mockResolvedValueOnce(response(10));
+        await act(async () => renderMetrics());
+        const select = container.querySelector('select')!;
+        expect(latestCpu()).toEqual([10]);
+
+        let rejectRange!: (error: Error) => void;
+        mocks.get.mockImplementationOnce(() => new Promise((_, reject) => (rejectRange = reject)));
+        mocks.line.mockClear();
+        await selectRange('7');
+        expect(mocks.get).toHaveBeenLastCalledWith('/api/client/servers/server-uuid/resources/history', {
+            params: { days: 7 },
+        });
+        expect(container.querySelector('select')).toBe(select);
+        expect(select.value).toBe('7');
+        expect(mocks.line).not.toHaveBeenCalled();
+
+        await act(async () => rejectRange(new Error('Range unavailable')));
+        expect(container.querySelector('[role="alert"]')?.textContent).toBe('error');
+        expect(container.querySelector('select')).toBe(select);
+
+        let resolveRange!: (value: ReturnType<typeof response>) => void;
+        mocks.get.mockImplementationOnce(() => new Promise((resolve) => (resolveRange = resolve)));
+        await selectRange('3');
+        expect(container.querySelector('select')).toBe(select);
+        expect(container.querySelector('[role="alert"]')).toBeNull();
+        expect(mocks.get).toHaveBeenLastCalledWith('/api/client/servers/server-uuid/resources/history', {
+            params: { days: 3 },
+        });
+        await act(async () => resolveRange(response(30)));
+        expect(select.value).toBe('3');
+        expect(latestCpu()).toEqual([30]);
+        expect(mocks.line).toHaveBeenCalledTimes(4);
+    });
+
+    it('allows choosing a working range when the initial request fails', async () => {
+        mocks.get.mockRejectedValueOnce(new Error('Initial range unavailable'));
+        await act(async () => renderMetrics());
+        expect(container.querySelector('[role="alert"]')?.textContent).toBe('error');
+        expect(container.querySelector('select')?.value).toBe('1');
+
+        mocks.get.mockResolvedValueOnce(response(70));
+        await selectRange('7');
+        expect(mocks.get).toHaveBeenLastCalledWith('/api/client/servers/server-uuid/resources/history', {
+            params: { days: 7 },
+        });
+        expect(container.querySelector('[role="alert"]')).toBeNull();
+        expect(latestCpu()).toEqual([70]);
     });
 });
 
