@@ -223,7 +223,8 @@ class DatabaseTransferTest extends ClientApiIntegrationTestCase
         $this->actingAs($user)->getJson($this->databaseLink($server, $database, '/export?compress=rar'))->assertUnprocessable();
     }
 
-    public function test_mariadb_sequences_round_trip_with_tables_and_views(): void
+    #[DataProvider('sequenceCacheDataProvider')]
+    public function test_mariadb_sequences_round_trip_with_tables_and_views(string $cacheClause, int $nextId): void
     {
         $connection = $this->app->make('db')->connection();
         if (! in_array($connection->getDriverName(), ['mysql', 'mariadb'])) {
@@ -250,10 +251,9 @@ class DatabaseTransferTest extends ClientApiIntegrationTestCase
         try {
             $admin->exec('CREATE DATABASE `'.$database->database.'`');
             $source = $factory->forHost($host, $database->database);
-            $source->exec('CREATE SEQUENCE standalone_seq START WITH 41 INCREMENT BY 3 NOCACHE');
-            $this->assertSame(41, (int) $source->query('SELECT NEXT VALUE FOR standalone_seq')->fetchColumn());
-            $source->exec('CREATE TABLE items (id INT DEFAULT (NEXT VALUE FOR standalone_seq), value INT)');
-            $source->exec('INSERT INTO items (value) VALUES (7)');
+            $source->exec('CREATE SEQUENCE standalone_seq START WITH 41 INCREMENT BY 3 '.$cacheClause);
+            $source->exec('CREATE TABLE items (id INT DEFAULT (NEXT VALUE FOR standalone_seq) PRIMARY KEY, value INT)');
+            $source->exec('INSERT INTO items (value) VALUES (7), (8), (9)');
             $source->exec('CREATE VIEW item_view AS SELECT id, value FROM items');
 
             ob_start();
@@ -273,15 +273,23 @@ class DatabaseTransferTest extends ClientApiIntegrationTestCase
             $this->app->make(DatabaseImportService::class)->fromFile($database, $path);
             $restored = $factory->forHost($host, $database->database);
             $this->assertSame('SEQUENCE', $restored->query("SHOW FULL TABLES LIKE 'standalone_seq'")->fetch()[1]);
-            $this->assertSame(47, (int) $restored->query('SELECT NEXT VALUE FOR standalone_seq')->fetchColumn());
-            $this->assertSame([44, 7], array_map('intval', $restored->query('SELECT id, value FROM item_view')->fetch()));
-            $restored->exec('INSERT INTO items (value) VALUES (9)');
-            $this->assertSame(50, (int) $restored->query('SELECT id FROM items WHERE value = 9')->fetchColumn());
+            $rows = $restored->query('SELECT id, value FROM item_view ORDER BY id')->fetchAll(\PDO::FETCH_NUM);
+            $this->assertSame([[41, 7], [44, 8], [47, 9]], array_map(fn (array $row) => array_map('intval', $row), $rows));
+            $restored->exec('INSERT INTO items (value) VALUES (10)');
+            $this->assertSame($nextId, (int) $restored->query('SELECT id FROM items WHERE value = 10')->fetchColumn());
         } finally {
             $admin->exec('DROP DATABASE IF EXISTS `'.$database->database.'`');
             $factory->deleteImportUser($database);
             unlink($path);
         }
+    }
+
+    public static function sequenceCacheDataProvider(): array
+    {
+        return [
+            'uncached sequence' => ['NOCACHE', 50],
+            'partially consumed cache' => ['CACHE 10', 71],
+        ];
     }
 
     public function test_import_and_export_require_their_own_permissions()
