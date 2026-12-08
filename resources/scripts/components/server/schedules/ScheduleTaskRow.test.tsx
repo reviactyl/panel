@@ -100,7 +100,7 @@ describe('schedule task deletion', () => {
         await deleteTask(0);
 
         expect(mocks.deleteTask).toHaveBeenCalledWith('server-uuid', 1, 1);
-        expect(store.getState().schedules.data[0]!.tasks).toEqual([{ ...task(2, 60), sequenceId: 1 }]);
+        expect(store.getState().schedules.data[0]!.tasks).toEqual([{ ...task(2, 0), sequenceId: 1 }]);
         expect(container.textContent).toContain('say task 2');
         expect(container.textContent).not.toContain('say task 1');
         expect(container.textContent).not.toContain('60 seconds later');
@@ -112,7 +112,7 @@ describe('schedule task deletion', () => {
         await deleteTask(0);
 
         expect(store.getState().schedules.data[0]!.tasks).toEqual([
-            { ...task(2, 60), sequenceId: 1 },
+            { ...task(2, 0), sequenceId: 1 },
             { ...task(3, 90), sequenceId: 2 },
         ]);
         expect(container.textContent).not.toContain('60 seconds later');

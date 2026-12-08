@@ -28,6 +28,7 @@ class UpdateServerScheduleTaskTest extends ClientApiIntegrationTestCase
             'schedule_id' => $schedule->id,
             'action' => 'power',
             'payload' => 'start',
+            'time_offset' => 120,
         ]);
 
         $response = $this->actingAs($user)->postJson($this->link($task), [
@@ -41,7 +42,7 @@ class UpdateServerScheduleTaskTest extends ClientApiIntegrationTestCase
 
         $this->assertSame('command', $task->action);
         $this->assertSame('say Test', $task->payload);
-        $this->assertSame(10, $task->time_offset);
+        $this->assertSame(0, $task->time_offset);
 
         $activity = ActivityLog::query()->where('event', 'server:task.update')->sole();
         $this->assertSame('command', $activity->properties['action']);
@@ -85,6 +86,7 @@ class UpdateServerScheduleTaskTest extends ClientApiIntegrationTestCase
         $this->assertSame([$other->id, $task->id], $schedule->tasks()->orderBy('sequence_id')->pluck('id')->all());
         $this->assertSame([1, 2], $schedule->tasks()->orderBy('sequence_id')->pluck('sequence_id')->all());
         $this->assertSame(10, $task->refresh()->time_offset);
+        $this->assertSame(0, $other->refresh()->time_offset);
         $this->assertTrue($task->continue_on_failure);
 
         $activity = ActivityLog::query()->where('event', 'server:task.update')->sole();
@@ -98,18 +100,35 @@ class UpdateServerScheduleTaskTest extends ClientApiIntegrationTestCase
         [$user, $server] = $this->generateTestAccount();
         $schedule = Schedule::factory()->create(['server_id' => $server->id]);
         $tasks = collect([1, 2, 3])->map(fn ($sequence) => Task::factory()->create([
-            'schedule_id' => $schedule->id, 'sequence_id' => $sequence,
+            'schedule_id' => $schedule->id, 'sequence_id' => $sequence, 'time_offset' => $sequence * 30,
         ]));
 
         $this->actingAs($user)->postJson($this->link($tasks[2]), [
             'sequence_id' => 1,
             'action' => 'command',
             'payload' => 'say First',
-            'time_offset' => 0,
-        ])->assertOk()->assertJsonPath('attributes.sequence_id', 1);
+            'time_offset' => 120,
+        ])->assertOk()->assertJsonPath('attributes.sequence_id', 1)
+            ->assertJsonPath('attributes.time_offset', 0);
 
         $this->assertSame([$tasks[2]->id, $tasks[0]->id, $tasks[1]->id], $schedule->tasks()->orderBy('sequence_id')->pluck('id')->all());
         $this->assertSame([1, 2, 3], $schedule->tasks()->orderBy('sequence_id')->pluck('sequence_id')->all());
+        $this->assertSame([0, 30, 60], $schedule->tasks()->orderBy('sequence_id')->pluck('time_offset')->all());
+    }
+
+    public function test_editing_a_later_offset_preserves_it_and_clears_a_legacy_first_offset(): void
+    {
+        [$user, $server] = $this->generateTestAccount();
+        $schedule = Schedule::factory()->create(['server_id' => $server->id]);
+        $first = Task::factory()->create(['schedule_id' => $schedule->id, 'sequence_id' => 4, 'time_offset' => 120]);
+        $later = Task::factory()->create(['schedule_id' => $schedule->id, 'sequence_id' => 9, 'time_offset' => 60]);
+
+        $this->actingAs($user)->postJson($this->link($later), [
+            'action' => 'command', 'payload' => 'say Later', 'time_offset' => 90,
+        ])->assertOk()->assertJsonPath('attributes.sequence_id', 2)->assertJsonPath('attributes.time_offset', 90);
+
+        $this->assertSame(0, $first->refresh()->time_offset);
+        $this->assertSame(90, $later->refresh()->time_offset);
     }
 
     #[DataProvider('legacySequenceProvider')]

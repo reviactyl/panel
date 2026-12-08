@@ -65,6 +65,22 @@ class DeleteScheduleTaskTest extends ClientApiIntegrationTestCase
         $this->assertTrue($schedule->refresh()->is_processing);
     }
 
+    public function test_deleting_the_first_task_clears_the_promoted_offset_and_preserves_later_delays(): void
+    {
+        [$user, $server] = $this->generateTestAccount();
+        $schedule = Schedule::factory()->create(['server_id' => $server->id]);
+        $first = Task::factory()->create(['schedule_id' => $schedule->id, 'sequence_id' => 1, 'time_offset' => 0]);
+        $promoted = Task::factory()->create(['schedule_id' => $schedule->id, 'sequence_id' => 2, 'time_offset' => 60]);
+        $later = Task::factory()->create(['schedule_id' => $schedule->id, 'sequence_id' => 3, 'time_offset' => 90]);
+
+        $this->actingAs($user)->deleteJson($this->link($first))->assertNoContent();
+
+        $this->assertSame(1, $promoted->refresh()->sequence_id);
+        $this->assertSame(0, $promoted->time_offset);
+        $this->assertSame(2, $later->refresh()->sequence_id);
+        $this->assertSame(90, $later->time_offset);
+    }
+
     /**
      * Test that an error is returned if the schedule does not belong to the server.
      */

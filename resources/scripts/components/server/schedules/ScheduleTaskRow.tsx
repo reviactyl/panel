@@ -47,14 +47,16 @@ export default ({ schedule, task }: Props) => {
         setIsLoading(true);
         clearFlashes('schedules');
         deleteScheduleTask(uuid, schedule.id, task.id)
-            .then(() =>
+            .then(() => {
+                const tasks = schedule.tasks
+                    .filter((t) => t.id !== task.id)
+                    .map((t) => (t.sequenceId > task.sequenceId ? { ...t, sequenceId: t.sequenceId - 1 } : t));
+                const firstTask = [...tasks].sort((a, b) => a.sequenceId - b.sequenceId)[0];
                 appendSchedule({
                     ...schedule,
-                    tasks: schedule.tasks
-                        .filter((t) => t.id !== task.id)
-                        .map((t) => (t.sequenceId > task.sequenceId ? { ...t, sequenceId: t.sequenceId - 1 } : t)),
-                }),
-            )
+                    tasks: tasks.map((t) => (t.id === firstTask?.id ? { ...t, timeOffset: 0 } : t)),
+                });
+            })
             .catch((error) => {
                 console.error(error);
                 setIsLoading(false);

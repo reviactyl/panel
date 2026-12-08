@@ -107,8 +107,8 @@ for (const width of [320, 390, 640, 768, 1280]) {
             } else {
                 expect(Math.abs(offsetBounds.y - actionBounds.y)).toBeLessThan(2);
             }
-            await offset.fill('60');
-            await expect(offset).toHaveValue('60');
+            await expect(offset).toBeDisabled();
+            await expect(offset).toHaveValue('0');
             await action.selectOption('power');
             await expect(dialog.locator('select[name=payload]')).toHaveValue('start');
             await expect(dialog.locator('form')).toBeVisible();
