@@ -105,5 +105,6 @@ return [
     'server-not-found' => '未找到服务器。',
     'copied-value-to-clipboard' => '将“:text”复制到剪贴板。',
     'copied-to-clipboard' => '已将文本复制到剪贴板。',
+    'copy-failed' => '无法复制到剪贴板。请重试，或选择文本并手动复制。',
     'copied' => '复制了！',
 ];

@@ -105,5 +105,6 @@ return [
     'server-not-found' => 'Không tìm thấy máy chủ.',
     'copied-value-to-clipboard' => 'Đã sao chép ":text" vào bảng nhớ tạm.',
     'copied-to-clipboard' => 'Đã sao chép văn bản vào clipboard.',
+    'copy-failed' => 'Không thể sao chép vào bộ nhớ tạm. Hãy thử lại hoặc chọn và sao chép văn bản theo cách thủ công.',
     'copied' => 'Đã sao chép!',
 ];

@@ -105,5 +105,6 @@ return [
     'server-not-found' => 'Servidor no encontrado.',
     'copied-value-to-clipboard' => 'Copié ":text" al portapapeles.',
     'copied-to-clipboard' => 'Texto copiado al portapapeles.',
+    'copy-failed' => 'No se pudo copiar al portapapeles. Inténtalo de nuevo o selecciona y copia el texto manualmente.',
     'copied' => '¡Copiado!',
 ];

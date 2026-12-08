@@ -105,5 +105,6 @@ return [
     'server-not-found' => 'Server nicht gefunden.',
     'copied-value-to-clipboard' => '„:text“ in die Zwischenablage kopiert.',
     'copied-to-clipboard' => 'Text in die Zwischenablage kopiert.',
+    'copy-failed' => 'Kopieren in die Zwischenablage fehlgeschlagen. Versuche es erneut oder markiere und kopiere den Text manuell.',
     'copied' => 'Kopiert!',
 ];

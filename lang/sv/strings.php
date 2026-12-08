@@ -105,5 +105,6 @@ return [
     'server-not-found' => 'Servern hittades inte.',
     'copied-value-to-clipboard' => 'Kopierade ":text" till urklipp.',
     'copied-to-clipboard' => 'Kopierade text till urklipp.',
+    'copy-failed' => 'Det gick inte att kopiera till urklipp. Försök igen eller markera och kopiera texten manuellt.',
     'copied' => 'Kopierade!',
 ];

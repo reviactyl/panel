@@ -105,5 +105,6 @@ return [
     'server-not-found' => 'Server tidak ditemukan.',
     'copied-value-to-clipboard' => 'Menyalin ":text" ke papan klip.',
     'copied-to-clipboard' => 'Teks disalin ke papan klip.',
+    'copy-failed' => 'Tidak dapat menyalin ke papan klip. Coba lagi atau pilih dan salin teks secara manual.',
     'copied' => 'Disalin!',
 ];

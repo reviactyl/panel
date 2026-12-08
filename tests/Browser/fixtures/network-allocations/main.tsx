@@ -15,7 +15,12 @@ i18next.use(initReactI18next).init({
                 'delete-allocation-confirm': 'Delete',
                 'delete-allocation-message': 'This allocation will be immediately removed from your server.',
             },
-            strings: { cancel: 'Cancel' },
+            strings: {
+                cancel: 'Cancel',
+                'copied-value-to-clipboard': 'Copied "{{text}}" to clipboard.',
+                'copied-to-clipboard': 'Copied text to clipboard.',
+                'copy-failed': 'Unable to copy to clipboard. Try again or select and copy the text manually.',
+            },
         },
     },
 });

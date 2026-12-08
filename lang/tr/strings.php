@@ -105,5 +105,6 @@ return [
     'server-not-found' => 'Sunucu bulunamadı.',
     'copied-value-to-clipboard' => '":text" panoya kopyalandı.',
     'copied-to-clipboard' => 'Metin panoya kopyalandı.',
+    'copy-failed' => 'Panoya kopyalanamadı. Tekrar deneyin veya metni seçip elle kopyalayın.',
     'copied' => 'Kopyalandı!',
 ];
