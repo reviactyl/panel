@@ -65,6 +65,9 @@ vi.mock('@/reviactyl/elements/dialog', () => ({
 }));
 vi.mock('./RecycleBin', () => ({ default: () => null, RecycleBinRow: () => null }));
 vi.mock('@/extensions/ExtensionSlot', () => ({ ExtensionSlot: () => null }));
+vi.mock('./RecursiveFileRow', () => ({
+    default: ({ file }: { file: { fullPath: string } }) => <div>{file.fullPath}</div>,
+}));
 vi.mock('./FileObjectRow', () => ({
     default: ({ file }: { file: FileObject }) => <SelectFileCheckbox name={file.name} />,
 }));
@@ -373,4 +376,58 @@ describe('file column headers', () => {
             expect(rows()).toHaveLength(3);
         },
     );
+});
+
+describe('incomplete recursive file searches', () => {
+    it.each([false, true])(
+        'shows failed listings without losing successful matches (has match: %s)',
+        async (hasMatch) => {
+            mocks.load.mockImplementation(async (_uuid, directory) => {
+                if (directory === '/')
+                    return [
+                        { name: 'blocked', isFile: false },
+                        { name: 'accessible', isFile: false },
+                    ];
+                if (directory === '/blocked') throw new Error('Directory unavailable');
+                return hasMatch ? [{ name: 'match.txt', isFile: true }] : [];
+            });
+            await render();
+            vi.useFakeTimers();
+            await setSearch('match');
+
+            expect(getByRole(container, 'status').textContent).toContain('search.incomplete');
+            expect(container.textContent).not.toContain('no-results');
+            expect(container.textContent?.includes('/accessible/match.txt')).toBe(hasMatch);
+            expect(mocks.load).toHaveBeenCalledWith('uuid', '/accessible', expect.any(AbortSignal));
+
+            mocks.load.mockResolvedValue([]);
+            await setSearch('another');
+            expect(queryByRole(container, 'status')).toBeNull();
+            expect(container.textContent).toContain('no-results');
+            await setSearch('');
+            expect(queryByRole(container, 'status')).toBeNull();
+        },
+    );
+
+    it('reports a failed root listing and clears the warning when search is cleared', async () => {
+        mocks.load.mockRejectedValue(new Error('Root unavailable'));
+        await render();
+        vi.useFakeTimers();
+        await setSearch('match');
+        expect(getByRole(container, 'status').textContent).toContain('search.incomplete');
+        expect(container.textContent).not.toContain('no-results');
+        await setSearch('');
+        expect(queryByRole(container, 'status')).toBeNull();
+    });
+
+    it('does not display errors from a cancelled search', async () => {
+        let fail!: (reason: Error) => void;
+        mocks.load.mockReturnValueOnce(new Promise((_resolve, reject) => (fail = reject)));
+        await render();
+        vi.useFakeTimers();
+        await setSearch('match');
+        await setSearch('');
+        await act(async () => fail(new Error('Cancelled listing')));
+        expect(queryByRole(container, 'status')).toBeNull();
+    });
 });

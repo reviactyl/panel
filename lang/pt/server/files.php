@@ -65,6 +65,7 @@ return [
         'url-invalid' => 'Insira um URL válido.',
     ],
     'search' => [
+        'incomplete' => 'Pesquisa incompleta. Não foi possível pesquisar alguns diretórios. Tente novamente.',
         'placeholder' => 'Pesquisar arquivos...',
         'button' => 'Procurar',
         'clear' => 'Limpar pesquisa',

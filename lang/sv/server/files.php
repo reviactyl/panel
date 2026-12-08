@@ -65,6 +65,7 @@ return [
         'url-invalid' => 'Ange en giltig URL.',
     ],
     'search' => [
+        'incomplete' => 'Sökningen är ofullständig. Vissa kataloger kunde inte genomsökas. Försök igen.',
         'placeholder' => 'Sök filer...',
         'button' => 'Söka',
         'clear' => 'Rensa sökning',

@@ -65,6 +65,7 @@ return [
         'url-invalid' => 'Lütfen geçerli bir URL girin.',
     ],
     'search' => [
+        'incomplete' => 'Arama tamamlanamadı. Bazı dizinlerde arama yapılamadı. Tekrar deneyin.',
         'placeholder' => 'Dosyaları ara...',
         'button' => 'Aramak',
         'clear' => 'Aramayı temizle',

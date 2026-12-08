@@ -65,6 +65,7 @@ return [
         'url-invalid' => 'Vui lòng nhập một URL hợp lệ.',
     ],
     'search' => [
+        'incomplete' => 'Tìm kiếm chưa hoàn tất. Không thể tìm kiếm trong một số thư mục. Vui lòng thử lại.',
         'placeholder' => 'Tìm kiếm tập tin...',
         'button' => 'Tìm kiếm',
         'clear' => 'Xóa tìm kiếm',

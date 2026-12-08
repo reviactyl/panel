@@ -65,6 +65,7 @@ return [
         'url-invalid' => '请输入有效的网址。',
     ],
     'search' => [
+        'incomplete' => '搜索未完成。无法搜索部分目录。请重试。',
         'placeholder' => '搜索文件...',
         'button' => '搜索',
         'clear' => '清除搜索',
