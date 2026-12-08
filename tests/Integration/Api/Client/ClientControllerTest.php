@@ -175,6 +175,33 @@ class ClientControllerTest extends ClientApiIntegrationTestCase
             ->assertJsonPath('data.1.attributes.identifier', $servers[2]->uuidShort);
     }
 
+    #[DataProvider('commaSearchDataProvider')]
+    public function test_server_search_treats_commas_as_literal_text(string $name, string $term): void
+    {
+        $user = User::factory()->create();
+        $server = $this->createServerModel(['user_id' => $user->id, 'name' => $name]);
+        $this->createServerModel(['user_id' => $user->id, 'name' => 'Test']);
+        $this->createServerModel(['user_id' => $user->id, 'name' => 'EU']);
+        $this->createServerModel(['name' => $name]);
+
+        $this->actingAs($user)->getJson('/api/client?'.http_build_query(['filter' => ['*' => $term]]))
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.attributes.uuid', $server->uuid);
+    }
+
+    public static function commaSearchDataProvider(): array
+    {
+        return [
+            'reported name' => ['Test, EU', 'Test, EU'],
+            'case insensitive partial name' => ['Test, EU', 'tEST, e'],
+            'multiple commas' => ['Test, EU, West', 'Test, EU, West'],
+            'consecutive commas' => ['Test,, EU', 'Test,, EU'],
+            'leading comma' => [',Test', ',Test'],
+            'trailing comma' => ['Test,', 'Test,'],
+        ];
+    }
+
     /**
      * Test that using ?filter[*]=:25565 or ?filter[*]=192.168.1.1:25565 returns only those servers
      * with the same allocation for the given user.
