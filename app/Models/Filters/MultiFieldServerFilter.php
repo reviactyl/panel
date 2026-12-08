@@ -29,6 +29,24 @@ class MultiFieldServerFilter implements Filter
             throw new \BadMethodCallException('Cannot use the MultiFieldServerFilter against a non-server model.');
         }
 
+        $ipv6 = $value;
+        $port = null;
+        if (preg_match('/^\[([^\]]+)\]:(\d{1,5})$/', $value, $matches)) {
+            $ipv6 = $matches[1];
+            $port = $matches[2];
+        }
+
+        if (filter_var($ipv6, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6)) {
+            $query->whereHas('allocations', function (Builder $builder) use ($ipv6, $port) {
+                $builder->where('ip', $ipv6);
+                if (! is_null($port)) {
+                    $builder->where('port', 'LIKE', "$port%");
+                }
+            });
+
+            return;
+        }
+
         if (preg_match(self::IPV4_REGEX, $value) || preg_match('/^:\d{1,5}$/', $value)) {
             $query
                 ->whereHas('allocations', function (Builder $builder) use ($value) {
