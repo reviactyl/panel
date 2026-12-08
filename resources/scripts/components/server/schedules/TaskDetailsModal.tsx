@@ -73,6 +73,9 @@ const TaskDetailsModal = ({ schedule, task }: Props) => {
                   : taskPermission === 'backup.create'
                     ? canCreateBackup
                     : false;
+    const isFirstTask = task
+        ? !schedule.tasks.some((scheduledTask) => scheduledTask.sequenceId < task.sequenceId)
+        : schedule.tasks.length === 0;
     const initialAction = task && canEditExistingAction ? task.action : defaultAction;
     const initialPayload =
         task && canEditExistingAction ? task.payload : initialAction === 'power' ? defaultPowerAction : '';
@@ -92,7 +95,10 @@ const TaskDetailsModal = ({ schedule, task }: Props) => {
                 key: 'schedule:task',
             });
         } else {
-            createOrUpdateScheduleTask(uuid, schedule.id, task?.id, values)
+            createOrUpdateScheduleTask(uuid, schedule.id, task?.id, {
+                ...values,
+                timeOffset: isFirstTask ? '0' : values.timeOffset,
+            })
                 .then((task) => {
                     let tasks = schedule.tasks.map((t) => (t.id === task.id ? task : t));
                     if (!schedule.tasks.find((t) => t.id === task.id)) {
@@ -117,7 +123,7 @@ const TaskDetailsModal = ({ schedule, task }: Props) => {
             initialValues={{
                 action: initialAction,
                 payload: initialPayload,
-                timeOffset: task?.timeOffset.toString() || '0',
+                timeOffset: isFirstTask ? '0' : task?.timeOffset.toString() || '0',
                 continueOnFailure: task?.continueOnFailure || false,
             }}
         >
@@ -140,6 +146,7 @@ const TaskDetailsModal = ({ schedule, task }: Props) => {
                         <div className='min-w-0 flex-1'>
                             <Field
                                 name={'timeOffset'}
+                                disabled={isFirstTask}
                                 label={'Time offset (in seconds)'}
                                 description={
                                     'The amount of time to wait after the previous task executes before running this one. If this is the first task on a schedule this will not be applied.'

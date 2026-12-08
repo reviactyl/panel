@@ -76,7 +76,7 @@ class ScheduleTaskController extends ClientApiController
                 $sequenceId = $requestSequenceId;
             }
 
-            return $this->repository->create([
+            $task = $this->repository->create([
                 'schedule_id' => $schedule->id,
                 'sequence_id' => $sequenceId,
                 'action' => $request->input('action'),
@@ -84,6 +84,10 @@ class ScheduleTaskController extends ClientApiController
                 'time_offset' => $request->input('time_offset'),
                 'continue_on_failure' => $request->boolean('continue_on_failure'),
             ]);
+
+            $this->clearFirstTaskOffset($schedule);
+
+            return $task->refresh();
         });
 
         Activity::event('server:task.create')
@@ -137,13 +141,17 @@ class ScheduleTaskController extends ClientApiController
                     ->decrement('sequence_id');
             }
 
-            return $this->repository->update($task->id, [
+            $task = $this->repository->update($task->id, [
                 'sequence_id' => $sequenceId,
                 'action' => $request->input('action'),
                 'payload' => $request->input('payload') ?? '',
                 'time_offset' => $request->input('time_offset'),
                 'continue_on_failure' => $request->boolean('continue_on_failure'),
             ]);
+
+            $this->clearFirstTaskOffset($schedule);
+
+            return $task->refresh();
         });
 
         Activity::event('server:task.update')
@@ -179,6 +187,7 @@ class ScheduleTaskController extends ClientApiController
                 ->where('sequence_id', '>', $task->sequence_id)
                 ->decrement('sequence_id');
             $task->delete();
+            $this->clearFirstTaskOffset($schedule);
 
             if ($task->is_queued) {
                 $schedule->update(['is_processing' => false, 'last_run_at' => now()]);
@@ -188,5 +197,13 @@ class ScheduleTaskController extends ClientApiController
         Activity::event('server:task.delete')->subject($schedule, $task)->property('name', $schedule->name)->log();
 
         return new JsonResponse(null, Response::HTTP_NO_CONTENT);
+    }
+
+    private function clearFirstTaskOffset(Schedule $schedule): void
+    {
+        $firstTask = $schedule->tasks()->orderBy('sequence_id')->orderBy('id')->first();
+        if ($firstTask && $firstTask->time_offset !== 0) {
+            $firstTask->update(['time_offset' => 0]);
+        }
     }
 }

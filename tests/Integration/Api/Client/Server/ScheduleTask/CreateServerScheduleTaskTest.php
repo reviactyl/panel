@@ -38,8 +38,27 @@ class CreateServerScheduleTaskTest extends ClientApiIntegrationTestCase
         $this->assertSame(1, $task->sequence_id);
         $this->assertSame('command', $task->action);
         $this->assertSame('say Test', $task->payload);
-        $this->assertSame(10, $task->time_offset);
+        $this->assertSame(0, $task->time_offset);
         $this->assertJsonTransformedWith($response->json('attributes'), $task);
+    }
+
+    public function test_later_offsets_are_preserved_when_tasks_are_appended_or_inserted(): void
+    {
+        [$user, $server] = $this->generateTestAccount();
+        $schedule = Schedule::factory()->create(['server_id' => $server->id]);
+        $first = Task::factory()->create(['schedule_id' => $schedule->id, 'sequence_id' => 1, 'time_offset' => 120]);
+        $later = Task::factory()->create(['schedule_id' => $schedule->id, 'sequence_id' => 2, 'time_offset' => 60]);
+
+        $this->actingAs($user)->postJson($this->link($schedule, '/tasks'), [
+            'action' => 'command', 'payload' => 'say Later', 'time_offset' => 90,
+        ])->assertOk()->assertJsonPath('attributes.time_offset', 90);
+        $this->assertSame(0, $first->refresh()->time_offset);
+
+        $this->actingAs($user)->postJson($this->link($schedule, '/tasks'), [
+            'action' => 'command', 'payload' => 'say First', 'time_offset' => 120, 'sequence_id' => 1,
+        ])->assertOk()->assertJsonPath('attributes.time_offset', 0);
+        $this->assertSame(3, $later->refresh()->sequence_id);
+        $this->assertSame(60, $later->time_offset);
     }
 
     /**
