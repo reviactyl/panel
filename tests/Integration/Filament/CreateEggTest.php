@@ -11,6 +11,8 @@ use App\Models\Nest;
 use App\Models\User;
 use App\Services\Eggs\EggConfigurationService;
 use App\Services\Eggs\EggCreationService;
+use App\Services\Eggs\EggImageService;
+use App\Services\Eggs\Sharing\EggExporterService;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Illuminate\Http\UploadedFile;
@@ -21,6 +23,79 @@ use Tests\Integration\IntegrationTestCase;
 
 class CreateEggTest extends IntegrationTestCase
 {
+    #[DataProvider('jsonUpdateImages')]
+    public function test_admin_can_update_an_existing_egg_from_json(string $kind): void
+    {
+        $this->actingAs(User::factory()->create(['root_admin' => true]));
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        $egg = $this->createServerModel()->egg;
+        $contents = file_get_contents(public_path('reviactyl/icon.png'));
+        app(EggImageService::class)->store($egg, UploadedFile::fake()->createWithContent('original.png', $contents));
+        $original = $egg->image;
+        $parsed = json_decode(app(EggExporterService::class)->handle($egg->id), true, flags: JSON_THROW_ON_ERROR);
+        $parsed['name'] = 'Updated from JSON';
+        $parsed['image'] = match ($kind) {
+            'url' => 'https://example.com/replacement.png',
+            'embedded' => 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7',
+            default => null,
+        };
+        if ($kind === 'missing') {
+            unset($parsed['image']);
+        } elseif ($kind === 'legacy') {
+            $parsed['meta']['version'] = 'PTDL_v1';
+            $parsed['image'] = 'quay.io/pterodactyl/core:python';
+        }
+
+        Livewire::test(EditEgg::class, ['record' => $egg->id])
+            ->callAction('import', data: ['file' => UploadedFile::fake()->createWithContent('egg.json', json_encode($parsed, JSON_THROW_ON_ERROR))])
+            ->assertHasNoActionErrors()
+            ->assertFormSet(['name' => 'Updated from JSON'])
+            ->assertNotified();
+
+        $egg->refresh();
+        $this->assertSame('Updated from JSON', $egg->name);
+        if ($kind === 'url') {
+            $this->assertSame($parsed['image'], $egg->image);
+            $this->assertDatabaseMissing('egg_images', ['egg_id' => $egg->id]);
+        } elseif ($kind === 'embedded') {
+            $this->assertSame(base64_decode(explode(',', $parsed['image'], 2)[1]), $this->get($egg->image_url)->assertOk()->getContent());
+        } else {
+            $this->assertSame($original, $egg->image);
+            $this->assertSame($contents, $this->get($egg->image_url)->assertOk()->getContent());
+        }
+        if ($kind === 'legacy') {
+            $this->assertSame(['quay.io/pterodactyl/core:python' => 'quay.io/pterodactyl/core:python'], $egg->docker_images);
+        }
+    }
+
+    public static function jsonUpdateImages(): array
+    {
+        return [['url'], ['embedded'], ['missing'], ['null'], ['legacy']];
+    }
+
+    public function test_admin_json_update_rejects_invalid_json_without_changing_the_egg(): void
+    {
+        $this->actingAs(User::factory()->create(['root_admin' => true]));
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        $egg = $this->createServerModel()->egg;
+        $original = $egg->getAttributes();
+
+        Livewire::test(EditEgg::class, ['record' => $egg->id])
+            ->callAction('import', data: ['file' => UploadedFile::fake()->createWithContent('egg.json', '{invalid json')])
+            ->assertHasActionErrors(['file']);
+
+        $this->assertSame($original, $egg->fresh()->getAttributes());
+    }
+
+    public function test_non_admin_cannot_open_the_egg_json_update_page(): void
+    {
+        $this->actingAs(User::factory()->create(['root_admin' => false]));
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        $egg = $this->createServerModel()->egg;
+
+        Livewire::test(EditEgg::class, ['record' => $egg->id])->assertForbidden();
+    }
+
     public function test_uploaded_image_is_stored_as_base64_and_editor_state_stays_small(): void
     {
         $this->actingAs(User::factory()->create(['root_admin' => true]));

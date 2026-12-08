@@ -28,10 +28,17 @@ class EggUpdateImporterService
         $parsed = $this->parser->handle($file);
 
         return $this->connection->transaction(function () use ($egg, $parsed) {
+            $image = $parsed['image'] ?? null;
+            $embeddedImage = is_string($image) && str_starts_with($image, 'data:');
             $egg = $this->parser->fillFromParsed($egg, $parsed);
+            if (is_string($image) && $image !== '' && ! $embeddedImage) {
+                $egg->image = $image;
+            }
             $egg->save();
-            if (is_string($parsed['image'] ?? null) && str_starts_with($parsed['image'], 'data:')) {
-                $this->images->restore($egg, $parsed['image']);
+            if ($embeddedImage) {
+                $this->images->restore($egg, $image);
+            } elseif ($egg->wasChanged('image')) {
+                $this->connection->table('egg_images')->where('egg_id', $egg->id)->delete();
             }
 
             // Update existing variables or create new ones.
