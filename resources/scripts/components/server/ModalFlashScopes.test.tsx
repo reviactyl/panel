@@ -47,6 +47,7 @@ vi.mock('@/state/server', () => ({
     },
 }));
 vi.mock('@/plugins/useFileManagerSwr', () => ({ default: () => ({ mutate: mocks.mutate }) }));
+vi.mock('@/api/server/files/getFileDownloads', () => ({ default: vi.fn(async () => []) }));
 vi.mock('@/api/server/files/loadDirectory', () => ({ default: mocks.loadDirectory }));
 vi.mock('@/api/server/files/renameFiles', () => ({ default: mocks.renameFiles }));
 vi.mock('@/api/swr/getServerStartup', () => ({

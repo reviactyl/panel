@@ -60,18 +60,18 @@ const extractFilename = (url: string): string | null => {
     }
 };
 
-export default ({ className }: WithClassname & { compact?: boolean }) => {
+const UrlDownloadButton = ({ className, uuid }: WithClassname & { uuid: string }) => {
     const { t } = useTranslation('server/files');
     const [open, setOpen] = useState(false);
     const [activeDownloads, setActiveDownloads] = useState<{ identifier: string; filename: string | null }[]>([]);
+    const [discovered, setDiscovered] = useState(false);
 
-    const uuid = ServerContext.useStoreState((state) => state.server.data!.uuid);
     const directory = ServerContext.useStoreState((state) => state.files.directory);
     const { mutate } = useFileManagerSwr();
     const { clearAndAddHttpError, clearFlashes } = useFlashKey('files:url-download-modal');
 
     useEffect(() => {
-        if (activeDownloads.length === 0) return;
+        if (discovered && activeDownloads.length === 0) return;
 
         let active = true;
         let poll: ReturnType<typeof setTimeout>;
@@ -82,29 +82,28 @@ export default ({ className }: WithClassname & { compact?: boolean }) => {
                 const completed = activeDownloads.filter(
                     ({ identifier }) => !downloads.some((download) => download.identifier === identifier),
                 );
-                if (completed.length === 0) {
-                    poll = setTimeout(checkDownload, 2000);
-                    return;
-                }
-
-                await mutate();
+                if (completed.length > 0) await mutate();
                 if (!active) return;
-                setActiveDownloads((current) =>
-                    current.filter(
-                        ({ identifier }) => !completed.some((download) => download.identifier === identifier),
-                    ),
+                setDiscovered(true);
+                setActiveDownloads(
+                    downloads.map(({ identifier }) => ({
+                        identifier,
+                        filename:
+                            activeDownloads.find((download) => download.identifier === identifier)?.filename ?? null,
+                    })),
                 );
             } catch {
                 if (active) poll = setTimeout(checkDownload, 2000);
             }
         };
-        poll = setTimeout(checkDownload, 2000);
+        if (!discovered && activeDownloads.length === 0) void checkDownload();
+        else poll = setTimeout(checkDownload, 2000);
 
         return () => {
             active = false;
             clearTimeout(poll);
         };
-    }, [activeDownloads, uuid]);
+    }, [activeDownloads, discovered, uuid]);
 
     const submit = ({ url }: Values, { setSubmitting }: FormikHelpers<Values>) => {
         clearFlashes();
@@ -112,7 +111,10 @@ export default ({ className }: WithClassname & { compact?: boolean }) => {
         pullFile(uuid, url.trim(), directory)
             .then((identifier) => {
                 setOpen(false);
-                setActiveDownloads((current) => [...current, { identifier, filename }]);
+                setActiveDownloads((current) => [
+                    ...current.filter((download) => download.identifier !== identifier),
+                    { identifier, filename },
+                ]);
             })
             .catch((error) => {
                 setSubmitting(false);
@@ -175,4 +177,10 @@ export default ({ className }: WithClassname & { compact?: boolean }) => {
             </Tooltip>
         </>
     );
+};
+
+export default (props: WithClassname & { compact?: boolean }) => {
+    const uuid = ServerContext.useStoreState((state) => state.server.data!.uuid);
+
+    return <UrlDownloadButton key={uuid} uuid={uuid} {...props} />;
 };
