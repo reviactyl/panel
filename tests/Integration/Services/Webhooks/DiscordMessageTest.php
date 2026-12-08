@@ -21,8 +21,8 @@ class DiscordMessageTest extends IntegrationTestCase
                 'id' => 4097,
                 'description' => 'Power Stop',
                 'ip' => '203.0.113.10',
-                'actor' => ['type' => 'user', 'id' => 1, 'name' => 'tasfiq'],
-                'subjects' => [['type' => 'server', 'id' => 3, 'name' => 'Tasfiq SMP']],
+                'actor' => ['type' => 'user', 'id' => 1, 'name' => 'example-user'],
+                'subjects' => [['type' => 'server', 'id' => 3, 'name' => 'Example SMP']],
                 'properties' => ['signal' => 'stop', 'api_token' => 'must-not-appear'],
             ],
         ];
@@ -33,9 +33,9 @@ class DiscordMessageTest extends IntegrationTestCase
         $this->assertSame(32768, $message['flags']);
         $this->assertStringContainsString('Power: Stop', $text);
         $this->assertStringContainsString('Performed by', $text);
-        $this->assertStringContainsString('tasfiq', $text);
+        $this->assertStringContainsString('example-user', $text);
         $this->assertStringContainsString('Target', $text);
-        $this->assertStringContainsString('Tasfiq SMP', $text);
+        $this->assertStringContainsString('Example SMP', $text);
         $this->assertStringContainsString('203.0.113.10', $text);
         $this->assertStringNotContainsString('must-not-appear', $text);
         $this->assertStringNotContainsString('api_token', $text);
@@ -50,8 +50,8 @@ class DiscordMessageTest extends IntegrationTestCase
             'timestamp' => '2026-11-09T04:04:00+06:00',
             'data' => [
                 'id' => 1,
-                'username' => 'tasfiq',
-                'actor' => ['type' => 'user', 'id' => 1, 'name' => 'tasfiq'],
+                'username' => 'example-user',
+                'actor' => ['type' => 'user', 'id' => 1, 'name' => 'example-user'],
                 'changes' => ['last_seen'],
             ],
         ];
@@ -63,10 +63,10 @@ class DiscordMessageTest extends IntegrationTestCase
         $this->assertStringContainsString('Performed by', $text);
         $this->assertStringContainsString('Resource', $text);
         $this->assertStringContainsString('Record', $text);
-        $this->assertStringContainsString('tasfiq', $text);
+        $this->assertStringContainsString('example-user', $text);
         $this->assertStringContainsString('Changed fields', $text);
         $this->assertStringContainsString('Last Seen', $text);
-        $this->assertStringNotContainsString('User updated: tasfiq', $text);
+        $this->assertStringNotContainsString('User updated: example-user', $text);
     }
 
     public function test_username_is_hard_limited_to_discords_maximum(): void
@@ -115,7 +115,7 @@ class DiscordMessageTest extends IntegrationTestCase
         $message = DiscordMessage::render($webhook, [
             'event' => 'model:user.updated',
             'timestamp' => '2026-11-09T04:04:00+06:00',
-            'data' => ['id' => 1, 'username' => 'tasfiq', 'changes' => ['last_seen']],
+            'data' => ['id' => 1, 'username' => 'example-user', 'changes' => ['last_seen']],
         ]);
 
         $container = $message['components'][0]['components'];
@@ -140,7 +140,7 @@ class DiscordMessageTest extends IntegrationTestCase
             'timestamp' => '2026-11-09T04:04:00+06:00',
             'data' => [
                 'id' => 1,
-                'username' => 'tasfiq',
+                'username' => 'example-user',
                 'name' => "Bad \xC3\x28 text",
                 'changes' => ['last_seen'],
             ],
@@ -164,7 +164,7 @@ class DiscordMessageTest extends IntegrationTestCase
         app(WebhookDeliveryService::class)->send($webhook, [
             'event' => 'model:user.updated',
             'timestamp' => '2026-11-09T04:04:00+06:00',
-            'data' => ['id' => 1, 'username' => 'tasfiq', 'changes' => ['last_seen']],
+            'data' => ['id' => 1, 'username' => 'example-user', 'changes' => ['last_seen']],
         ]);
 
         Http::assertSent(function (Request $request): bool {

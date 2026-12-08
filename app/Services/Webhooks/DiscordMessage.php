@@ -218,11 +218,11 @@ class DiscordMessage
         $data = is_array($payload['data'] ?? null) ? $payload['data'] : [];
 
         return WebhookEvents::isActivity($event)
-            ? self::activityDetails($data)
+            ? self::activityDetails($event, $data)
             : self::modelDetails($event, $data);
     }
 
-    private static function activityDetails(array $data): string
+    private static function activityDetails(string $event, array $data): string
     {
         $lines = [];
         $actor = is_array($data['actor'] ?? null) ? $data['actor'] : [];
@@ -245,6 +245,10 @@ class DiscordMessage
         }
 
         $properties = self::safeProperties($data['properties'] ?? []);
+        if ($event === 'server:console.command') {
+            unset($properties['command']);
+        }
+
         if ($properties !== []) {
             $propertyLines = [];
             foreach ($properties as $key => $value) {
