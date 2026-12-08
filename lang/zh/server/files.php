@@ -65,6 +65,8 @@ return [
         'url-invalid' => '请输入有效的网址。',
     ],
     'search' => [
+        'truncated' => '仅显示前 250 个匹配结果。请缩小搜索范围以查找更多文件。',
+        'refine' => '缩小搜索范围',
         'incomplete' => '搜索未完成。无法搜索部分目录。请重试。',
         'placeholder' => '搜索文件...',
         'button' => '搜索',

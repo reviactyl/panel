@@ -65,6 +65,8 @@ return [
         'url-invalid' => 'Silakan masukkan URL yang valid.',
     ],
     'search' => [
+        'truncated' => 'Hanya 250 hasil pertama yang ditampilkan. Persempit pencarian untuk menemukan lebih banyak file.',
+        'refine' => 'Persempit pencarian',
         'incomplete' => 'Pencarian belum lengkap. Beberapa direktori tidak dapat ditelusuri. Coba lagi.',
         'placeholder' => 'Cari file...',
         'button' => 'Mencari',

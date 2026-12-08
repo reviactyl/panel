@@ -65,6 +65,8 @@ return [
         'url-invalid' => 'Lütfen geçerli bir URL girin.',
     ],
     'search' => [
+        'truncated' => 'Yalnızca ilk 250 eşleşme gösteriliyor. Daha fazla dosya bulmak için aramanızı daraltın.',
+        'refine' => 'Aramayı daralt',
         'incomplete' => 'Arama tamamlanamadı. Bazı dizinlerde arama yapılamadı. Tekrar deneyin.',
         'placeholder' => 'Dosyaları ara...',
         'button' => 'Aramak',

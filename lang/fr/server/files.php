@@ -65,6 +65,8 @@ return [
         'url-invalid' => 'Veuillez saisir une URL valide.',
     ],
     'search' => [
+        'truncated' => 'Seuls les 250 premiers résultats sont affichés. Affinez votre recherche pour trouver davantage de fichiers.',
+        'refine' => 'Affiner la recherche',
         'incomplete' => 'Recherche incomplète. Certains dossiers n’ont pas pu être parcourus. Réessayez.',
         'placeholder' => 'Rechercher des fichiers...',
         'button' => 'Recherche',

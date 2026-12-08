@@ -65,6 +65,8 @@ return [
         'url-invalid' => 'Vui lòng nhập một URL hợp lệ.',
     ],
     'search' => [
+        'truncated' => 'Chỉ hiển thị 250 kết quả đầu tiên. Thu hẹp tìm kiếm để tìm thêm tệp.',
+        'refine' => 'Thu hẹp tìm kiếm',
         'incomplete' => 'Tìm kiếm chưa hoàn tất. Không thể tìm kiếm trong một số thư mục. Vui lòng thử lại.',
         'placeholder' => 'Tìm kiếm tập tin...',
         'button' => 'Tìm kiếm',
