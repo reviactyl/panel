@@ -32,7 +32,7 @@ return [
     ],
     'user' => [
         'user' => [
-            'create' => 'Yeni bir kullanıcı oluşturuldu: e-posta',
+            'create' => 'Yeni bir kullanıcı oluşturuldu: :email',
         ],
         'account' => [
             'email-changed' => 'E-posta adresi :old adresinden :new adresine değiştirildi',
@@ -55,7 +55,7 @@ return [
         ],
         'passkey' => [
             'create' => 'Yeni bir şifre kaydedildi',
-            'delete' => 'Kaldırılan erişim anahtarı: id',
+            'delete' => 'Kaldırılan erişim anahtarı: :id',
         ],
     ],
     'server' => [
@@ -93,7 +93,7 @@ return [
             'recycle_one' => 'Geri dönüşüm kutusuna taşı · :directory:files.0',
             'recycle_other' => 'Geri dönüşüm kutusuna taşı · :count · :directory',
             'restore' => 'Geri yükle · :id',
-            'compress_one' => ':directory:file sıkıştırıldı',
+            'compress_one' => ':directory:files.0 sıkıştırıldı',
             'compress_other' => ':directory dizinindeki :count dosya sıkıştırıldı',
             'read' => ':file içeriği görüntülendi',
             'copy' => ':file kopyası oluşturuldu',

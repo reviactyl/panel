@@ -32,7 +32,7 @@ return [
     ],
     'user' => [
         'user' => [
-            'create' => 'Création d\'un nouvel utilisateur : e-mail',
+            'create' => 'Création d\'un nouvel utilisateur : :email',
         ],
         'account' => [
             'email-changed' => 'Modification de l\'adresse mail de :old à :new',
@@ -55,7 +55,7 @@ return [
         ],
         'passkey' => [
             'create' => 'Enregistrement d\'un nouveau mot de passe',
-            'delete' => 'Clé d\'accès supprimée : id',
+            'delete' => 'Clé d\'accès supprimée : :id',
         ],
     ],
     'server' => [
@@ -93,7 +93,7 @@ return [
             'recycle_one' => 'Déplacer vers la corbeille · :directory:files.0',
             'recycle_other' => 'Déplacer vers la corbeille · :count · :directory',
             'restore' => 'Restaurer · :id',
-            'compress_one' => 'Compression de :directory:file',
+            'compress_one' => 'Compression de :directory:files.0',
             'compress_other' => 'Compression de :count fichier(s) dans :directory',
             'read' => 'Lecture du fichier :file',
             'copy' => 'Copie du fichier :file',
