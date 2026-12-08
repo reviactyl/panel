@@ -2,6 +2,7 @@
 
 namespace Tests\Integration\Services\Servers;
 
+use App\Exceptions\DisplayException;
 use App\Exceptions\Http\Connection\DaemonConnectionException;
 use App\Models\Allocation;
 use App\Models\Egg;
@@ -138,10 +139,11 @@ class ServerCreationServiceTest extends IntegrationTestCase
             $this->assertSame($value, $response->{$key}, "Failed asserting equality of '$key' in server response. Got: [{$response->{$key}}] Expected: [$value]");
         }
 
-        $this->assertCount(2, $response->allocations);
-        $this->assertSame($response->allocation_id, $response->allocations[0]->id);
-        $this->assertSame($allocations[0]->id, $response->allocations[0]->id);
-        $this->assertSame($allocations[4]->id, $response->allocations[1]->id);
+        $this->assertSame($allocations[0]->id, $response->allocation_id);
+        $this->assertEqualsCanonicalizing(
+            [$allocations[0]->id, $allocations[4]->id],
+            $response->allocations->modelKeys(),
+        );
 
         $this->assertFalse($response->isSuspended());
         $this->assertTrue($response->oom_disabled);
@@ -205,6 +207,109 @@ class ServerCreationServiceTest extends IntegrationTestCase
         $this->getService()->handle($data);
 
         $this->assertDatabaseMissing('servers', ['owner_id' => $user->id]);
+    }
+
+    /**
+     * Test that server creation rolls back when an additional allocation belongs to a
+     * different node than the server being created.
+     */
+    public function test_creation_fails_when_additional_allocation_belongs_to_a_different_node()
+    {
+        /** @var User $user */
+        $user = User::factory()->create();
+
+        /** @var Location $location */
+        $location = Location::factory()->create();
+
+        /** @var Node[] $nodes */
+        $nodes = Node::factory()->times(2)->create(['location_id' => $location->id]);
+
+        /** @var Allocation $allocation */
+        $allocation = Allocation::factory()->create(['node_id' => $nodes[0]->id]);
+
+        /** @var Allocation $foreign */
+        $foreign = Allocation::factory()->create(['node_id' => $nodes[1]->id]);
+
+        $this->daemonServerRepository->allows('setServer->create')->never();
+
+        try {
+            $this->getService()->handle($this->buildServerData($user, $allocation, [
+                'allocation_additional' => [$foreign->id],
+            ]));
+
+            $this->fail('This execution pathway should not be reached.');
+        } catch (DisplayException $exception) {
+            $this->assertSame(trans('exceptions.allocations.invalid_or_assigned'), $exception->getMessage());
+        }
+
+        $this->assertDatabaseMissing('servers', ['owner_id' => $user->id]);
+        $this->assertNull($allocation->fresh()->server_id);
+        $this->assertNull($foreign->fresh()->server_id);
+    }
+
+    /**
+     * Test that server creation rolls back when one of the selected allocations has been
+     * assigned to another server between validation and creation.
+     */
+    public function test_creation_fails_when_allocation_is_already_assigned()
+    {
+        /** @var User $user */
+        $user = User::factory()->create();
+
+        /** @var Location $location */
+        $location = Location::factory()->create();
+
+        /** @var Node $node */
+        $node = Node::factory()->create(['location_id' => $location->id]);
+
+        /** @var Allocation $allocation */
+        $allocation = Allocation::factory()->create(['node_id' => $node->id]);
+
+        /** @var Allocation $additional */
+        $additional = Allocation::factory()->create(['node_id' => $node->id]);
+
+        /** @var Server $existing */
+        $existing = $this->createServerModel(['node_id' => $node->id]);
+        $additional->update(['server_id' => $existing->id]);
+
+        $this->daemonServerRepository->allows('setServer->create')->never();
+
+        try {
+            $this->getService()->handle($this->buildServerData($user, $allocation, [
+                'allocation_additional' => [$additional->id],
+            ]));
+
+            $this->fail('This execution pathway should not be reached.');
+        } catch (DisplayException) {
+            // expected
+        }
+
+        $this->assertDatabaseMissing('servers', ['owner_id' => $user->id]);
+        $this->assertNull($allocation->fresh()->server_id);
+        $this->assertSame($existing->id, $additional->fresh()->server_id);
+    }
+
+    private function buildServerData(User $user, Allocation $allocation, array $merge = []): array
+    {
+        return array_merge([
+            'name' => $this->faker->name,
+            'description' => $this->faker->sentence,
+            'owner_id' => $user->id,
+            'allocation_id' => $allocation->id,
+            'node_id' => $allocation->node_id,
+            'memory' => 256,
+            'swap' => 128,
+            'disk' => 100,
+            'io' => 500,
+            'cpu' => 0,
+            'startup' => 'java server2.jar',
+            'image' => 'java:8',
+            'egg_id' => $this->bungeecord->id,
+            'environment' => [
+                'BUNGEE_VERSION' => '123',
+                'SERVER_JARFILE' => 'server2.jar',
+            ],
+        ], $merge);
     }
 
     private function getService(): ServerCreationService

@@ -12,6 +12,7 @@ return [
         'invalid_mapping' => 'O mapeamento fornecido para :port era inválido e não pôde ser processado.',
         'cidr_out_of_range' => 'A notação CIDR só permite máscaras entre /25 e /32.',
         'port_out_of_range' => 'As portas em uma alocação devem ser maiores que 1024 e menores ou iguais a 65535.',
+        'invalid_or_assigned' => 'Uma ou mais das alocações selecionadas não pertencem a este nó ou já estão atribuídas a outro servidor.',
     ],
     'nest' => [
         'delete_has_servers' => 'Um Ninho com servidores ativos anexados não pode ser excluído do Painel.',

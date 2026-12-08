@@ -12,6 +12,7 @@ return [
         'invalid_mapping' => 'Le mappage fourni pour :port était invalide et n\'a pas pu être traité.',
         'cidr_out_of_range' => 'La notation CIDR n\'autorise que les masques entre /25 et /32.',
         'port_out_of_range' => 'Les ports dans une allocation doivent être supérieurs à 1024 et inférieurs ou égaux à 65535.',
+        'invalid_or_assigned' => 'Une ou plusieurs des allocations sélectionnées ne sont pas sur ce nœud ou sont déjà attribuées à un autre serveur.',
     ],
     'nest' => [
         'delete_has_servers' => 'Un Nest avec des serveurs actifs qui y sont attachés ne peut pas être supprimé du Panel.',

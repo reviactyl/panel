@@ -2,8 +2,8 @@
 
 namespace App\Filament\Resources\Servers\Schemas;
 
-use App\Contracts\Repository\AllocationRepositoryInterface;
 use App\Enum\JwtScope;
+use App\Exceptions\DisplayException;
 use App\Filament\Resources\Servers\ServerResource;
 use App\Helpers\StorageUnit;
 use App\Models\Allocation;
@@ -655,18 +655,16 @@ class EditServerForm
 
     private static function assignTransferAllocations(Server $server, int $nodeId, int $allocationId, array $additionalAllocations): void
     {
-        $allocations = [...$additionalAllocations, $allocationId];
-        $unassigned = app(AllocationRepositoryInterface::class)->getUnassignedAllocationIds($nodeId);
+        $records = array_unique([...$additionalAllocations, $allocationId]);
 
-        $updateIds = [];
-        foreach ($allocations as $allocation) {
-            if (in_array($allocation, $unassigned, true)) {
-                $updateIds[] = $allocation;
-            }
-        }
+        $updated = Allocation::query()
+            ->whereIn('id', $records)
+            ->where('node_id', $nodeId)
+            ->whereNull('server_id')
+            ->update(['server_id' => $server->id]);
 
-        if ($updateIds !== []) {
-            app(AllocationRepositoryInterface::class)->updateWhereIn('id', $updateIds, ['server_id' => $server->id]);
+        if ($updated !== count($records)) {
+            throw new DisplayException(trans('exceptions.allocations.invalid_or_assigned'));
         }
     }
 
