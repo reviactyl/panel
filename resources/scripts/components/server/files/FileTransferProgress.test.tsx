@@ -41,7 +41,7 @@ vi.mock('@/reviactyl/elements/dialog', async () => {
     };
 });
 
-const makeStore = () => createStore({ files, server: { data: { uuid: 'server-uuid' } } });
+const makeStore = (uuid = 'server-uuid') => createStore({ files, server: { data: { uuid } } });
 let store: ReturnType<typeof makeStore>;
 let container: HTMLDivElement;
 let root: Root;
@@ -59,6 +59,7 @@ beforeEach(() => {
     Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
     vi.useFakeTimers();
     vi.clearAllMocks();
+    mocks.downloads.mockReset().mockResolvedValue([]);
     store = makeStore();
     container = document.createElement('div');
     document.body.append(container);
@@ -104,7 +105,10 @@ describe.each(['light', 'dark'])('%s file transfer indicators', (theme) => {
 
     it('shows an animated themed URL download arc until the download finishes and refreshes files', async () => {
         mocks.pull.mockResolvedValue('download-id');
-        mocks.downloads.mockResolvedValueOnce([{ identifier: 'download-id' }]).mockResolvedValueOnce([]);
+        mocks.downloads
+            .mockResolvedValueOnce([])
+            .mockResolvedValueOnce([{ identifier: 'download-id' }])
+            .mockResolvedValueOnce([]);
         await act(async () =>
             root.render(
                 <StoreProvider store={store}>
@@ -154,7 +158,9 @@ describe('concurrent URL downloads', () => {
 
     it.each(['first', 'second'])('keeps the other transfer visible when %s finishes first', async (finished) => {
         mocks.pull.mockResolvedValueOnce('first').mockResolvedValueOnce('second');
-        mocks.downloads.mockResolvedValueOnce([{ identifier: 'first' }, { identifier: 'second' }]);
+        mocks.downloads
+            .mockResolvedValueOnce([])
+            .mockResolvedValueOnce([{ identifier: 'first' }, { identifier: 'second' }]);
         await act(async () =>
             root.render(
                 <StoreProvider store={store}>
@@ -186,5 +192,175 @@ describe('concurrent URL downloads', () => {
         expectThemedRings(0);
         expect(mocks.mutate).toHaveBeenCalledTimes(2);
         expect(mocks.error).not.toHaveBeenCalled();
+    });
+});
+
+describe('returning to Files', () => {
+    const mount = async (nextStore = store) => {
+        await act(async () =>
+            root.render(
+                <StoreProvider store={nextStore}>
+                    <UrlDownloadButton />
+                </StoreProvider>,
+            ),
+        );
+    };
+    const leave = async () => {
+        await act(async () => root.render(null));
+    };
+    const start = async () => {
+        await act(async () =>
+            container.querySelector<HTMLButtonElement>('button[aria-label="url-download.button"]')!.click(),
+        );
+        await act(async () =>
+            fireEvent.change(container.querySelector('#url')!, {
+                target: { value: 'https://example.com/held.zip' },
+            }),
+        );
+        await act(async () =>
+            Array.from(container.querySelectorAll('button'))
+                .find((button) => button.textContent === 'url-download.download')!
+                .click(),
+        );
+    };
+
+    it('restores a submitted transfer on remount and refreshes files exactly once when it completes', async () => {
+        mocks.pull.mockResolvedValueOnce('held');
+        await mount();
+        await start();
+        expectThemedRings(1);
+        await leave();
+        mocks.downloads.mockResolvedValue([{ identifier: 'held', progress: 0.5 }]);
+        await mount();
+        expectThemedRings(1);
+        expect(mocks.pull).toHaveBeenCalledOnce();
+        await act(async () => vi.advanceTimersByTime(2000));
+        expectThemedRings(1);
+        expect(mocks.mutate).not.toHaveBeenCalled();
+        mocks.downloads.mockResolvedValue([]);
+        await act(async () => vi.advanceTimersByTime(2000));
+        expectThemedRings(0);
+        expect(mocks.mutate).toHaveBeenCalledOnce();
+        await act(async () => vi.advanceTimersByTime(6000));
+        expect(mocks.mutate).toHaveBeenCalledOnce();
+    });
+
+    it('does not restore a transfer that completed while Files was unmounted', async () => {
+        mocks.pull.mockResolvedValueOnce('finished');
+        await mount();
+        await start();
+        await leave();
+        await mount();
+        expectThemedRings(0);
+        expect(mocks.downloads).toHaveBeenCalledTimes(2);
+        expect(mocks.mutate).not.toHaveBeenCalled();
+        await act(async () => vi.advanceTimersByTime(6000));
+        expect(mocks.downloads).toHaveBeenCalledTimes(2);
+    });
+
+    it.each(['first', 'second'])('keeps recovered transfers independent when %s completes first', async (finished) => {
+        mocks.downloads.mockResolvedValueOnce([{ identifier: 'first' }, { identifier: 'second' }]);
+        await mount();
+        expectThemedRings(2);
+        const remaining = finished === 'first' ? 'second' : 'first';
+        mocks.downloads.mockResolvedValue([{ identifier: remaining }]);
+        await act(async () => vi.advanceTimersByTime(2000));
+        expectThemedRings(1);
+        expect(mocks.mutate).toHaveBeenCalledOnce();
+        mocks.downloads.mockResolvedValue([]);
+        await act(async () => vi.advanceTimersByTime(2000));
+        expectThemedRings(0);
+        expect(mocks.mutate).toHaveBeenCalledTimes(2);
+    });
+
+    it('retries discovery after a transient Agent failure', async () => {
+        mocks.downloads.mockRejectedValueOnce(new Error('unavailable')).mockResolvedValue([{ identifier: 'active' }]);
+        await mount();
+        expectThemedRings(0);
+        await act(async () => vi.advanceTimersByTime(2000));
+        expectThemedRings(1);
+        expect(mocks.mutate).not.toHaveBeenCalled();
+    });
+
+    it('ignores a stale discovery response after another server is selected', async () => {
+        let resolve!: (downloads: { identifier: string }[]) => void;
+        mocks.downloads.mockImplementationOnce(
+            () =>
+                new Promise((done) => {
+                    resolve = done;
+                }),
+        );
+        await mount();
+        const nextStore = makeStore('another-server');
+        await mount(nextStore);
+        expect(mocks.downloads).toHaveBeenLastCalledWith('another-server');
+        await act(async () => resolve([{ identifier: 'old-server-download' }]));
+        expectThemedRings(0);
+        expect(mocks.mutate).not.toHaveBeenCalled();
+    });
+
+    it('clears old server indicators and ignores a late submission response on server navigation', async () => {
+        mocks.downloads.mockResolvedValueOnce([{ identifier: 'old-active' }]);
+        let resolve!: (identifier: string) => void;
+        mocks.pull.mockImplementationOnce(
+            () =>
+                new Promise((done) => {
+                    resolve = done;
+                }),
+        );
+        await mount();
+        expectThemedRings(1);
+        await start();
+        await mount(makeStore('another-server'));
+        expectThemedRings(0);
+        await act(async () => resolve('late-old-submission'));
+        expectThemedRings(0);
+        expect(mocks.mutate).not.toHaveBeenCalled();
+    });
+
+    it('does not lose a submission when the initial discovery response arrives late', async () => {
+        let resolve!: (downloads: { identifier: string }[]) => void;
+        mocks.downloads.mockImplementationOnce(
+            () =>
+                new Promise((done) => {
+                    resolve = done;
+                }),
+        );
+        mocks.pull.mockResolvedValueOnce('new-submission');
+        await mount();
+        await start();
+        await act(async () => resolve([]));
+        expectThemedRings(1);
+        mocks.downloads.mockResolvedValue([{ identifier: 'new-submission' }]);
+        await act(async () => vi.advanceTimersByTime(2000));
+        expectThemedRings(1);
+        expect(mocks.mutate).not.toHaveBeenCalled();
+    });
+
+    it('does not duplicate a submission discovered before its POST response arrives', async () => {
+        let resolve!: (downloads: { identifier: string }[]) => void;
+        let finishSubmission!: (identifier: string) => void;
+        mocks.downloads.mockImplementationOnce(
+            () =>
+                new Promise((done) => {
+                    resolve = done;
+                }),
+        );
+        mocks.pull.mockImplementationOnce(
+            () =>
+                new Promise((done) => {
+                    finishSubmission = done;
+                }),
+        );
+        await mount();
+        await start();
+        await act(async () => resolve([{ identifier: 'new-submission' }]));
+        expectThemedRings(1);
+        await act(async () => finishSubmission('new-submission'));
+        expectThemedRings(1);
+        mocks.downloads.mockResolvedValue([]);
+        await act(async () => vi.advanceTimersByTime(2000));
+        expectThemedRings(0);
+        expect(mocks.mutate).toHaveBeenCalledOnce();
     });
 });
