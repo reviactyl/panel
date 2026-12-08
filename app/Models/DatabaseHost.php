@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Rules\DatabaseHostAddress;
 use Carbon\CarbonImmutable;
 use Database\Factories\DatabaseHostFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -64,12 +65,20 @@ class DatabaseHost extends Model
      */
     public static array $validationRules = [
         'name' => 'required|string|max:191',
-        'host' => 'required|string|regex:/^[\w\-\.]+$/',
+        'host' => 'required|string',
         'port' => 'required|numeric|between:1,65535',
         'username' => 'required|string|max:32',
         'password' => 'nullable|string',
         'node_id' => 'sometimes|nullable|integer|exists:nodes,id',
     ];
+
+    public static function getRules(): array
+    {
+        $rules = parent::getRules();
+        $rules['host'][] = new DatabaseHostAddress();
+
+        return $rules;
+    }
 
     public function getRouteKeyName(): string
     {
