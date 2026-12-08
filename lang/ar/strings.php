@@ -104,5 +104,6 @@ return [
     'server-not-found' => 'لم يتم العثور على الخادم.',
     'copied-value-to-clipboard' => 'تم نسخ ":text" إلى الحافظة.',
     'copied-to-clipboard' => 'نسخ النص إلى الحافظة.',
+    'copy-failed' => 'تعذر النسخ إلى الحافظة. حاول مجددًا أو حدد النص وانسخه يدويًا.',
     'copied' => 'منسوخ!',
 ];

@@ -14,6 +14,11 @@ void i18n.init({
     lng: 'en',
     resources: {
         en: {
+            strings: {
+                'copied-value-to-clipboard': 'Copied "{{text}}" to clipboard.',
+                'copied-to-clipboard': 'Copied text to clipboard.',
+                'copy-failed': 'Unable to copy to clipboard. Try again or select and copy the text manually.',
+            },
             'dashboard/account': {
                 'mobile-navigation': {
                     navigation: 'Mobile navigation',

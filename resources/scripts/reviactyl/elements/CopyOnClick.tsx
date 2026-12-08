@@ -4,6 +4,7 @@ import Portal from '@/reviactyl/elements/Portal';
 import copy from 'copy-to-clipboard';
 import classNames from 'classnames';
 import Blur from '@/reviactyl/ui/Blur';
+import { useTranslation } from 'react-i18next';
 
 interface CopyOnClickProps {
     text: string | number | null | undefined;
@@ -14,9 +15,11 @@ interface CopyOnClickProps {
 interface Notification {
     id: number;
     text: string;
+    failed: boolean;
 }
 
 const CopyOnClick = ({ text, showInNotification = true, children }: CopyOnClickProps) => {
+    const { t } = useTranslation('strings');
     const [notifications, setNotifications] = useState<Notification[]>([]);
     const timeouts = useRef<Map<number, ReturnType<typeof setTimeout>>>(new Map());
 
@@ -61,12 +64,22 @@ const CopyOnClick = ({ text, showInNotification = true, children }: CopyOnClickP
                       keyboardAction,
               }),
               onClick: (e: React.MouseEvent<HTMLElement>) => {
-                  copy(String(text));
+                  let copied = false;
+                  try {
+                      copied = copy(String(text));
+                  } catch {
+                      copied = false;
+                  }
 
                   const id = Date.now() + Math.random();
                   const notification: Notification = {
                       id,
-                      text: showInNotification ? `Copied "${String(text)}" to clipboard.` : 'Copied text to clipboard.',
+                      failed: !copied,
+                      text: copied
+                          ? showInNotification
+                              ? t('copied-value-to-clipboard', { text: String(text) })
+                              : t('copied-to-clipboard')
+                          : t('copy-failed'),
                   };
 
                   setNotifications((current) => {
@@ -111,6 +124,7 @@ const CopyOnClick = ({ text, showInNotification = true, children }: CopyOnClickP
                             {notifications.map((notification, index) => (
                                 <motion.div
                                     key={notification.id}
+                                    role={notification.failed ? 'alert' : 'status'}
                                     layout
                                     initial={{
                                         opacity: 0,

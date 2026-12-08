@@ -104,5 +104,6 @@ return [
     'server-not-found' => 'Servidor não encontrado.',
     'copied-value-to-clipboard' => 'Copiou ":text" para a área de transferência.',
     'copied-to-clipboard' => 'Texto copiado para a área de transferência.',
+    'copy-failed' => 'Não foi possível copiar para a área de transferência. Tente novamente ou selecione e copie o texto manualmente.',
     'copied' => 'Copiado!',
 ];

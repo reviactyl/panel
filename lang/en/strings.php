@@ -105,5 +105,6 @@ return [
     'server-not-found' => 'Server not found.',
     'copied-value-to-clipboard' => 'Copied ":text" to clipboard.',
     'copied-to-clipboard' => 'Copied text to clipboard.',
+    'copy-failed' => 'Unable to copy to clipboard. Try again or select and copy the text manually.',
     'copied' => 'Copied!',
 ];

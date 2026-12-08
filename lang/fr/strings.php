@@ -104,5 +104,6 @@ return [
     'server-not-found' => 'Serveur introuvable.',
     'copied-value-to-clipboard' => 'Copié ":text" dans le presse-papiers.',
     'copied-to-clipboard' => 'Texte copié dans le presse-papiers.',
+    'copy-failed' => 'Impossible de copier dans le presse-papiers. Réessayez ou sélectionnez et copiez le texte manuellement.',
     'copied' => 'Copié!',
 ];

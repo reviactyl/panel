@@ -102,3 +102,28 @@ for (const width of [320, 390, 1023, 1024, 1280]) {
         }
     });
 }
+
+for (const activation of ['mouse', 'Enter', 'Space']) {
+    test(`reports failed copy through ${activation} and acknowledges a real retry`, async ({ page }) => {
+        await page.evaluate(async () => {
+            await navigator.clipboard.writeText('benign clipboard fixture');
+            const original = document.execCommand.bind(document);
+            document.execCommand = (command, ...args) => (command === 'copy' ? false : original(command, ...args));
+            window.prompt = () => null;
+        });
+        const control = page.getByRole('button', { name: 'Copy secret', exact: true });
+        if (activation === 'mouse') await control.click();
+        else await control.press(activation);
+        await expect(page.getByRole('alert')).toContainText('Unable to copy to clipboard.');
+        await expect(page.locator('#modal-portal')).not.toContainText('Copied');
+        await expect(page.locator('#modal-portal')).not.toContainText('secret');
+        expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('benign clipboard fixture');
+        await page.reload();
+        await page.addStyleTag({ content: css });
+        await page.addScriptTag({ content: javascript });
+        await page.getByRole('button', { name: 'Copy secret', exact: true }).click();
+        expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('secret');
+        await expect(page.getByRole('status')).toHaveText('Copied text to clipboard.');
+        await expect(page.locator('#modal-portal')).not.toContainText('secret');
+    });
+}

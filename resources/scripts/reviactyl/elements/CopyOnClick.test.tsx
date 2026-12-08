@@ -9,9 +9,19 @@ import { createStore, StoreProvider } from 'easy-peasy';
 
 const copy = vi.hoisted(() => vi.fn());
 vi.mock('copy-to-clipboard', () => ({ default: copy }));
+vi.mock('react-i18next', () => ({
+    useTranslation: () => ({
+        t: (key: string, options?: { text: string }) =>
+            ({
+                'copied-value-to-clipboard': `Copied "${options?.text}" to clipboard.`,
+                'copied-to-clipboard': 'Copied text to clipboard.',
+                'copy-failed': 'Unable to copy to clipboard. Try again or select and copy the text manually.',
+            })[key] ?? key,
+    }),
+}));
 vi.mock('framer-motion', () => ({
     AnimatePresence: ({ children }: PropsWithChildren) => children,
-    motion: { div: ({ children }: PropsWithChildren) => <div>{children}</div> },
+    motion: { div: ({ children, role }: PropsWithChildren<{ role?: string }>) => <div role={role}>{children}</div> },
 }));
 
 let container: HTMLDivElement;
@@ -25,13 +35,14 @@ beforeEach(() => {
     portal.id = 'modal-portal';
     document.body.append(container, portal);
     root = createRoot(container);
-    copy.mockReset();
+    copy.mockReset().mockReturnValue(true);
 });
 
 afterEach(async () => {
     await act(async () => root.unmount());
     container.remove();
     portal.remove();
+    vi.restoreAllMocks();
     vi.unstubAllGlobals();
 });
 
@@ -188,4 +199,68 @@ it('copies the server address rendered through Blur with Enter and Space', async
     }
     expect(copy).toHaveBeenCalledTimes(2);
     expect(copy).toHaveBeenLastCalledWith('example.test:25565');
+});
+
+it.each(['mouse', 'Enter', ' '])('reports a failed copy through %s without claiming success', async (activation) => {
+    copy.mockReturnValue(false);
+    const onClick = vi.fn();
+    await act(async () =>
+        root.render(
+            <CopyOnClick text='example.test:25565' showInNotification={false}>
+                <p onClick={onClick}>Server address</p>
+            </CopyOnClick>,
+        ),
+    );
+    const action = getByRole(container, 'button', { name: 'Server address' });
+    await act(async () => {
+        if (activation === 'mouse') fireEvent.click(action);
+        else fireEvent.keyDown(action, { key: activation });
+    });
+    expect(copy).toHaveBeenCalledWith('example.test:25565');
+    expect(onClick).toHaveBeenCalledOnce();
+    expect(portal.textContent).toContain('Unable to copy to clipboard.');
+    expect(portal.textContent).not.toContain('Copied');
+    expect(portal.textContent).not.toContain('example.test:25565');
+});
+
+it.each([false, true])('honors the real clipboard fallback outcome (%s)', async (succeeds) => {
+    const actual = await vi.importActual<{ default: typeof import('copy-to-clipboard') }>('copy-to-clipboard');
+    copy.mockImplementation(actual.default);
+    Object.defineProperty(document, 'execCommand', { configurable: true, value: vi.fn(() => succeeds) });
+    const prompt = vi.fn(() => null);
+    vi.stubGlobal('prompt', prompt);
+    await act(async () =>
+        root.render(
+            <CopyOnClick text='benign fixture'>
+                <button>Copy fixture</button>
+            </CopyOnClick>,
+        ),
+    );
+    await act(async () => fireEvent.click(getByRole(container, 'button')));
+    if (succeeds) {
+        expect(portal.textContent).toContain('Copied "benign fixture" to clipboard.');
+        expect(prompt).not.toHaveBeenCalled();
+    } else {
+        expect(prompt).toHaveBeenCalled();
+        expect(portal.textContent).toContain('Unable to copy to clipboard.');
+        expect(portal.textContent).not.toContain('Copied');
+    }
+});
+
+it('reports unexpected clipboard errors and allows a successful retry', async () => {
+    copy.mockImplementationOnce(() => {
+        throw new Error('Clipboard blocked');
+    });
+    await act(async () =>
+        root.render(
+            <CopyOnClick text='benign fixture'>
+                <button>Copy fixture</button>
+            </CopyOnClick>,
+        ),
+    );
+    await act(async () => fireEvent.click(getByRole(container, 'button')));
+    expect(getByRole(portal, 'alert').textContent).toContain('Unable to copy');
+    expect(portal.textContent).not.toContain('Copied');
+    await act(async () => fireEvent.click(getByRole(container, 'button')));
+    expect(getByRole(portal, 'status').textContent).toContain('Copied "benign fixture"');
 });
