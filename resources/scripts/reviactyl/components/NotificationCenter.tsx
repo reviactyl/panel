@@ -99,10 +99,10 @@ export default function NotificationCenter() {
                     transition
                     className='fixed inset-0 bg-black/20 transition-opacity duration-200 data-closed:opacity-0 motion-reduce:duration-0'
                 />
-                <div className='pointer-events-none fixed inset-0 flex items-end p-2 sm:bottom-4 sm:start-64 sm:end-auto sm:top-auto sm:p-0 2xl:start-72'>
+                <div className='pointer-events-none fixed inset-0 flex items-end p-2 sm:bottom-4 sm:start-64 sm:end-2 sm:top-auto sm:p-0 2xl:start-72'>
                     <DialogPanel
                         transition
-                        className='pointer-events-auto flex h-[min(36rem,calc(100dvh-2rem))] w-full flex-col overflow-hidden rounded-ui bg-gray-900 text-gray-100 shadow-xl ring-1 ring-gray-700/50 transition duration-200 ease-out data-closed:translate-y-3 data-closed:opacity-0 sm:w-[26rem] sm:data-closed:-translate-x-3 sm:data-closed:translate-y-0 motion-reduce:transform-none motion-reduce:transition-none'
+                        className='pointer-events-auto flex h-[min(36rem,calc(100dvh-2rem))] w-full max-w-full flex-col overflow-hidden rounded-ui bg-gray-900 text-gray-100 shadow-xl ring-1 ring-gray-700/50 transition duration-200 ease-out data-closed:translate-y-3 data-closed:opacity-0 sm:w-[26rem] sm:data-closed:-translate-x-3 sm:data-closed:translate-y-0 motion-reduce:transform-none motion-reduce:transition-none'
                     >
                         <div className='flex shrink-0 items-start justify-between border-b border-gray-800/70 px-5 py-4'>
                             <div>
