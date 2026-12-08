@@ -6,10 +6,40 @@ use App\Models\Backup;
 use App\Repositories\Agent\DaemonBackupRepository;
 use GuzzleHttp\Psr7\Response;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Integration\Api\Client\ClientApiIntegrationTestCase;
 
 class CreateBackupTest extends ClientApiIntegrationTestCase
 {
+    #[DataProvider('backupNames')]
+    public function test_backup_names_are_preserved_or_generated(array $payload, ?string $expectedName): void
+    {
+        $server = $this->createServerModel(['backup_limit' => 1]);
+        config()->set('backups.throttles.period', 0);
+        $this->mock(DaemonBackupRepository::class)->expects('setServer->setBackupAdapter->backup')
+            ->once()->andReturn(new Response());
+        $this->actingAs($server->user);
+        $url = $this->link($server, 'backups');
+        $expectedName ??= 'Backup at '.now()->toDateTimeString();
+
+        $this->postJson($url, $payload)->assertOk()->assertJsonPath('attributes.name', $expectedName);
+        $this->assertSame($expectedName, $server->backups()->sole()->name);
+        $this->getJson($url)->assertOk()->assertJsonPath('data.0.attributes.name', $expectedName);
+    }
+
+    public static function backupNames(): array
+    {
+        return [
+            'zero' => [['name' => '0'], '0'],
+            'trimmed zero' => [['name' => ' 0 '], '0'],
+            'named' => [['name' => ' release backup '], 'release backup'],
+            'empty' => [['name' => ''], null],
+            'whitespace' => [['name' => " \t\n "], null],
+            'null' => [['name' => null], null],
+            'omitted' => [[], null],
+        ];
+    }
+
     public function test_pending_backups_count_toward_the_limit(): void
     {
         $server = $this->createServerModel(['backup_limit' => 2]);
