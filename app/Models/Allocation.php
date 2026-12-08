@@ -111,7 +111,12 @@ class Allocation extends Model
 
     public function toString(): string
     {
-        return sprintf('%s:%s', $this->ip, $this->port);
+        $host = $this->ip;
+        if (filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6)) {
+            $host = '['.$host.']';
+        }
+
+        return sprintf('%s:%s', $host, $this->port);
     }
 
     /**
