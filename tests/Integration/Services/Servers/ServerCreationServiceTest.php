@@ -139,10 +139,11 @@ class ServerCreationServiceTest extends IntegrationTestCase
             $this->assertSame($value, $response->{$key}, "Failed asserting equality of '$key' in server response. Got: [{$response->{$key}}] Expected: [$value]");
         }
 
-        $this->assertCount(2, $response->allocations);
-        $this->assertSame($response->allocation_id, $response->allocations[0]->id);
-        $this->assertSame($allocations[0]->id, $response->allocations[0]->id);
-        $this->assertSame($allocations[4]->id, $response->allocations[1]->id);
+        $this->assertSame($allocations[0]->id, $response->allocation_id);
+        $this->assertEqualsCanonicalizing(
+            [$allocations[0]->id, $allocations[4]->id],
+            $response->allocations->modelKeys(),
+        );
 
         $this->assertFalse($response->isSuspended());
         $this->assertTrue($response->oom_disabled);
