@@ -3,6 +3,7 @@
 namespace App\Observers;
 
 use App\Events;
+use App\Models\Egg;
 use App\Models\Server;
 use Illuminate\Foundation\Bus\DispatchesJobs;
 
@@ -15,6 +16,8 @@ class ServerObserver
      */
     public function creating(Server $server): void
     {
+        $this->updateImageSource($server);
+
         event(new Events\Server\Creating($server));
     }
 
@@ -63,7 +66,17 @@ class ServerObserver
      */
     public function updating(Server $server): void
     {
+        $this->updateImageSource($server);
+
         event(new Events\Server\Updating($server));
+    }
+
+    private function updateImageSource(Server $server): void
+    {
+        if ($server->isDirty(['image', 'egg_id'])) {
+            $images = Egg::query()->findOrFail($server->egg_id)->docker_images;
+            $server->image_is_custom = ! in_array($server->image, array_values($images), true);
+        }
     }
 
     /**

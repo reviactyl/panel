@@ -41,6 +41,7 @@ class StartupController extends ClientApiController
             ->addMeta([
                 'startup_command' => $startup,
                 'docker_images' => $server->egg->docker_images,
+                'docker_image_is_custom' => $server->image_is_custom,
                 'raw_startup_command' => $server->startup,
             ])
             ->toArray();

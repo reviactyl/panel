@@ -24,7 +24,11 @@ test.beforeAll(() => {
     });
 });
 
-async function prepare(page: Page, permissions: string[]) {
+async function prepare(
+    page: Page,
+    permissions: string[],
+    imageState?: { custom: boolean; images: Record<string, string> },
+) {
     const publicPath = resolve('public');
     const mutations: { path: string; body: unknown }[] = [];
     let value = 'initial';
@@ -78,7 +82,8 @@ async function prepare(page: Page, permissions: string[]) {
                         data: [variable()],
                         meta: {
                             startup_command: `${command} ${value}`,
-                            docker_images: { Java: 'java:21', JavaNext: 'java:25' },
+                            docker_images: imageState?.images ?? { Java: 'java:21', JavaNext: 'java:25' },
+                            docker_image_is_custom: imageState?.custom,
                         },
                     },
                 });
@@ -223,3 +228,36 @@ for (const width of [320, 390, 768, 1280]) {
         });
     }
 }
+
+for (const permissions of [['startup.read'], ['startup.read', 'startup.docker-image']]) {
+    test(`retired image offers its single replacement with permissions ${permissions.join(',')}`, async ({ page }) => {
+        const mutations = await prepare(page, permissions, { custom: false, images: { Replacement: 'java:25' } });
+        await page.goto('http://panel.test/server/12345678/startup');
+        const image = page.locator('select');
+        await expect(image).toBeVisible();
+        await expect(image).toHaveValue('java:21');
+        await expect(image.locator('option[value="java:21"]')).toBeDisabled();
+        if (permissions.includes('startup.docker-image')) {
+            await expect(image).toBeEnabled();
+            await image.selectOption('java:25');
+            await expect
+                .poll(() => mutations.find((mutation) => mutation.path.endsWith('/settings/docker-image'))?.body)
+                .toEqual({ docker_image: 'java:25' });
+            await expect(page.locator('input[value="java:25"]')).toBeVisible();
+        } else {
+            await expect(image).toBeDisabled();
+            expect(mutations).toHaveLength(0);
+        }
+    });
+}
+
+test('administrator image stays locked when startup reports a custom selection', async ({ page }) => {
+    const mutations = await prepare(page, ['startup.read', 'startup.docker-image'], {
+        custom: true,
+        images: { Current: 'java:21', Replacement: 'java:25' },
+    });
+    await page.goto('http://panel.test/server/12345678/startup');
+    await expect(page.locator('input[value="java:21"]')).toBeDisabled();
+    await expect(page.locator('select')).toHaveCount(0);
+    expect(mutations).toHaveLength(0);
+});

@@ -7,6 +7,7 @@ interface Response {
     invocation: string;
     variables: ServerEggVariable[];
     dockerImages: Record<string, string>;
+    isCustomImage?: boolean;
 }
 
 export default (
@@ -25,6 +26,7 @@ export default (
                 variables,
                 invocation: data.meta.startup_command,
                 dockerImages: data.meta.docker_images || {},
+                isCustomImage: data.meta.docker_image_is_custom,
             };
         },
         { fallbackData: initialData || undefined, revalidateOnMount: true, errorRetryCount: 3, ...(config || {}) },

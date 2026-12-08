@@ -41,10 +41,9 @@ const StartupContainer = () => {
 
     const setServerFromState = ServerContext.useStoreActions((actions) => actions.server.setServerFromState);
     const isCustomImage =
-        data &&
-        !Object.values(data.dockerImages)
-            .map((v) => v.toLowerCase())
-            .includes(variables.dockerImage.toLowerCase());
+        data && (data.isCustomImage ?? !Object.values(data.dockerImages).includes(variables.dockerImage));
+    const isRetiredImage = data && !isCustomImage && !Object.values(data.dockerImages).includes(variables.dockerImage);
+    const canSelectImage = data && !isCustomImage && (Object.keys(data.dockerImages).length > 1 || isRetiredImage);
 
     useEffect(() => {
         if (error) clearAndAddHttpError({ key: 'startup:refresh', error });
@@ -104,14 +103,19 @@ const StartupContainer = () => {
                     title={t('docker-image')}
                     className='mt-8 min-w-0 flex-1 md:mt-0 md:ml-10 lg:w-1/3 lg:flex-none'
                 >
-                    {Object.keys(data.dockerImages).length > 1 && !isCustomImage ? (
+                    {canSelectImage ? (
                         <>
                             <InputSpinner visible={loading}>
                                 <Select
-                                    disabled={!canUpdateDockerImage || Object.keys(data.dockerImages).length < 2}
+                                    disabled={!canUpdateDockerImage}
                                     onChange={updateSelectedDockerImage}
                                     value={variables.dockerImage}
                                 >
+                                    {isRetiredImage && (
+                                        <option value={variables.dockerImage} disabled>
+                                            {variables.dockerImage}
+                                        </option>
+                                    )}
                                     {Object.keys(data.dockerImages).map((key) => (
                                         <option key={data.dockerImages[key]} value={data.dockerImages[key]}>
                                             {key}
