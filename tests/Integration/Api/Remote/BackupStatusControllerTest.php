@@ -4,12 +4,15 @@ namespace Tests\Integration\Api\Remote;
 
 use App\Events\ActivityLogged;
 use App\Events\Server\Updated as ServerUpdated;
+use App\Extensions\Backups\BackupManager;
 use App\Jobs\Backups\RotateBackupsJob;
 use App\Models\Backup;
 use App\Models\Server;
 use App\Repositories\Agent\DaemonServerRepository;
 use App\Services\Servers\SuspensionService;
+use Aws\Result;
 use Carbon\CarbonImmutable;
+use GuzzleHttp\Promise\Create;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
@@ -72,6 +75,64 @@ class BackupStatusControllerTest extends IntegrationTestCase
         Queue::assertPushed(RotateBackupsJob::class, function (RotateBackupsJob $job) use ($replacement) {
             return $job->backupId === $replacement->id;
         });
+    }
+
+    public static function diskSwitchOutcomes(): array
+    {
+        return [
+            'S3 success with listed parts' => [Backup::ADAPTER_AWS_S3, true, null],
+            'S3 success with reported parts' => [Backup::ADAPTER_AWS_S3, true, [['etag' => 'part-etag', 'part_number' => 1]]],
+            'S3 failure' => [Backup::ADAPTER_AWS_S3, false, null],
+            'local success' => [Backup::ADAPTER_WINGS, true, null],
+            'local failure' => [Backup::ADAPTER_WINGS, false, null],
+        ];
+    }
+
+    #[DataProvider('diskSwitchOutcomes')]
+    public function test_completion_uses_recorded_disk_after_default_changes(string $disk, bool $successful, ?array $parts): void
+    {
+        $commands = [];
+        $uploadedParts = [['ETag' => 'part-etag', 'PartNumber' => 1]];
+        config()->set('backups.disks.s3', [
+            'adapter' => 's3',
+            'region' => 'us-east-1',
+            'bucket' => 'test-bucket',
+            'credentials' => ['key' => 'test', 'secret' => 'test'],
+            'handler' => function ($command) use (&$commands, $uploadedParts) {
+                $commands[$command->getName()] = $command->toArray();
+
+                return Create::promiseFor(new Result(['Parts' => $uploadedParts]));
+            },
+        ]);
+        $manager = $this->app->make(BackupManager::class);
+        $manager->setDefaultAdapter($disk);
+        $server = $this->createServerModel();
+        $backup = Backup::factory()->for($server)->create([
+            'disk' => $manager->getDefaultAdapter(),
+            'is_successful' => false,
+            'completed_at' => null,
+            'upload_id' => $disk === Backup::ADAPTER_AWS_S3 ? 'upload-id' : null,
+        ]);
+        $manager->setDefaultAdapter($disk === Backup::ADAPTER_AWS_S3 ? Backup::ADAPTER_WINGS : Backup::ADAPTER_AWS_S3);
+
+        $this->sendBackupStatus($server, $backup, $successful, $parts)->assertNoContent();
+
+        $this->assertSame($successful, $backup->refresh()->is_successful);
+        $this->assertNotNull($backup->completed_at);
+        $this->assertSame($successful ? 'sha256:test' : null, $backup->checksum);
+        $this->assertSame($successful ? 123 : 0, $backup->bytes);
+        if ($disk === Backup::ADAPTER_AWS_S3) {
+            $operation = $successful ? 'CompleteMultipartUpload' : 'AbortMultipartUpload';
+            $this->assertSame($successful && $parts === null ? ['ListParts', $operation] : [$operation], array_keys($commands));
+            $this->assertSame('test-bucket', $commands[$operation]['Bucket']);
+            $this->assertSame($backup->storageKey(), $commands[$operation]['Key']);
+            $this->assertSame('upload-id', $commands[$operation]['UploadId']);
+            if ($successful) {
+                $this->assertSame($uploadedParts, $commands[$operation]['MultipartUpload']['Parts']);
+            }
+        } else {
+            $this->assertSame([], $commands);
+        }
     }
 
     public static function restorationOutcomes(): array
@@ -172,9 +233,12 @@ class BackupStatusControllerTest extends IntegrationTestCase
             ->postJson("/api/remote/backups/{$backup->uuid}/restore", ['successful' => $successful]);
     }
 
-    private function sendBackupStatus(Server $server, Backup $backup, bool $successful)
+    private function sendBackupStatus(Server $server, Backup $backup, bool $successful, ?array $parts = null)
     {
         $data = ['successful' => $successful];
+        if ($parts !== null) {
+            $data['parts'] = $parts;
+        }
         if ($successful) {
             $data += [
                 'checksum' => 'test',
