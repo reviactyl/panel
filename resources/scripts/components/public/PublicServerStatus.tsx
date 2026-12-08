@@ -18,7 +18,7 @@ interface ServerStatus {
     name: string;
     description: string;
     status: string;
-    utilization?: Utilization;
+    utilization?: Utilization | null;
 }
 
 const StatusIndicator = ({ status }: { status: string }) => (
@@ -107,7 +107,9 @@ export default () => {
                                         {t('status')}
                                     </h3>
 
-                                    <p className='text-2xl font-bold capitalize'>{status.status}</p>
+                                    <p className='text-2xl font-bold capitalize'>
+                                        {status.status === 'unavailable' ? t('status-unavailable') : status.status}
+                                    </p>
                                 </div>
                             </div>
 

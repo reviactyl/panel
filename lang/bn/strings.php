@@ -99,6 +99,7 @@ return [
     'file-name-description' => 'এই ফাইলটি কোন নামে সংরক্ষণ করা হবে তা লিখুন।',
     'copyright' => '&copy; :year Reviactyl™ সফটওয়্যার',
     'server-status' => 'সার্ভারের অবস্থা',
+    'status-unavailable' => 'অনুপলব্ধ',
     'loading-server-status' => 'সার্ভারের অবস্থা লোড হচ্ছে...',
     'no-description' => 'কোনো বিবরণ দেওয়া হয়নি।',
     'resource-usage' => 'রিসোর্স ব্যবহার',

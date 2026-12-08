@@ -53,7 +53,8 @@ class ServerStatusController extends Controller
             $response['status'] = $details['state'] ?? 'offline';
             $response['utilization'] = $details['utilization'] ?? $response['utilization'];
         } catch (\Throwable $e) {
-            $response['status'] = 'offline';
+            $response['status'] = 'unavailable';
+            $response['utilization'] = null;
         }
 
         return response()->json($response);

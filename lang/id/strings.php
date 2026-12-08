@@ -98,6 +98,7 @@ return [
     'file-name-description' => 'Masukkan nama untuk menyimpan file ini.',
     'copyright' => '&copy; :year Perangkat Lunak Reviactyl™',
     'server-status' => 'Status Server',
+    'status-unavailable' => 'Tidak tersedia',
     'loading-server-status' => 'Memuat status server...',
     'no-description' => 'Tidak ada deskripsi yang diberikan.',
     'resource-usage' => 'Penggunaan Sumber Daya',

@@ -98,6 +98,7 @@ return [
     'file-name-description' => 'أدخل الاسم الذي يجب حفظ هذا الملف به.',
     'copyright' => '&copy; :year Reviactyl™ Software',
     'server-status' => 'حالة الخادم',
+    'status-unavailable' => 'غير متاح',
     'loading-server-status' => 'جارٍ تحميل حالة الخادم...',
     'no-description' => 'لم يتم تقديم أي وصف.',
     'resource-usage' => 'استخدام الموارد',

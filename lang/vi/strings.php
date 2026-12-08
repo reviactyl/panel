@@ -98,6 +98,7 @@ return [
     'file-name-description' => 'Nhập tên mà tập tin này sẽ được lưu dưới dạng.',
     'copyright' => '&copy; :year Reviactyl™ Software',
     'server-status' => 'Trạng thái máy chủ',
+    'status-unavailable' => 'Không khả dụng',
     'loading-server-status' => 'Đang tải trạng thái máy chủ...',
     'no-description' => 'Không có mô tả được cung cấp.',
     'resource-usage' => 'Sử dụng tài nguyên',

@@ -98,6 +98,7 @@ return [
     'file-name-description' => 'ಈ ಫೈಲ್ ಅನ್ನು ಉಳಿಸಬೇಕಾದ ಹೆಸರನ್ನು ನಮೂದಿಸಿ.',
     'copyright' => '&copy; :year Reviactyl™ Software',
     'server-status' => 'ಸರ್ವರ್ ಸ್ಥಿತಿ',
+    'status-unavailable' => 'ಲಭ್ಯವಿಲ್ಲ',
     'loading-server-status' => 'ಸರ್ವರ್ ಸ್ಥಿತಿಯನ್ನು ಲೋಡ್ ಮಾಡಲಾಗುತ್ತಿದೆ...',
     'no-description' => 'ಯಾವುದೇ ವಿವರಣೆಯನ್ನು ಒದಗಿಸಲಾಗಿಲ್ಲ.',
     'resource-usage' => 'ಸಂಪನ್ಮೂಲ ಬಳಕೆ',
