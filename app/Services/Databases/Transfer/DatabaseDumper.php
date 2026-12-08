@@ -22,12 +22,14 @@ class DatabaseDumper
         $connection->exec('SET SESSION TRANSACTION ISOLATION LEVEL REPEATABLE READ');
         $connection->exec('START TRANSACTION /*!40100 WITH CONSISTENT SNAPSHOT */');
 
-        $tables = $views = [];
+        $tables = $views = $sequences = [];
         foreach ($connection->query('SHOW FULL TABLES')->fetchAll() as [$name, $type]) {
             if ($type === 'VIEW') {
                 $views[] = $name;
             } elseif ($type === 'BASE TABLE') {
                 $tables[] = $name;
+            } elseif ($type === 'SEQUENCE') {
+                $sequences[] = $name;
             }
         }
 
@@ -41,6 +43,15 @@ class DatabaseDumper
         yield 'SET FOREIGN_KEY_CHECKS = 0';
         yield 'SET UNIQUE_CHECKS = 0';
         yield "SET SQL_MODE = 'NO_AUTO_VALUE_ON_ZERO'";
+
+        foreach ($sequences as $sequence) {
+            $identifier = $this->identifier($sequence);
+            $next = $connection->query('SELECT next_not_cached_value FROM '.$identifier)->fetchColumn();
+
+            yield 'DROP SEQUENCE IF EXISTS '.$identifier;
+            yield $connection->query('SHOW CREATE SEQUENCE '.$identifier)->fetch()[1];
+            yield 'SELECT SETVAL('.$identifier.', '.$next.', 0)';
+        }
 
         foreach ($tables as $table) {
             yield 'DROP TABLE IF EXISTS '.$this->identifier($table);

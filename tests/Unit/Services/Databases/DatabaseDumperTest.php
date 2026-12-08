@@ -94,6 +94,44 @@ class DatabaseDumperTest extends TestCase
         ];
     }
 
+    public function test_sequences_are_restored_with_their_state_before_tables(): void
+    {
+        $connection = Mockery::mock(PDO::class);
+        $connection->shouldReceive('exec')->andReturn(0);
+        $queries = [
+            'SHOW FULL TABLES' => [['next`id', 'SEQUENCE'], ['items', 'BASE TABLE']],
+            'SHOW TRIGGERS' => [],
+            'SHOW PROCEDURE STATUS WHERE Db = DATABASE()' => [],
+            'SHOW FUNCTION STATUS WHERE Db = DATABASE()' => [],
+            'SHOW EVENTS' => [],
+            'SHOW COLUMNS FROM `items`' => [],
+        ];
+        foreach ($queries as $query => $rows) {
+            $result = Mockery::mock(PDOStatement::class);
+            $result->shouldReceive('fetchAll')->andReturn($rows);
+            $connection->shouldReceive('query')->with($query)->andReturn($result);
+        }
+        $sequence = Mockery::mock(PDOStatement::class);
+        $sequence->shouldReceive('fetch')->andReturn(['next`id', 'CREATE SEQUENCE `next``id` START WITH 41 INCREMENT BY 3 NOCACHE']);
+        $connection->shouldReceive('query')->with('SHOW CREATE SEQUENCE `next``id`')->andReturn($sequence);
+        $state = Mockery::mock(PDOStatement::class);
+        $state->shouldReceive('fetchColumn')->andReturn('44');
+        $connection->shouldReceive('query')->with('SELECT next_not_cached_value FROM `next``id`')->andReturn($state);
+        $table = Mockery::mock(PDOStatement::class);
+        $table->shouldReceive('fetch')->andReturn(['items', 'CREATE TABLE `items` (`id` INT DEFAULT NEXT VALUE FOR `next``id`)']);
+        $connection->shouldReceive('query')->with('SHOW CREATE TABLE `items`')->andReturn($table);
+
+        $statements = iterator_to_array((new DatabaseDumper())->statements($connection), false);
+
+        $this->assertSame([
+            'DROP SEQUENCE IF EXISTS `next``id`',
+            'CREATE SEQUENCE `next``id` START WITH 41 INCREMENT BY 3 NOCACHE',
+            'SELECT SETVAL(`next``id`, 44, 0)',
+            'DROP TABLE IF EXISTS `items`',
+            'CREATE TABLE `items` (`id` INT DEFAULT NEXT VALUE FOR `next``id`)',
+        ], array_slice($statements, 5, 5));
+    }
+
     public function test_functions_are_restored_before_dependent_views_and_triggers()
     {
         $connection = Mockery::mock(PDO::class);

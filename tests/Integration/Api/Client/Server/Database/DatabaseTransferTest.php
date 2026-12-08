@@ -223,6 +223,67 @@ class DatabaseTransferTest extends ClientApiIntegrationTestCase
         $this->actingAs($user)->getJson($this->databaseLink($server, $database, '/export?compress=rar'))->assertUnprocessable();
     }
 
+    public function test_mariadb_sequences_round_trip_with_tables_and_views(): void
+    {
+        $connection = $this->app->make('db')->connection();
+        if (! in_array($connection->getDriverName(), ['mysql', 'mariadb'])) {
+            $this->markTestSkipped('Requires MariaDB sequences.');
+        }
+        $admin = $connection->getPdo();
+        if (! str_contains($admin->getAttribute(\PDO::ATTR_SERVER_VERSION), 'MariaDB')) {
+            $this->markTestSkipped('Requires MariaDB sequences.');
+        }
+
+        $encrypter = $this->app->make(Encrypter::class);
+        $host = new DatabaseHost([
+            'host' => $connection->getConfig('host'),
+            'port' => $connection->getConfig('port'),
+            'username' => $connection->getConfig('username'),
+            'password' => $encrypter->encrypt($connection->getConfig('password') ?? ''),
+        ]);
+        $suffix = bin2hex(random_bytes(8));
+        $database = new Database(['database' => 'sequences_'.$suffix, 'username' => 'seq_'.$suffix]);
+        $database->setRelation('host', $host);
+        $factory = $this->app->make(DatabaseConnectionFactory::class);
+        $path = tempnam(sys_get_temp_dir(), 'sequence-dump-');
+
+        try {
+            $admin->exec('CREATE DATABASE `'.$database->database.'`');
+            $source = $factory->forHost($host, $database->database);
+            $source->exec('CREATE SEQUENCE standalone_seq START WITH 41 INCREMENT BY 3 NOCACHE');
+            $this->assertSame(41, (int) $source->query('SELECT NEXT VALUE FOR standalone_seq')->fetchColumn());
+            $source->exec('CREATE TABLE items (id INT DEFAULT (NEXT VALUE FOR standalone_seq), value INT)');
+            $source->exec('INSERT INTO items (value) VALUES (7)');
+            $source->exec('CREATE VIEW item_view AS SELECT id, value FROM items');
+
+            ob_start();
+            try {
+                ($this->app->make(DatabaseExportService::class)->handle($database))();
+                $sql = ob_get_contents();
+            } finally {
+                ob_end_clean();
+            }
+            $this->assertStringContainsString('CREATE SEQUENCE `standalone_seq`', $sql);
+            $this->assertStringNotContainsString('INSERT INTO `standalone_seq`', $sql);
+            file_put_contents($path, $sql);
+            $source = null;
+            $admin->exec('DROP DATABASE `'.$database->database.'`');
+            $admin->exec('CREATE DATABASE `'.$database->database.'`');
+
+            $this->app->make(DatabaseImportService::class)->fromFile($database, $path);
+            $restored = $factory->forHost($host, $database->database);
+            $this->assertSame('SEQUENCE', $restored->query("SHOW FULL TABLES LIKE 'standalone_seq'")->fetch()[1]);
+            $this->assertSame(47, (int) $restored->query('SELECT NEXT VALUE FOR standalone_seq')->fetchColumn());
+            $this->assertSame([44, 7], array_map('intval', $restored->query('SELECT id, value FROM item_view')->fetch()));
+            $restored->exec('INSERT INTO items (value) VALUES (9)');
+            $this->assertSame(50, (int) $restored->query('SELECT id FROM items WHERE value = 9')->fetchColumn());
+        } finally {
+            $admin->exec('DROP DATABASE IF EXISTS `'.$database->database.'`');
+            $factory->deleteImportUser($database);
+            unlink($path);
+        }
+    }
+
     public function test_import_and_export_require_their_own_permissions()
     {
         Queue::fake();
