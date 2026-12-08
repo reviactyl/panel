@@ -45,5 +45,9 @@ export function encodePathSegments(path: string): string {
 }
 
 export function hashToPath(hash: string): string {
-    return hash.length > 0 ? decodeURIComponent(hash.substr(1)) : '/';
+    try {
+        return hash.length > 0 ? decodeURIComponent(hash.slice(1)) : '/';
+    } catch {
+        return '/';
+    }
 }
