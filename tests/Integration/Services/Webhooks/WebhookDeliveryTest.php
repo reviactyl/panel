@@ -11,6 +11,8 @@ use App\Models\WebhookDelivery;
 use App\Services\Activity\ActivityLogService;
 use App\Services\Webhooks\WebhookDeliveryService;
 use App\Services\Webhooks\WebhookDispatcher;
+use App\Services\Webhooks\WebhookEvents;
+use Illuminate\Contracts\Queue\Job;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Bus;
@@ -193,6 +195,77 @@ class WebhookDeliveryTest extends IntegrationTestCase
         $this->assertDatabaseCount('webhook_deliveries', 2);
     }
 
+    public function test_job_releases_with_the_requested_delay_and_falls_back_to_its_backoff(): void
+    {
+        $this->freezeTime();
+        Http::fake(['*' => Http::sequence()
+            ->push('', 429, ['Retry-After' => '7'])
+            ->push(['retry_after' => 1.2], 429)
+            ->push('', 503, ['Retry-After' => now()->addSeconds(15)->toRfc7231String()])
+            ->push('', 503, ['Retry-After' => str_repeat('9', 30)])
+            ->push('down', 500)
+            ->push('', 429, ['Retry-After' => '10'])]);
+
+        config()->set('webhooks.tries', 3);
+        $webhook = Webhook::factory()->create();
+        $payload = app(WebhookDispatcher::class)->sample();
+        $service = app(WebhookDeliveryService::class);
+
+        foreach ([[1, 7], [1, 2], [1, 15], [1, 900], [2, 60], [3, null]] as [$attempt, $delay]) {
+            $job = new DeliverWebhook($webhook->id, $payload['event'], $payload);
+            $queueJob = \Mockery::mock(Job::class);
+            $queueJob->allows('attempts')->andReturn($attempt);
+            if ($delay === null) {
+                $queueJob->shouldNotReceive('release');
+            } else {
+                $queueJob->expects('release')->with($delay);
+            }
+
+            $job->setJob($queueJob)->handle($service);
+        }
+    }
+
+    public function test_backup_preview_and_recycle_bin_events_can_be_followed(): void
+    {
+        Bus::fake([DeliverWebhook::class]);
+
+        $events = ['server:backup.preview', 'server:file.recycle', 'server:file.restore'];
+        foreach ($events as $event) {
+            $this->assertContains($event, WebhookEvents::all());
+        }
+
+        $webhook = Webhook::factory()->create(['events' => $events]);
+        foreach ($events as $event) {
+            $activity = app(ActivityLogService::class)->event($event)->log();
+            app(WebhookDispatcher::class)->activity($activity);
+            Bus::assertDispatched(DeliverWebhook::class, fn (DeliverWebhook $job) => $job->webhook === $webhook->id
+                && $job->event === $event);
+        }
+    }
+
+    public function test_discord_console_card_omits_the_command_from_automatic_details(): void
+    {
+        Http::fake(['*' => Http::response('', 204)]);
+
+        $webhook = Webhook::factory()->create([
+            'type' => Webhook::TYPE_DISCORD,
+            'endpoint' => 'https://discord.com/api/webhooks/1/token',
+        ]);
+        $payload = app(WebhookDispatcher::class)->envelope('server:console.command', [
+            'actor' => ['name' => 'example-user'],
+            'properties' => ['command' => 'example-command synthetic-secret'],
+        ]);
+
+        app(WebhookDeliveryService::class)->send($webhook, $payload);
+
+        Http::assertSent(function (Request $request): bool {
+            $this->assertStringContainsString('example-user', $request->body());
+            $this->assertStringNotContainsString('synthetic-secret', $request->body());
+
+            return true;
+        });
+    }
+
     public function test_private_endpoints_are_refused_unless_allowed(): void
     {
         Http::fake();
@@ -284,7 +357,7 @@ class WebhookDeliveryTest extends IntegrationTestCase
                 'id' => 42,
                 'description' => 'Power Start (Example SMP)',
                 'ip' => '203.0.113.10',
-                'actor' => ['type' => 'user', 'id' => 7, 'name' => 'tasfiq'],
+                'actor' => ['type' => 'user', 'id' => 7, 'name' => 'example-user'],
                 'subjects' => [['type' => 'server', 'id' => 3, 'name' => 'Example SMP']],
                 'properties' => [
                     'signal' => 'start',
@@ -303,7 +376,7 @@ class WebhookDeliveryTest extends IntegrationTestCase
             $this->assertSame(32768, $data['flags']);
             $this->assertSame(0xFEE75C, $data['components'][0]['accent_color']);
             $this->assertStringContainsString('Performed by', $text);
-            $this->assertStringContainsString('tasfiq', $text);
+            $this->assertStringContainsString('example-user', $text);
             $this->assertStringContainsString('Example SMP', $text);
             $this->assertStringContainsString('203.0.113.10', $text);
             $this->assertStringContainsString('Memory', $text);
