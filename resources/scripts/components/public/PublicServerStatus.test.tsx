@@ -92,6 +92,34 @@ describe('public server status refresh', () => {
         expect(container.textContent).toContain('running');
     });
 
+    it('replaces measured usage with unavailable and restores confirmed offline usage on recovery', async () => {
+        vi.mocked(axios.get)
+            .mockResolvedValueOnce(response('running', 12.34, 1048576, 2097152))
+            .mockResolvedValueOnce({
+                data: {
+                    name: 'First server',
+                    description: 'Server description',
+                    status: 'unavailable',
+                    utilization: null,
+                },
+            })
+            .mockResolvedValueOnce(response('offline'));
+        await render();
+        expect(container.textContent).toContain('12.34%');
+        await refresh();
+        expect(container.textContent).toContain('status-unavailable');
+        expect(container.textContent).not.toContain('offline');
+        expect(container.textContent).not.toContain('resource-usage');
+        expect(container.textContent).not.toContain('12.34%');
+        expect(container.textContent).not.toContain('0.00%');
+        expect(container.textContent).toContain('First server');
+        await refresh();
+        expect(container.textContent).toContain('offline');
+        expect(container.textContent).toContain('resource-usage');
+        expect(container.textContent).toContain('0.00%');
+        expect(container.textContent).not.toContain('status-unavailable');
+    });
+
     it.each([true, false])('recovers after a failed request (initial: %s)', async (initial) => {
         vi.spyOn(console, 'error').mockImplementation(() => undefined);
         if (!initial) vi.mocked(axios.get).mockResolvedValueOnce(response('offline'));

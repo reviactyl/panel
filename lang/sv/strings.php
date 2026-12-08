@@ -98,6 +98,7 @@ return [
     'file-name-description' => 'Ange namnet som filen ska sparas som.',
     'copyright' => '&copy; :year Revacity™ Programvara',
     'server-status' => 'Serverstatus',
+    'status-unavailable' => 'Otillgänglig',
     'loading-server-status' => 'Laddar serverstatus...',
     'no-description' => 'Ingen beskrivning tillhandahålls.',
     'resource-usage' => 'Resursanvändning',

@@ -98,6 +98,7 @@ return [
     'file-name-description' => 'Digite o nome com o qual este arquivo deve ser salvo.',
     'copyright' => '&copy; :year Reviactyl™ Software',
     'server-status' => 'Status do servidor',
+    'status-unavailable' => 'Indisponível',
     'loading-server-status' => 'Carregando status do servidor...',
     'no-description' => 'Nenhuma descrição fornecida.',
     'resource-usage' => 'Uso de recursos',

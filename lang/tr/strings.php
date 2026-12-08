@@ -98,6 +98,7 @@ return [
     'file-name-description' => 'Bu dosyanın kaydedileceği adı girin.',
     'copyright' => '&copy; :year Reviactyl™ Yazılım',
     'server-status' => 'Sunucu Durumu',
+    'status-unavailable' => 'Kullanılamıyor',
     'loading-server-status' => 'Sunucu durumu yükleniyor...',
     'no-description' => 'Açıklama sağlanmadı.',
     'resource-usage' => 'Kaynak Kullanımı',

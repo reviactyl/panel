@@ -98,6 +98,7 @@ return [
     'file-name-description' => '输入该文件应保存的名称。',
     'copyright' => '&copy; :year Reviactyl™ 软件',
     'server-status' => '服务器状态',
+    'status-unavailable' => '不可用',
     'loading-server-status' => '正在加载服务器状态...',
     'no-description' => '没有提供描述。',
     'resource-usage' => '资源使用情况',

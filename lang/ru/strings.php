@@ -98,6 +98,7 @@ return [
     'file-name-description' => 'Введите имя, под которым должен быть сохранён этот файл.',
     'copyright' => '&copy; :year Reviactyl™ Software',
     'server-status' => 'Статус сервера',
+    'status-unavailable' => 'Недоступно',
     'loading-server-status' => 'Загрузка статуса сервера...',
     'no-description' => 'Описание отсутствует.',
     'resource-usage' => 'Использование ресурсов',

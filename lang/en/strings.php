@@ -99,6 +99,7 @@ return [
     'file-name-description' => 'Enter the name that this file should be saved as.',
     'copyright' => '&copy; :year Reviactyl™ Software',
     'server-status' => 'Server Status',
+    'status-unavailable' => 'Unavailable',
     'loading-server-status' => 'Loading server status...',
     'no-description' => 'No description provided.',
     'resource-usage' => 'Resource Usage',
