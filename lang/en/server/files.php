@@ -65,6 +65,7 @@ return [
         'url-invalid' => 'Please enter a valid URL.',
     ],
     'search' => [
+        'incomplete' => 'Search incomplete. Some directories could not be searched. Try again.',
         'placeholder' => 'Search files...',
         'button' => 'Search',
         'clear' => 'Clear search',

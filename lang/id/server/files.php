@@ -65,6 +65,7 @@ return [
         'url-invalid' => 'Silakan masukkan URL yang valid.',
     ],
     'search' => [
+        'incomplete' => 'Pencarian belum lengkap. Beberapa direktori tidak dapat ditelusuri. Coba lagi.',
         'placeholder' => 'Cari file...',
         'button' => 'Mencari',
         'clear' => 'Hapus pencarian',

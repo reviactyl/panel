@@ -69,6 +69,7 @@ export default () => {
     const [query, setQuery] = useState('');
     const [recursiveResults, setRecursiveResults] = useState<SearchResult[]>([]);
     const [isSearching, setIsSearching] = useState(false);
+    const [searchIncomplete, setSearchIncomplete] = useState(false);
     const searchGenRef = useRef(0);
     const searchInputRef = useRef<HTMLInputElement>(null);
     const isSearchExpanded = searchExpanded || !!inputValue;
@@ -99,6 +100,7 @@ export default () => {
     useEffect(() => {
         const gen = ++searchGenRef.current;
         const controller = new AbortController();
+        setSearchIncomplete(false);
 
         if (!query) {
             setRecursiveResults([]);
@@ -132,7 +134,10 @@ export default () => {
                 if (gen !== searchGenRef.current) break;
 
                 for (const result of settled) {
-                    if (result.status !== 'fulfilled') continue;
+                    if (result.status !== 'fulfilled') {
+                        setSearchIncomplete(true);
+                        continue;
+                    }
                     const { dir, dirFiles } = result.value;
                     for (const f of dirFiles ?? []) {
                         const fp = `${dir === '/' ? '' : dir}/${f.name}`.replace(/\/+/g, '/');
@@ -153,7 +158,10 @@ export default () => {
 
             if (gen === searchGenRef.current) setIsSearching(false);
         })().catch(() => {
-            if (gen === searchGenRef.current) setIsSearching(false);
+            if (gen === searchGenRef.current) {
+                setSearchIncomplete(true);
+                setIsSearching(false);
+            }
         });
         return () => {
             controller.abort();
@@ -353,14 +361,21 @@ export default () => {
                 <Spinner size={'large'} centered />
             ) : (
                 <Card className='rounded-t-none! p-3!'>
+                    {query && searchIncomplete && (
+                        <p role='status' className='mb-2 rounded bg-yellow-400 p-3 text-sm text-yellow-900'>
+                            {t('search.incomplete')}
+                        </p>
+                    )}
                     {query ? (
                         isSearching && recursiveResults.length === 0 ? (
                             <Spinner size={'base'} centered />
                         ) : recursiveResults.length === 0 ? (
-                            <div className={'flex flex-col items-center justify-center py-10 text-muted'}>
-                                <SearchIcon className={'w-10 h-10 mb-2 opacity-40'} />
-                                <p className={'text-sm'}>{t('no-results')}</p>
-                            </div>
+                            searchIncomplete ? null : (
+                                <div className={'flex flex-col items-center justify-center py-10 text-muted'}>
+                                    <SearchIcon className={'w-10 h-10 mb-2 opacity-40'} />
+                                    <p className={'text-sm'}>{t('no-results')}</p>
+                                </div>
+                            )
                         ) : (
                             <div>
                                 {isSearching && <p className='mb-2 text-center text-xs text-muted'>{t('searching')}</p>}
