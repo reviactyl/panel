@@ -1,5 +1,6 @@
 import { useContext, useEffect, useState } from 'react';
 import Spinner from '@/reviactyl/elements/Spinner';
+import Button from '@/reviactyl/elements/Button';
 import useFlash from '@/plugins/useFlash';
 import Can from '@/reviactyl/elements/Can';
 import CreateBackupButton from '@/components/server/backups/CreateBackupButton';
@@ -74,6 +75,16 @@ const BackupContainer = () => {
             console.warn(e);
         }
     });
+
+    if (!backups && error) {
+        return (
+            <ServerContentBlock title={t('title')} showFlashKey='backups'>
+                <Button type='button' onClick={() => mutate()} disabled={isValidating} isLoading={isValidating}>
+                    {t('preview-retry')}
+                </Button>
+            </ServerContentBlock>
+        );
+    }
 
     if (!backups || (error && isValidating)) {
         return <Spinner size={'large'} centered />;
