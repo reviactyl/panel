@@ -45,21 +45,22 @@ class ProcessScheduleService
         $processingToken = (string) Str::uuid();
         $job = new RunTaskJob($task, $now, $processingToken);
 
-        $ready = $this->connection->transaction(function () use ($schedule, $task, $job, $shouldRun, $processingToken) {
+        $ready = $this->connection->transaction(function () use ($schedule, $task, $shouldRun, $processingToken) {
             $schedule->setRelation('server', $schedule->server()->sharedLock()->firstOrFail());
+
+            $schedule->forceFill(['next_run_at' => $schedule->getNextRunDate()]);
+            if (! $shouldRun) {
+                $schedule->saveOrFail();
+
+                return false;
+            }
 
             $schedule->forceFill([
                 'is_processing' => true,
                 'processing_token' => $processingToken,
-                'next_run_at' => $schedule->getNextRunDate(),
             ])->saveOrFail();
 
             $task->update(['is_queued' => true]);
-            if (! $shouldRun) {
-                $job->failed();
-
-                return false;
-            }
 
             return true;
         });

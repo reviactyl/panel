@@ -49,6 +49,36 @@ class ProcessScheduleServiceTest extends IntegrationTestCase
         }
     }
 
+    #[DataProvider('lastRunDataProvider')]
+    public function test_command_preserves_last_run_when_offline_schedule_is_skipped(?string $lastRunAt)
+    {
+        Bus::fake();
+        $server = $this->createServerModel();
+        $schedule = Schedule::factory()->create([
+            'server_id' => $server->id,
+            'is_active' => true,
+            'is_processing' => false,
+            'only_when_online' => true,
+            'next_run_at' => CarbonImmutable::now()->subMinute(),
+            'last_run_at' => $lastRunAt,
+        ]);
+        $task = Task::factory()->create(['schedule_id' => $schedule->id, 'sequence_id' => 1]);
+        $lastRun = $schedule->last_run_at;
+        $this->mock(DaemonServerRepository::class, function ($mock) {
+            $mock->expects('setServer')->andReturnSelf();
+            $mock->expects('getDetails')->andReturn(['state' => 'offline']);
+        });
+
+        $this->artisan('p:schedule:process')->assertSuccessful();
+
+        Bus::assertNothingDispatched();
+        $this->assertEquals($lastRun, $schedule->refresh()->last_run_at);
+        $this->assertTrue($schedule->next_run_at->isFuture());
+        $this->assertFalse($schedule->is_processing);
+        $this->assertNull($schedule->processing_token);
+        $this->assertFalse($task->refresh()->is_queued);
+    }
+
     #[DataProvider('excludedScheduleDataProvider')]
     public function test_command_excludes_ineligible_schedules(array $attributes, ?string $serverStatus = null)
     {
@@ -235,7 +265,15 @@ class ProcessScheduleServiceTest extends IntegrationTestCase
     {
         config(['queue.default' => 'sync']);
         $server = $this->createServerModel();
-        $schedule = Schedule::factory()->create(['server_id' => $server->id, 'last_run_at' => null]);
+        $schedule = Schedule::factory()->create([
+            'server_id' => $server->id,
+            'only_when_online' => true,
+            'last_run_at' => CarbonImmutable::now()->subDay(),
+        ]);
+        $this->mock(DaemonServerRepository::class, function ($mock) {
+            $mock->expects('setServer')->andReturnSelf();
+            $mock->expects('getDetails')->andReturn(['state' => 'running']);
+        });
         $task = Task::factory()->create(['schedule_id' => $schedule->id, 'sequence_id' => 1, 'time_offset' => 0]);
         $this->mock(DaemonCommandRepository::class, function ($mock) use ($task) {
             $mock->expects('setServer')->andReturnSelf();
@@ -245,15 +283,20 @@ class ProcessScheduleServiceTest extends IntegrationTestCase
         $this->assertTrue($this->getService()->handle($schedule, $now));
         $this->assertFalse($schedule->refresh()->is_processing);
         $this->assertFalse($task->refresh()->is_queued);
-        $this->assertNotNull($schedule->last_run_at);
+        $this->assertTrue(CarbonImmutable::now()->equalTo($schedule->last_run_at));
     }
 
     #[DataProvider('unavailableServerDataProvider')]
-    public function test_unavailable_server_schedule_is_skipped_without_dispatching(string $state)
+    public function test_unavailable_server_schedule_is_skipped_without_dispatching(string $state, bool $now)
     {
         Bus::fake();
         $server = $this->createServerModel();
-        $schedule = Schedule::factory()->create(['server_id' => $server->id, 'only_when_online' => true]);
+        $schedule = Schedule::factory()->create([
+            'server_id' => $server->id,
+            'only_when_online' => true,
+            'last_run_at' => CarbonImmutable::now()->subDay(),
+        ]);
+        $lastRun = $schedule->last_run_at;
         $task = Task::factory()->create(['schedule_id' => $schedule->id, 'sequence_id' => 1]);
         $this->mock(DaemonServerRepository::class, function ($mock) use ($state) {
             $mock->expects('setServer')->andReturnSelf();
@@ -267,11 +310,13 @@ class ProcessScheduleServiceTest extends IntegrationTestCase
             });
         });
 
-        $this->assertFalse($this->getService()->handle($schedule));
+        $this->assertFalse($this->getService()->handle($schedule, $now));
         Bus::assertNothingDispatched();
         $this->assertFalse($schedule->refresh()->is_processing);
         $this->assertFalse($task->refresh()->is_queued);
         $this->assertTrue($schedule->next_run_at->isFuture());
+        $this->assertEquals($lastRun, $schedule->last_run_at);
+        $this->assertNull($schedule->processing_token);
     }
 
     /**
@@ -442,7 +487,12 @@ class ProcessScheduleServiceTest extends IntegrationTestCase
 
     public static function unavailableServerDataProvider(): array
     {
-        return [['offline'], ['stopping'], ['exception']];
+        return [['offline', false], ['offline', true], ['stopping', false], ['stopping', true], ['exception', false], ['exception', true]];
+    }
+
+    public static function lastRunDataProvider(): array
+    {
+        return [[null], ['2026-01-01 12:00:00']];
     }
 
     public static function dispatchNowDataProvider(): array
