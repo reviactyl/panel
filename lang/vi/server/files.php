@@ -37,6 +37,7 @@ return [
     ],
     'new-location' => 'Vị trí mới:',
     'cancel-uploads' => 'Hủy tải lên',
+    'cancel-upload' => 'Hủy tải lên {{name}}',
     'close' => 'Đóng',
     'upload' => 'Tải lên',
     'upload-files' => 'Tải lên tệp',

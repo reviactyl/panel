@@ -37,6 +37,7 @@ return [
     ],
     'new-location' => 'Nova localização:',
     'cancel-uploads' => 'Cancelar envios',
+    'cancel-upload' => 'Cancelar envio de {{name}}',
     'close' => 'Fechar',
     'upload' => 'Fazer upload',
     'upload-files' => 'Carregar arquivos',

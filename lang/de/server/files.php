@@ -37,6 +37,7 @@ return [
     ],
     'new-location' => 'Neuer Standort:',
     'cancel-uploads' => 'Uploads abbrechen',
+    'cancel-upload' => 'Upload von {{name}} abbrechen',
     'close' => 'Schließen',
     'upload' => 'Hochladen',
     'upload-files' => 'Dateien hochladen',

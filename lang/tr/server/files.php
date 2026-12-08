@@ -37,6 +37,7 @@ return [
     ],
     'new-location' => 'Yeni konum:',
     'cancel-uploads' => 'Yüklemeleri İptal Et',
+    'cancel-upload' => '{{name}} yüklemesini iptal et',
     'close' => 'Kapat',
     'upload' => 'Yükle',
     'upload-files' => 'Dosya Yükle',

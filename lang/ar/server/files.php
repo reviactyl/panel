@@ -37,6 +37,7 @@ return [
     ],
     'new-location' => 'الموقع الجديد:',
     'cancel-uploads' => 'إلغاء التحميلات',
+    'cancel-upload' => 'إلغاء تحميل {{name}}',
     'close' => 'إغلاق',
     'upload' => 'تحميل',
     'upload-files' => 'تحميل الملفات',

@@ -37,6 +37,7 @@ return [
     ],
     'new-location' => 'ಹೊಸ ಸ್ಥಳ:',
     'cancel-uploads' => 'ಅಪ್‌ಲೋಡ್‌ಗಳನ್ನು ರದ್ದುಮಾಡಿ',
+    'cancel-upload' => '{{name}} ಅಪ್‌ಲೋಡ್ ರದ್ದುಮಾಡಿ',
     'close' => 'ಮುಚ್ಚಿ',
     'upload' => 'Upload',
     'upload-files' => 'Upload Files',

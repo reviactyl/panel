@@ -37,6 +37,7 @@ return [
     ],
     'new-location' => 'Lokasi baru:',
     'cancel-uploads' => 'Batalkan Pengunggahan',
+    'cancel-upload' => 'Batalkan unggahan {{name}}',
     'close' => 'Tutup',
     'upload' => 'Unggah',
     'upload-files' => 'Unggah Berkas',

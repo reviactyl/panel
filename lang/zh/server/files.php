@@ -37,6 +37,7 @@ return [
     ],
     'new-location' => '新地点：',
     'cancel-uploads' => '取消上传',
+    'cancel-upload' => '取消上传 {{name}}',
     'close' => '关闭',
     'upload' => '上传',
     'upload-files' => '上传文件',

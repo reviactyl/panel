@@ -1,6 +1,7 @@
 import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { createStore, StoreProvider } from 'easy-peasy';
+import { getByRole, queryByRole } from '@testing-library/dom';
 import type { AxiosProgressEvent } from 'axios';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import files from '@/state/server/files';
@@ -21,7 +22,15 @@ vi.mock('@/plugins/useFlash', () => ({
     useFlashKey: () => ({ addError: mocks.error, clearAndAddHttpError: mocks.error }),
 }));
 vi.mock('@/context/SubuserPreviewContext', () => ({ useSubuserPreview: () => ({ session: null }) }));
-vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+vi.mock('react-i18next', () => ({
+    useTranslation: () => ({
+        t: (key: string, options?: { name?: string; count?: number }) => {
+            if (key === 'uploads-tooltip') return `Uploads in progress (${options?.count}), click to view`;
+            if (key === 'cancel-upload') return `Cancel upload of ${options?.name}`;
+            return key;
+        },
+    }),
+}));
 vi.mock('@/reviactyl/elements/tooltip/Tooltip', () => ({
     default: ({ children }: { children: ReactNode }) => children,
 }));
@@ -106,12 +115,38 @@ const upload = async (directory: string, folder = false, filenames = ['config.ym
     await act(async () => input.dispatchEvent(new Event('change', { bubbles: true })));
 };
 const openUploads = async () => {
-    await act(async () => container.querySelector<HTMLButtonElement>('button:not([aria-label])')!.click());
+    await act(async () => getByRole(container, 'button', { name: /^Uploads in progress/ }).click());
 };
 const rows = () => Array.from(container.querySelectorAll('code')).map((code) => code.parentElement!);
 const cancel = async (index: number) => {
-    await act(async () => rows()[index]!.querySelector('button')!.click());
+    const row = rows()[index]!;
+    await act(async () =>
+        getByRole(row, 'button', { name: `Cancel upload of ${row.querySelector('code')!.textContent}` }).click(),
+    );
 };
+
+describe('accessible upload controls', () => {
+    it.each([false, true])('names each upload and preserves cancel-all (folder: %s)', async (folder) => {
+        await upload('/plugins/One', folder, ['config.yml', 'settings.yml']);
+        await upload('/plugins/Two', folder, ['config.yml']);
+        const count = folder ? 2 : 3;
+        expect(getByRole(container, 'button', { name: `Uploads in progress (${count}), click to view` })).toBeDefined();
+        await openUploads();
+        rows().forEach((row) => {
+            expect(
+                getByRole(row, 'button', { name: `Cancel upload of ${row.querySelector('code')!.textContent}` }),
+            ).toBeDefined();
+        });
+        await cancel(0);
+        expect(requests[0]!.signal.aborted).toBe(true);
+        expect(requests[2]!.signal.aborted).toBe(false);
+        await act(async () => getByRole(container, 'button', { name: 'cancel-uploads' }).click());
+        expect(requests.every(({ signal }) => signal.aborted)).toBe(true);
+        expect(store.getState().files.uploads).toEqual({});
+        expect(queryByRole(container, 'button', { name: /^Uploads in progress/ })).toBeNull();
+        expect(rows()).toHaveLength(0);
+    });
+});
 
 describe('overlapping upload identities', () => {
     it('keeps identical filenames in different directories independently visible and cancellable', async () => {

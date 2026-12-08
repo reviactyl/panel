@@ -37,6 +37,7 @@ return [
     ],
     'new-location' => 'Ny plats:',
     'cancel-uploads' => 'Avbryt uppladdningar',
+    'cancel-upload' => 'Avbryt uppladdning av {{name}}',
     'close' => 'Stäng',
     'upload' => 'Ladda upp',
     'upload-files' => 'Ladda upp filer',
