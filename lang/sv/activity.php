@@ -143,6 +143,7 @@ return [
             'rename' => 'Döpte om servern från :old till :new',
             'description' => 'Ändrade serverbeskrivningen från :old till :new',
             'category' => 'Ändrad serverkategori',
+            'timezone' => 'Changed the server timezone from :old to :new',
         ],
         'startup' => [
             'edit' => 'Ändrade variabeln :variable från ":old" till ":new"',
