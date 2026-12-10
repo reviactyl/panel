@@ -19,7 +19,7 @@ return [
     'cancel' => 'Cancelar',
     'create' => 'Criar',
     'rename' => 'Renomear',
-    'move' => 'Mover',
+    'move' => 'Move',
     'file-mode-label' => 'Permissões do arquivo',
     'permissions' => [
         'hint' => 'Use 3 ou 4 dígitos de 0 a 7, como 755 ou 0755.',

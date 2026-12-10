@@ -29,6 +29,7 @@ return [
     '2fa_token' => 'प्रमाणीकरण टोकन',
     'submit' => 'जमा करें',
     'close' => 'बंद करें',
+    'dismiss' => 'Dismiss',
     'settings' => 'सेटिंग्स',
     'configuration' => 'कॉन्फ़िगरेशन',
     'sftp' => 'एसएफटीपी',

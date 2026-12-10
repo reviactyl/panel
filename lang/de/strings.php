@@ -29,6 +29,7 @@ return [
     '2fa_token' => 'Authentifizierungs-Token',
     'submit' => 'Absenden',
     'close' => 'Schließen',
+    'dismiss' => 'Dismiss',
     'settings' => 'Einstellungen',
     'configuration' => 'Konfiguration',
     'sftp' => 'SFTP',

@@ -40,11 +40,7 @@ return [
     'source_link' => 'Visa källsidan',
     'github_link' => 'Visa filen på GitHub',
     'script' => 'Installationsskript',
-    'categories' => ['voice_servers' => 'Röstservrar',
-        'games' => 'Spel',
-        'applications' => 'Program',
-        'languages' => 'Språk',
-    ],
+    'categories' => ['voice_servers' => 'Röstservrar', 'games' => 'Spel', 'applications' => 'Program', 'languages' => 'Språk'],
     'errors' => [
         'duplicate_variables' => 'Den här definitionen innehåller dubbla miljövariabler. Källfilen måste rättas före import.',
         'unavailable' => 'Källan är inte tillgänglig. Försök uppdatera igen om en stund.',

@@ -84,6 +84,10 @@ return [
     'api' => [
         'resource_not_found' => 'La ressource demandée n\'existe pas sur ce serveur.',
     ],
+    'alerts' => [
+        'not_dismissible' => 'This alert cannot be dismissed.',
+        'no_action' => 'This alert does not have any buttons.',
+    ],
     'social' => [
         'unlink_only_login' => 'Vous ne pouvez pas dissocier votre seule méthode de connexion sans définir au préalable un mot de passe.',
     ],

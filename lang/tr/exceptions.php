@@ -84,6 +84,10 @@ return [
     'api' => [
         'resource_not_found' => 'İstenen kaynak bu sunucuda mevcut değil.',
     ],
+    'alerts' => [
+        'not_dismissible' => 'This alert cannot be dismissed.',
+        'no_action' => 'This alert does not have any buttons.',
+    ],
     'social' => [
         'unlink_only_login' => 'Önce bir parola belirlemeden tek giriş yönteminizin bağlantısını kesemezsiniz.',
     ],

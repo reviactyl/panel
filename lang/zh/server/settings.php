@@ -21,6 +21,17 @@ return [
         'description' => '服务器描述',
         'button' => '保存',
     ],
+    'timezone' => [
+        'title' => 'Server Timezone',
+        'label' => 'Timezone',
+        'placeholder' => 'Search timezones',
+        'default' => 'Panel default',
+        'no-results' => 'No timezones match your search.',
+        'current-time' => 'Current time',
+        'use-browser' => 'Use my timezone (:timezone)',
+        'button' => 'Save',
+        'saved' => 'The server timezone has been updated. Restart the server for its own clock to follow it.',
+    ],
     'reinstall' => [
         'title' => '重新安装服务器',
         'confirm-title' => '确认服务器重新安装',

@@ -19,7 +19,7 @@ return [
     'cancel' => '取消',
     'create' => '创造',
     'rename' => '重命名',
-    'move' => '移动',
+    'move' => 'Move',
     'file-mode-label' => '文件权限',
     'permissions' => [
         'hint' => '请使用 3 或 4 位 0 到 7 之间的数字，例如 755 或 0755。',

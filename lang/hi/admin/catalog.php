@@ -40,11 +40,7 @@ return [
     'source_link' => 'स्रोत पृष्ठ देखें',
     'github_link' => 'GitHub पर फ़ाइल देखें',
     'script' => 'इंस्टॉलेशन स्क्रिप्ट',
-    'categories' => ['voice_servers' => 'वॉइस सर्वर',
-        'games' => 'गेम',
-        'applications' => 'ऐप्लिकेशन',
-        'languages' => 'भाषाएँ',
-    ],
+    'categories' => ['voice_servers' => 'वॉइस सर्वर', 'games' => 'गेम', 'applications' => 'ऐप्लिकेशन', 'languages' => 'भाषाएँ'],
     'errors' => [
         'duplicate_variables' => 'इस परिभाषा में परिवेश चर दोहराए गए हैं। आयात करने से पहले स्रोत को ठीक करना होगा।',
         'unavailable' => 'यह स्रोत उपलब्ध नहीं है। थोड़ी देर में फिर रीफ़्रेश करें।',

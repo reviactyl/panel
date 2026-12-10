@@ -143,6 +143,7 @@ return [
             'rename' => 'Đã đổi tên máy chủ từ :old thành :new',
             'description' => 'Đã thay đổi mô tả máy chủ từ :old thành :new',
             'category' => 'Đã thay đổi danh mục máy chủ',
+            'timezone' => 'Changed the server timezone from :old to :new',
         ],
         'startup' => [
             'edit' => 'Đã thay đổi biến :variable từ ":old" thành ":new"',

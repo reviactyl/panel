@@ -84,6 +84,10 @@ return [
     'api' => [
         'resource_not_found' => 'المورد المطلوب غير موجود على هذا الخادوم.',
     ],
+    'alerts' => [
+        'not_dismissible' => 'This alert cannot be dismissed.',
+        'no_action' => 'This alert does not have any buttons.',
+    ],
     'social' => [
         'unlink_only_login' => 'لا يمكنك فك ربط طريقة تسجيل الدخول الوحيدة لديك دون تعيين كلمة مرور أولاً.',
     ],

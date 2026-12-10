@@ -143,6 +143,7 @@ return [
             'rename' => 'تمت إعادة تسمية الخادم من :old إلى :new',
             'description' => 'تم تغيير وصف الخادم من :old إلى :new',
             'category' => 'تم تغيير فئة الخادم',
+            'timezone' => 'Changed the server timezone from :old to :new',
         ],
         'startup' => [
             'edit' => 'تم تغيير المتغير :variable من `:old` إلى `:new`',

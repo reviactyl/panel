@@ -29,6 +29,7 @@ return [
     '2fa_token' => 'Jeton d\'authentification',
     'submit' => 'Soumettre',
     'close' => 'Fermer',
+    'dismiss' => 'Dismiss',
     'settings' => 'Paramètres',
     'configuration' => 'Configuration',
     'sftp' => 'SFTP',

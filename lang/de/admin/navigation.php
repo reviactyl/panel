@@ -8,6 +8,7 @@ return [
         'settings' => 'Einstellungen',
         'api' => 'Anwendungs-API',
         'activity_log' => 'Aktivitäts-Log',
+        'alerts' => 'Alerts',
         'webhooks' => 'Webhooks',
         'user_activity_metrics' => 'Standorte aktiver Nutzer',
         'user_activity_description' => 'Standort der in den letzten 30 Tagen aktiven Nutzer.',

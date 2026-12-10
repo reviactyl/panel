@@ -84,6 +84,10 @@ return [
     'api' => [
         'resource_not_found' => 'अनुरोधित संसाधन इस सर्वर पर मौजूद नहीं है।',
     ],
+    'alerts' => [
+        'not_dismissible' => 'This alert cannot be dismissed.',
+        'no_action' => 'This alert does not have any buttons.',
+    ],
     'social' => [
         'unlink_only_login' => 'आप पहले पासवर्ड सेट किए बिना अपनी एकमात्र लॉगिन विधि को अनलिंक नहीं कर सकते।',
     ],

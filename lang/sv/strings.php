@@ -29,6 +29,7 @@ return [
     '2fa_token' => 'Autentiseringstoken',
     'submit' => 'Skicka',
     'close' => 'Stäng',
+    'dismiss' => 'Dismiss',
     'settings' => 'Inställningar',
     'configuration' => 'Konfiguration',
     'sftp' => 'SFTP',

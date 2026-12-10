@@ -12,5 +12,5 @@ return [
     'contribution_description' => 'Đóng góp của bạn giúp dự án tiếp tục phát triển.',
     'footer' => 'Sự ủng hộ của bạn tạo nên khác biệt.',
     'maybe_later' => 'Để sau',
-    'never_show' => 'Đừng hiển thị lại',
+    'never_show' => "Đừng hiển thị lại",
 ];

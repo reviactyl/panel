@@ -19,7 +19,7 @@ return [
     'cancel' => 'Membatalkan',
     'create' => 'Membuat',
     'rename' => 'Ganti nama',
-    'move' => 'Bergerak',
+    'move' => 'Move',
     'file-mode-label' => 'Izin Berkas',
     'permissions' => [
         'hint' => 'Gunakan 3 atau 4 digit dari 0 hingga 7, seperti 755 atau 0755.',

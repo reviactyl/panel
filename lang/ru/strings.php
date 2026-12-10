@@ -29,6 +29,7 @@ return [
     '2fa_token' => 'Токен аутентификации',
     'submit' => 'Отправить',
     'close' => 'Закрыть',
+    'dismiss' => 'Dismiss',
     'settings' => 'Настройки',
     'configuration' => 'Конфигурация',
     'sftp' => 'SFTP',

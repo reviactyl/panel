@@ -8,6 +8,7 @@ return [
         'settings' => 'Ayarlar',
         'api' => 'Uygulama API',
         'activity_log' => 'Etkinlik Günlüğü',
+        'alerts' => 'Alerts',
         'webhooks' => 'Webhook\'lar',
         'user_activity_metrics' => 'Aktif Kullanıcı Konumları',
         'user_activity_description' => 'Son 30 gün içinde aktif olan kullanıcıların konumları.',

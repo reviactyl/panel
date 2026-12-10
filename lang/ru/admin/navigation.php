@@ -8,6 +8,7 @@ return [
         'settings' => 'Настройки',
         'api' => 'API приложения',
         'activity_log' => 'Журнал активности',
+        'alerts' => 'Alerts',
         'webhooks' => 'Вебхуки',
         'user_activity_metrics' => 'Местоположения активных пользователей',
         'user_activity_description' => 'Местоположение пользователей, активных за последние 30 дней.',

@@ -29,6 +29,7 @@ return [
     '2fa_token' => 'رمز المصادقة',
     'submit' => 'إرسال',
     'close' => 'إغلاق',
+    'dismiss' => 'Dismiss',
     'settings' => 'الإعدادات',
     'configuration' => 'التكوين',
     'sftp' => 'SFTP',
