@@ -143,6 +143,7 @@ return [
             'rename' => 'Mengubah nama server dari :old menjadi :new',
             'description' => 'Mengubah deskripsi server dari :old menjadi :new',
             'category' => 'Kategori server telah diubah',
+            'timezone' => 'Changed the server timezone from :old to :new',
         ],
         'startup' => [
             'edit' => 'Mengubah variabel :variable dari ":old" menjadi ":new"',
