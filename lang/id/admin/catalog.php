@@ -40,11 +40,7 @@ return [
     'source_link' => 'Lihat halaman sumber',
     'github_link' => 'Lihat berkas di GitHub',
     'script' => 'Skrip instalasi',
-    'categories' => ['voice_servers' => 'Server suara',
-        'games' => 'Permainan',
-        'applications' => 'Aplikasi',
-        'languages' => 'Bahasa',
-    ],
+    'categories' => ['voice_servers' => 'Server suara', 'games' => 'Permainan', 'applications' => 'Aplikasi', 'languages' => 'Bahasa'],
     'errors' => [
         'duplicate_variables' => 'Definisi ini berisi variabel lingkungan duplikat. Sumbernya harus diperbaiki sebelum dapat diimpor.',
         'unavailable' => 'Sumber ini tidak tersedia. Coba segarkan lagi sebentar lagi.',
