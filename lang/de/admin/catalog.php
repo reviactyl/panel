@@ -40,11 +40,7 @@ return [
     'source_link' => 'Quellseite ansehen',
     'github_link' => 'Datei auf GitHub ansehen',
     'script' => 'Installationsskript',
-    'categories' => ['voice_servers' => 'Sprachserver',
-        'games' => 'Spiele',
-        'applications' => 'Anwendungen',
-        'languages' => 'Sprachen',
-    ],
+    'categories' => ['voice_servers' => 'Sprachserver', 'games' => 'Spiele', 'applications' => 'Anwendungen', 'languages' => 'Sprachen'],
     'errors' => [
         'duplicate_variables' => 'Diese Definition enthält doppelte Umgebungsvariablen. Die Quelle muss vor dem Import korrigiert werden.',
         'unavailable' => 'Diese Quelle ist nicht verfügbar. Versuche die Aktualisierung in Kürze erneut.',
