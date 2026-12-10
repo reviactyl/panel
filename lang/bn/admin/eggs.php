@@ -3,12 +3,12 @@
 return [
 
     'tabs' => [
-        'configuration' => '',
+        'configuration' => 'Egg Configuration',
     ],
 
     'sections' => [
         'configuration' => [
-            'title' => '',
+            'title' => 'Configuration',
         ],
         'identity' => [
             'title' => 'পরিচিতি',
