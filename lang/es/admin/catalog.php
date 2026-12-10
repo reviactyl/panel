@@ -40,11 +40,7 @@ return [
     'source_link' => 'Ver página de origen',
     'github_link' => 'Ver archivo en GitHub',
     'script' => 'Script de instalación',
-    'categories' => ['voice_servers' => 'Servidores de voz',
-        'games' => 'Juegos',
-        'applications' => 'Aplicaciones',
-        'languages' => 'Lenguajes',
-    ],
+    'categories' => ['voice_servers' => 'Servidores de voz', 'games' => 'Juegos', 'applications' => 'Aplicaciones', 'languages' => 'Lenguajes'],
     'errors' => [
         'duplicate_variables' => 'Esta definición contiene variables de entorno duplicadas. Debe corregirse el archivo de origen antes de importarlo.',
         'unavailable' => 'Esta fuente no está disponible. Reintenta la actualización en unos momentos.',
