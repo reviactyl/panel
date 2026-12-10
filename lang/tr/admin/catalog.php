@@ -40,11 +40,7 @@ return [
     'source_link' => 'Kaynak sayfasını görüntüle',
     'github_link' => 'Dosyayı GitHub’da görüntüle',
     'script' => 'Kurulum betiği',
-    'categories' => ['voice_servers' => 'Ses sunucuları',
-        'games' => 'Oyunlar',
-        'applications' => 'Uygulamalar',
-        'languages' => 'Diller',
-    ],
+    'categories' => ['voice_servers' => 'Ses sunucuları', 'games' => 'Oyunlar', 'applications' => 'Uygulamalar', 'languages' => 'Diller'],
     'errors' => [
         'duplicate_variables' => 'Bu tanım yinelenen ortam değişkenleri içeriyor. İçe aktarılmadan önce kaynak düzeltilmelidir.',
         'unavailable' => 'Bu kaynak kullanılamıyor. Biraz sonra yenilemeyi tekrar deneyin.',
