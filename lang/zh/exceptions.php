@@ -84,6 +84,10 @@ return [
     'api' => [
         'resource_not_found' => '请求的资源在此服务器上不存在。',
     ],
+    'alerts' => [
+        'not_dismissible' => 'This alert cannot be dismissed.',
+        'no_action' => 'This alert does not have any buttons.',
+    ],
     'social' => [
         'unlink_only_login' => '在未先设置密码的情况下，无法解除你唯一的登录方式。',
     ],
