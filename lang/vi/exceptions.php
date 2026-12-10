@@ -84,6 +84,10 @@ return [
     'api' => [
         'resource_not_found' => 'Tài nguyên được yêu cầu không tồn tại trên máy chủ này.',
     ],
+    'alerts' => [
+        'not_dismissible' => 'This alert cannot be dismissed.',
+        'no_action' => 'This alert does not have any buttons.',
+    ],
     'social' => [
         'unlink_only_login' => 'Bạn không thể hủy liên kết phương thức đăng nhập duy nhất của mình nếu không đặt mật khẩu trước.',
     ],
