@@ -40,11 +40,7 @@ return [
     'source_link' => 'عرض صفحة المصدر',
     'github_link' => 'عرض الملف على GitHub',
     'script' => 'برنامج التثبيت',
-    'categories' => ['voice_servers' => 'خوادم الصوت',
-        'games' => 'الألعاب',
-        'applications' => 'التطبيقات',
-        'languages' => 'اللغات',
-    ],
+    'categories' => ['voice_servers' => 'خوادم الصوت', 'games' => 'الألعاب', 'applications' => 'التطبيقات', 'languages' => 'اللغات'],
     'errors' => [
         'duplicate_variables' => 'يحتوي هذا التعريف على متغيرات بيئة مكررة. يجب تصحيح المصدر قبل استيراده.',
         'unavailable' => 'هذا المصدر غير متاح. أعد محاولة التحديث بعد قليل.',
