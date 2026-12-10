@@ -12,5 +12,5 @@ return [
     'contribution_description' => '您的支持将帮助项目继续前进。',
     'footer' => '您的支持意义非凡。',
     'maybe_later' => '稍后再说',
-    'never_show' => '不再显示',
+    'never_show' => "不再显示",
 ];
