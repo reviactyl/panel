@@ -40,11 +40,7 @@ return [
     'source_link' => 'উৎসের পৃষ্ঠা দেখুন',
     'github_link' => 'GitHub-এ ফাইল দেখুন',
     'script' => 'ইনস্টলেশন স্ক্রিপ্ট',
-    'categories' => ['voice_servers' => 'ভয়েস সার্ভার',
-        'games' => 'গেম',
-        'applications' => 'অ্যাপ্লিকেশন',
-        'languages' => 'ভাষা',
-    ],
+    'categories' => ['voice_servers' => 'ভয়েস সার্ভার', 'games' => 'গেম', 'applications' => 'অ্যাপ্লিকেশন', 'languages' => 'ভাষা'],
     'errors' => [
         'duplicate_variables' => 'এই সংজ্ঞায় একই পরিবেশ ভেরিয়েবল একাধিকবার রয়েছে। ইমপোর্ট করার আগে উৎসটি সংশোধন করতে হবে।',
         'unavailable' => 'এই উৎস উপলব্ধ নয়। কিছুক্ষণ পরে আবার রিফ্রেশ করুন।',
