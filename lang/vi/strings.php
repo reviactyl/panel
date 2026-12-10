@@ -29,6 +29,7 @@ return [
     '2fa_token' => 'Mã xác thực',
     'submit' => 'Nộp',
     'close' => 'Đóng',
+    'dismiss' => 'Dismiss',
     'settings' => 'Cài đặt',
     'configuration' => 'Cấu hình',
     'sftp' => 'SFTP',
