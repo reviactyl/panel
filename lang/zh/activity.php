@@ -143,6 +143,7 @@ return [
             'rename' => '将服务器名称从 :old 重命名为 :new',
             'description' => '将服务器描述从 :old 更改为 :new',
             'category' => '更改了服务器类别',
+            'timezone' => 'Changed the server timezone from :old to :new',
         ],
         'startup' => [
             'edit' => '将 :variable 变量从 ":old" 更改为 ":new"',
