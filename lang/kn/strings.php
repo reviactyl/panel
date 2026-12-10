@@ -29,6 +29,7 @@ return [
     '2fa_token' => 'ದೃಢೀಕರಣ ಟೋಕನ್',
     'submit' => 'ಸಲ್ಲಿಸಿ',
     'close' => 'ಮುಚ್ಚಿ',
+    'dismiss' => 'Dismiss',
     'settings' => 'ಸೆಟ್ಟಿಂಗ್‌ಗಳು',
     'configuration' => 'ಸಂರಚನೆ',
     'sftp' => 'SFTP',
