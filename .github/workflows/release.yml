@@ -194,7 +194,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          rm -rf node_modules vendor tests CONTRIBUTING.md phpunit.xml
+          rm -rf node_modules vendor tests CONTRIBUTING.md phpunit.xml crowdin.yml
 
           tar -czf panel.tar.gz \
             * \
