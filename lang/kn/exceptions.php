@@ -84,6 +84,10 @@ return [
     'api' => [
         'resource_not_found' => 'ವಿನಂತಿಸಿದ ಸಂಪನ್ಮೂಲವು ಈ ಸರ್ವರ್‌ನಲ್ಲಿ ಅಸ್ತಿತ್ವದಲ್ಲಿಲ್ಲ.',
     ],
+    'alerts' => [
+        'not_dismissible' => 'This alert cannot be dismissed.',
+        'no_action' => 'This alert does not have any buttons.',
+    ],
     'social' => [
         'unlink_only_login' => 'ಪಾಸ್ವರ್ಡ್ ಅನ್ನು ಮೊದಲು ಹೊಂದಿಸದೆ ನಿಮ್ಮ ಏಕೈಕ ಲಾಗಿನ್ ವಿಧಾನವನ್ನು ನೀವು ಅನ್ಲಿಂಕ್ ಮಾಡಲು ಸಾಧ್ಯವಿಲ್ಲ.',
     ],
