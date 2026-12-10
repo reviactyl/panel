@@ -143,6 +143,7 @@ return [
             'rename' => 'ಸರ್ವರ್ ಅನ್ನು :old ನಿಂದ :new ಗೆ ಮರುಹೆಸರಿಸಲಾಗಿದೆ',
             'description' => 'ಸರ್ವರ್ ವಿವರಣೆಯನ್ನು :old ನಿಂದ :new ಗೆ ಬದಲಾಯಿಸಲಾಗಿದೆ',
             'category' => 'Changed server category',
+            'timezone' => 'Changed the server timezone from :old to :new',
         ],
         'startup' => [
             'edit' => ':variable ವೇರಿಯೇಬಲ್ ಅನ್ನು ":old" ನಿಂದ ":new" ಗೆ ಬದಲಾಯಿಸಲಾಗಿದೆ',
