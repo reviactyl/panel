@@ -29,6 +29,7 @@ return [
     '2fa_token' => 'Token Otentikasi',
     'submit' => 'Kirim',
     'close' => 'Tutup',
+    'dismiss' => 'Dismiss',
     'settings' => 'Pengaturan',
     'configuration' => 'Konfigurasi',
     'sftp' => 'SFTP',
