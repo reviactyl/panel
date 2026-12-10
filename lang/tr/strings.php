@@ -29,6 +29,7 @@ return [
     '2fa_token' => 'Doğrulama Jetonu',
     'submit' => 'Gönder',
     'close' => 'Kapat',
+    'dismiss' => 'Dismiss',
     'settings' => 'Ayarlar',
     'configuration' => 'Yapılandırma',
     'sftp' => 'SFTP',
