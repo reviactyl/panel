@@ -40,11 +40,7 @@ return [
     'source_link' => '查看来源页面',
     'github_link' => '在 GitHub 上查看文件',
     'script' => '安装脚本',
-    'categories' => ['voice_servers' => '语音服务器',
-        'games' => '游戏',
-        'applications' => '应用',
-        'languages' => '语言',
-    ],
+    'categories' => ['voice_servers' => '语音服务器', 'games' => '游戏', 'applications' => '应用', 'languages' => '语言'],
     'errors' => [
         'duplicate_variables' => '此定义包含重复的环境变量。必须先修正源文件才能导入。',
         'unavailable' => '此来源不可用。请稍后重试刷新。',
