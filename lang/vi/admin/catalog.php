@@ -40,11 +40,7 @@ return [
     'source_link' => 'Xem trang nguồn',
     'github_link' => 'Xem tệp trên GitHub',
     'script' => 'Tập lệnh cài đặt',
-    'categories' => ['voice_servers' => 'Máy chủ thoại',
-        'games' => 'Trò chơi',
-        'applications' => 'Ứng dụng',
-        'languages' => 'Ngôn ngữ',
-    ],
+    'categories' => ['voice_servers' => 'Máy chủ thoại', 'games' => 'Trò chơi', 'applications' => 'Ứng dụng', 'languages' => 'Ngôn ngữ'],
     'errors' => [
         'duplicate_variables' => 'Định nghĩa này chứa các biến môi trường trùng lặp. Cần sửa nguồn trước khi nhập.',
         'unavailable' => 'Nguồn này không khả dụng. Hãy thử làm mới lại sau ít phút.',
