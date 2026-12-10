@@ -40,11 +40,7 @@ return [
     'source_link' => 'ಮೂಲ ಪುಟ ನೋಡಿ',
     'github_link' => 'GitHub ನಲ್ಲಿ ಫೈಲ್ ನೋಡಿ',
     'script' => 'ಅನುಸ್ಥಾಪನಾ ಸ್ಕ್ರಿಪ್ಟ್',
-    'categories' => ['voice_servers' => 'ಧ್ವನಿ ಸರ್ವರ್‌ಗಳು',
-        'games' => 'ಆಟಗಳು',
-        'applications' => 'ಅಪ್ಲಿಕೇಶನ್‌ಗಳು',
-        'languages' => 'ಭಾಷೆಗಳು',
-    ],
+    'categories' => ['voice_servers' => 'ಧ್ವನಿ ಸರ್ವರ್‌ಗಳು', 'games' => 'ಆಟಗಳು', 'applications' => 'ಅಪ್ಲಿಕೇಶನ್‌ಗಳು', 'languages' => 'ಭಾಷೆಗಳು'],
     'errors' => [
         'duplicate_variables' => 'ಈ ವ್ಯಾಖ್ಯಾನದಲ್ಲಿ ಪರಿಸರ ವೇರಿಯಬಲ್‌ಗಳು ಪುನರಾವರ್ತಿತವಾಗಿವೆ. ಆಮದು ಮಾಡುವ ಮೊದಲು ಮೂಲವನ್ನು ಸರಿಪಡಿಸಬೇಕು.',
         'unavailable' => 'ಈ ಮೂಲ ಲಭ್ಯವಿಲ್ಲ. ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ರಿಫ್ರೆಶ್ ಮಾಡಿ.',
