@@ -12,5 +12,5 @@ return [
     'contribution_description' => 'Ditt bidrag hjälper projektet framåt.',
     'footer' => 'Ditt stöd gör skillnad.',
     'maybe_later' => 'Kanske senare',
-    'never_show' => "Visa inte igen",
+    'never_show' => 'Visa inte igen',
 ];

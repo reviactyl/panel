@@ -12,5 +12,5 @@ return [
     'contribution_description' => 'Kontribusi Anda membantu proyek ini terus berkembang.',
     'footer' => 'Dukungan Anda sangat berarti.',
     'maybe_later' => 'Mungkin nanti',
-    'never_show' => "Jangan tampilkan lagi",
+    'never_show' => 'Jangan tampilkan lagi',
 ];

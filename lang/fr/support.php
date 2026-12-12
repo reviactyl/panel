@@ -12,5 +12,5 @@ return [
     'contribution_description' => 'Votre contribution aide le projet à avancer.',
     'footer' => 'Votre soutien fait la différence.',
     'maybe_later' => 'Peut-être plus tard',
-    'never_show' => "Ne plus afficher",
+    'never_show' => 'Ne plus afficher',
 ];
