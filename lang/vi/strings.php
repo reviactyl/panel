@@ -97,7 +97,7 @@ return [
     'save' => 'Cứu',
     'file-name' => 'Tên tệp',
     'file-name-description' => 'Nhập tên mà tập tin này sẽ được lưu dưới dạng.',
-    'copyright' => '&copy; :năm Phần mềm Reviactyl™',
+    'copyright' => '&copy; :year Reviactyl™ Software',
     'server-status' => 'Trạng thái máy chủ',
     'status-unavailable' => 'Không khả dụng',
     'loading-server-status' => 'Đang tải trạng thái máy chủ...',

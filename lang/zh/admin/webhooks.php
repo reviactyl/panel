@@ -94,7 +94,7 @@ return [
     'summary' => [
         'model' => ':label: :name',
         'activity' => ':actor: :label',
-        'activity_on' => ':actor: :标签 (:主题)',
+        'activity_on' => ':actor: :label (:subjects)',
         'system' => '系统',
     ],
 

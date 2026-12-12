@@ -125,7 +125,7 @@ return [
 
     'table' => [
         'health' => 'Состояние',
-        'health_http_status' => 'HTTP: статус',
+        'health_http_status' => 'HTTP :status',
         'health_check_console' => 'проверьте консоль браузера',
         'health_agent_outdated' => 'Агент устарел. Доступна версия v:version. Нажмите здесь, чтобы обновить агент.',
         'id' => 'Идентификатор',

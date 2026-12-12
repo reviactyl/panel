@@ -397,7 +397,7 @@ return [
             ],
             'external_identifier' => [
                 'label' => 'Extern identifierare',
-                'helper' => 'Lämna tomt för att inte tilldela en extern identifierare. Det externa ID:t ska vara unikt för denna server.',
+                'helper' => 'Leave empty to not assign an external identifier. The external ID should be unique to this server.',
             ],
             'game_port' => [
                 'label' => 'Spelport',

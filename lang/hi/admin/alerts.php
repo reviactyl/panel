@@ -154,6 +154,6 @@ return [
         'button_url' => 'http:// या https:// से शुरू होने वाला पूरा URL, mailto: लिंक, या / से शुरू होने वाला पथ उपयोग करें।',
     ],
 
-    'copy_suffix' => ':नाम (प्रतिलिपि)',
+    'copy_suffix' => ':name (copy)',
 
 ];

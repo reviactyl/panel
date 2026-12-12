@@ -97,7 +97,7 @@ return [
     'save' => 'Sauvegarder',
     'file-name' => 'Nom de fichier',
     'file-name-description' => 'Entrez le nom sous lequel ce fichier doit être enregistré.',
-    'copyright' => '&copy; :année Logiciel Reviactyl™',
+    'copyright' => '&copy; :year Reviactyl™ Software',
     'server-status' => 'Statut du serveur',
     'status-unavailable' => 'Indisponible',
     'loading-server-status' => 'Chargement de l\'état du serveur...',

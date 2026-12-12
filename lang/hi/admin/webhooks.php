@@ -92,9 +92,9 @@ return [
     ],
 
     'summary' => [
-        'model' => ':label: नाम',
-        'activity' => ':actor: :लेबल',
-        'activity_on' => ':actor: :विषय (:विषय)',
+        'model' => ':label: :name',
+        'activity' => ':actor: :label',
+        'activity_on' => ':actor: :label (:subjects)',
         'system' => 'सिस्टम',
     ],
 

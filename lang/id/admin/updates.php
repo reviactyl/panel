@@ -41,7 +41,7 @@ return [
     'already_running' => 'Pembaruan untuk komponen ini sedang dilakukan.',
     'panel_queued' => 'Pembaruan Panel telah dimasukkan ke dalam antrian.',
     'agent_queued' => 'Pembaruan untuk :name telah dimasukkan ke dalam antrian.',
-    'agents_queued' => ':jumlah Pembaruan agen telah dimasukkan ke dalam antrian.',
+    'agents_queued' => ':count Agent update(s) were queued.',
     'no_agents_queued' => 'Tidak ditemukan pembaruan Agen yang memenuhi syarat.',
     'empty' => 'Belum ada node Agen yang dikonfigurasi.',
     'status' => [
