@@ -18,7 +18,7 @@ return [
             'description' => 'Docker-bilderna tillgängliga för servrar som använder detta ägg. Ange en per rad.',
         ],
         'process_management' => [
-            'title' => 'Process Management',
+            'title' => 'Processhantering',
         ],
         'variables' => [
             'title' => 'Variabler',
