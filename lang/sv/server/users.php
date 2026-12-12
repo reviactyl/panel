@@ -25,7 +25,7 @@ return [
     'email-valid' => 'En giltig e-postadress måste anges.',
     'preset-select' => 'Välj en förinställning...',
     'preset-full-access' => 'Full åtkomst (välj alla)',
-    'preset-power-user' => 'Power User (Control + Files + Backups)',
+    'preset-power-user' => 'Avancerad användare (Kontroll + Filer + Säkerhetskopior)',
     'preset-moderator' => 'Moderator (Control + Användare)',
     'preset-viewer' => 'Viewer (skrivskyddad)',
     'preset-no-access' => 'Ingen åtkomst (Välj Ingen)',
