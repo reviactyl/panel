@@ -2,82 +2,82 @@
 
 return [
     'meta' => [
-        'title' => 'Welcome to Reviactyl',
+        'title' => 'Selamat datang di Reviactyl',
     ],
 
     'language' => [
-        'label' => 'Language',
+        'label' => 'Bahasa',
     ],
 
     'migration' => [
-        'title' => 'Migration in progress',
-        'message' => 'Do not refresh or exit this page...',
+        'title' => 'Migrasi sedang berlangsung',
+        'message' => 'Jangan menyegarkan atau menutup halaman ini...',
     ],
 
     'progress' => [
-        'step' => 'Step :step',
+        'step' => 'Langkah :langkah',
     ],
 
     'brand' => [
-        'title' => 'Reviactyl Panel (Fission Falcon)',
-        'art_alt' => 'Fission Falcon Artwork',
+        'title' => 'Panel Reviactyl (Fission Falcon)',
+        'art_alt' => 'Karya Seni Fission Falcon',
     ],
 
     'welcome' => [
-        'message' => 'To proceed with the installation, click the button below.',
+        'message' => 'Untuk melanjutkan proses instalasi, klik tombol di bawah ini.',
     ],
 
     'finish' => [
-        'message' => 'To finish the installation, click the button below.',
+        'message' => 'Untuk menyelesaikan proses instalasi, klik tombol di bawah ini.',
     ],
 
     'sections' => [
-        'application' => 'Application Configuration',
-        'database' => 'Database Configuration',
-        'user' => 'User Configuration',
-        'mail' => 'Mail Settings',
+        'application' => 'Konfigurasi Aplikasi',
+        'database' => 'Konfigurasi Basis Data',
+        'user' => 'Konfigurasi Pengguna',
+        'mail' => 'Pengaturan Email',
     ],
 
     'fields' => [
-        'application_url' => 'Application URL',
-        'cache_driver' => 'Cache driver',
-        'database_name' => 'Database name',
-        'driver' => 'Driver',
+        'application_url' => 'URL Aplikasi',
+        'cache_driver' => 'Driver cache',
+        'database_name' => 'Nama basis data',
+        'driver' => 'Pengemudi',
         'email' => 'Email',
-        'enable_settings_editor' => 'Enable settings editor',
-        'encryption' => 'Encryption',
-        'endpoint' => 'Endpoint',
-        'first_name' => 'First name',
-        'from_email' => 'From email',
-        'from_name' => 'From name',
-        'host' => 'Host',
+        'enable_settings_editor' => 'Aktifkan editor pengaturan',
+        'encryption' => 'Enkripsi',
+        'endpoint' => 'Titik akhir',
+        'first_name' => 'Nama depan',
+        'from_email' => 'Dari email',
+        'from_name' => 'Dari nama',
+        'host' => 'Pembawa Acara',
         'host_domain' => 'Host / Domain',
-        'icon_url' => 'Icon URL',
-        'last_name' => 'Last name',
-        'logo_url' => 'Logo URL',
-        'password' => 'Password',
-        'password_secret' => 'Password / Secret',
-        'port' => 'Port',
-        'queue_driver' => 'Queue driver',
-        'redis_host' => 'Redis host',
-        'redis_password' => 'Redis password',
-        'redis_port' => 'Redis port',
-        'send_telemetry' => 'Send anonymous telemetry',
-        'service_author_email' => 'Service author email',
-        'session_driver' => 'Session driver',
-        'sqlite_database_path' => 'SQLite database path',
-        'timezone' => 'Timezone',
-        'username' => 'Username',
+        'icon_url' => 'URL ikon',
+        'last_name' => 'Nama keluarga',
+        'logo_url' => 'URL Logo',
+        'password' => 'Kata sandi',
+        'password_secret' => 'Kata Sandi / Rahasia',
+        'port' => 'Pelabuhan',
+        'queue_driver' => 'Pengemudi antrian',
+        'redis_host' => 'Host Redis',
+        'redis_password' => 'Kata sandi Redis',
+        'redis_port' => 'Port Redis',
+        'send_telemetry' => 'Kirim data telemetri secara anonim',
+        'service_author_email' => 'Alamat email penulis layanan',
+        'session_driver' => 'Driver sesi',
+        'sqlite_database_path' => 'Jalur basis data SQLite',
+        'timezone' => 'Zona waktu',
+        'username' => 'Nama Pengguna',
     ],
 
     'options' => [
-        'none' => 'None',
+        'none' => 'Tidak ada',
     ],
 
     'actions' => [
-        'continue' => 'Continue',
-        'finish' => 'Finish Installation',
-        'proceed' => 'Proceed...',
-        'skip' => 'Skip...',
+        'continue' => 'Lanjutkan',
+        'finish' => 'Selesaikan Pemasangan',
+        'proceed' => 'Lanjutkan...',
+        'skip' => 'Lewati...',
     ],
 ];
