@@ -39,7 +39,7 @@ return [
         'loading' => 'Yükleniyor...',
         'social' => [
             'title' => 'Sosyal Girişler',
-            'date_format' => 'd MMMM yyyy',
+            'date_format' => 'MMM d, yyyy',
             'unlink' => [
                 'title' => 'Hesap Bağlantısını Kes',
                 'confirm' => ':provider hesabınızın bağlantısını kesmek istediğinizden emin misiniz? Artık oturum açmak için kullanamayacaksınız.',

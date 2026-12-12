@@ -39,7 +39,7 @@ return [
         'loading' => 'Laddar',
         'social' => [
             'title' => 'Sociala inloggningar',
-            'date_format' => 'MMM dd, yyyy',
+            'date_format' => 'MMM d, yyyy',
             'unlink' => [
                 'title' => 'Koppla bort konto',
                 'confirm' => 'Är du säker på att du vill koppla bort ditt :provider-konto? Du kommer inte längre att kunna använda det för att logga in.',

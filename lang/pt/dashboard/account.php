@@ -39,7 +39,7 @@ return [
         'loading' => 'Carregando...',
         'social' => [
             'title' => 'Logins sociais',
-            'date_format' => 'do MMM, yyyy',
+            'date_format' => 'MMM d, yyyy',
             'unlink' => [
                 'title' => 'Desvincular conta',
                 'confirm' => 'Tem certeza de que deseja desvincular sua conta :provider? Você não poderá mais usá-la para fazer login.',
