@@ -35,7 +35,7 @@ return [
 
     'import' => [
         'file_label' => 'Äggfil (JSON)',
-        'nest_label' => 'Associated Nest',
+        'nest_label' => 'Tillhörande bo',
         'file_not_found' => 'Filen hittades inte',
         'file_not_found_body' => 'Det gick inte att hitta den uppladdade filen.',
         'invalid_format' => 'Ogiltigt filformat',
