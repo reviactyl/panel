@@ -2,8 +2,9 @@ import type { HTMLAttributes, ReactNode } from 'react';
 import { Fragment, forwardRef, useCallback, useEffect, useMemo, useState } from 'react';
 import Spinner from '@/reviactyl/elements/Spinner';
 import FadeTransition from '@/reviactyl/elements/transitions/FadeTransition';
-import { Dialog } from '@headlessui/react';
+import { Dialog, DialogTitle, DialogPanel } from '@headlessui/react';
 import { useTranslation } from 'react-i18next';
+import { FaXmark } from 'react-icons/fa6';
 
 export interface RequiredModalProps {
     children?: ReactNode;
@@ -76,9 +77,9 @@ const ModalDialog = forwardRef<HTMLDivElement, ModalDialogProps>(function ModalD
                 }
             }}
         >
-            <Dialog.Title as='span' className='sr-only'>
+            <DialogTitle as='span' className='sr-only'>
                 {accessibleName ?? title}
-            </Dialog.Title>
+            </DialogTitle>
             {children}
         </Dialog>
     );
@@ -137,7 +138,7 @@ function Modal({
                         }
                     }}
                 >
-                    <Dialog.Panel
+                    <DialogPanel
                         className={`relative m-auto mb-auto flex max-h-[calc(100vh-8rem)] w-full max-w-[95%] flex-col ${
                             sizes[size]
                         } ${top ? 'mt-[20%] md:mt-[10%]' : ''}`}
@@ -161,26 +162,13 @@ function Modal({
                             <button
                                 type='button'
                                 aria-label={t('close')}
-                                className='absolute -top-10 end-0 cursor-pointer p-2 text-gray-200 transition-all duration-150 ease-linear hover:rotate-90 hover:text-gray-50 [&>svg]:h-6 [&>svg]:w-6'
+                                className='absolute -top-10 inset-e-0 cursor-pointer p-2 text-gray-200 transition-all duration-150 ease-linear hover:rotate-90 hover:text-gray-50 [&>svg]:h-6 [&>svg]:w-6'
                                 onClick={() => setRender(false)}
                             >
-                                <svg
-                                    xmlns='http://www.w3.org/2000/svg'
-                                    fill='none'
-                                    viewBox='0 0 24 24'
-                                    stroke='currentColor'
-                                    aria-hidden
-                                >
-                                    <path
-                                        strokeLinecap='round'
-                                        strokeLinejoin='round'
-                                        strokeWidth='2'
-                                        d='M6 18L18 6M6 6l12 12'
-                                    />
-                                </svg>
+                                <FaXmark />
                             </button>
                         )}
-                    </Dialog.Panel>
+                    </DialogPanel>
                 </ModalMask>
             </ModalDialog>
         </FadeTransition>
