@@ -143,7 +143,7 @@ return [
             'rename' => 'Servidor renomeado de :old para :new',
             'description' => 'Descrição do servidor alterada de :old para :new',
             'category' => 'Alteração da categoria do servidor',
-            'timezone' => 'Changed the server timezone from :old to :new',
+            'timezone' => 'Alterei o fuso horário do servidor de :old para :new',
         ],
         'startup' => [
             'edit' => 'Variável :variable alterada de ":old" para ":new"',

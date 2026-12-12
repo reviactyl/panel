@@ -23,7 +23,7 @@ return [
     ],
 
     'placeholders' => [
-        'name' => 'Production MySQL',
+        'name' => 'Производственная среда MySQL',
     ],
 
     'helpers' => [
@@ -36,7 +36,7 @@ return [
     ],
 
     'columns' => [
-        'id' => 'ID',
+        'id' => 'Идентификатор',
         'name' => 'Название',
         'host' => 'Хост',
         'port' => 'Порт',

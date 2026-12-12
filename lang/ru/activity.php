@@ -143,7 +143,7 @@ return [
             'rename' => 'Сервер переименован с :old на :new',
             'description' => 'Описание сервера изменено с :old на :new',
             'category' => 'Изменена категория сервера',
-            'timezone' => 'Changed the server timezone from :old to :new',
+            'timezone' => 'Изменил часовой пояс сервера с :old на :new',
         ],
         'startup' => [
             'edit' => 'Переменная :variable изменена с ":old" на ":new"',

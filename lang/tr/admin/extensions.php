@@ -8,7 +8,7 @@ return [
 
     'columns' => [
         'icon' => 'Simge',
-        'id' => 'ID',
+        'id' => 'Kimlik',
         'name' => 'İsim',
         'version' => 'Sürüm',
         'author' => 'Yazar',
