@@ -70,8 +70,8 @@ return [
         'subuser' => 'Субпользователь',
         'node' => 'Узел',
         'location' => 'Локация',
-        'nest' => 'Nest',
-        'egg' => 'Egg',
+        'nest' => 'Гнездо',
+        'egg' => 'Яйцо',
         'mount' => 'Точка монтирования',
         'database_host' => 'Хост баз данных',
         'database' => 'База данных',
@@ -92,7 +92,7 @@ return [
     ],
 
     'summary' => [
-        'model' => ':label: :name',
+        'model' => ':label: :имя',
         'activity' => ':actor: :label',
         'activity_on' => ':actor: :label (:subjects)',
         'system' => 'Система',
