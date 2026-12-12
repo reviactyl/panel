@@ -12,5 +12,5 @@ return [
     'contribution_description' => 'Katkınız projenin ilerlemesine yardımcı olur.',
     'footer' => 'Desteğiniz fark yaratıyor.',
     'maybe_later' => 'Belki daha sonra',
-    'never_show' => "Bir daha gösterme",
+    'never_show' => 'Bir daha gösterme',
 ];
