@@ -125,7 +125,7 @@ return [
 
     'table' => [
         'health' => 'स्वास्थ्य',
-        'health_http_status' => 'HTTP :स्थिति',
+        'health_http_status' => 'HTTP :status',
         'health_check_console' => 'ब्राउज़र कंसोल की जाँच करें',
         'health_agent_outdated' => 'एजेंट पुराना हो गया है। v:version उपलब्ध है। एजेंट को अपडेट करने के लिए यहां क्लिक करें।',
         'id' => 'आईडी',

@@ -125,7 +125,7 @@ return [
 
     'table' => [
         'health' => 'صحة',
-        'health_http_status' => 'HTTP: الحالة',
+        'health_http_status' => 'HTTP :status',
         'health_check_console' => 'تحقق من وحدة تحكم المتصفح',
         'health_agent_outdated' => 'الوكيل قديم. الإصدار v:version متاح. انقر هنا لتحديث الوكيل.',
         'id' => 'المعرف',

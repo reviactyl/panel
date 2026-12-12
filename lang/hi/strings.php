@@ -97,7 +97,7 @@ return [
     'save' => 'सहेजें',
     'file-name' => 'फ़ाइल का नाम',
     'file-name-description' => 'वह नाम दर्ज करें जिसके रूप में इस फ़ाइल को सहेजा जाना चाहिए।',
-    'copyright' => '&copy; :वर्ष Reviactyl™ सॉफ़्टवेयर',
+    'copyright' => '&copy; :year Reviactyl™ Software',
     'server-status' => 'सर्वर की स्थिति',
     'status-unavailable' => 'अनुपलब्ध',
     'loading-server-status' => 'सर्वर स्थिति लोड हो रही है...',

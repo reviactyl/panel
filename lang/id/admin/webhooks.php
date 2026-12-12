@@ -88,13 +88,13 @@ return [
     ],
 
     'events' => [
-        'model' => ':sumber daya :tindakan',
+        'model' => ':resource :action',
     ],
 
     'summary' => [
-        'model' => ':label: :nama',
+        'model' => ':label: :name',
         'activity' => ':actor: :label',
-        'activity_on' => ':actor: :label (:topik)',
+        'activity_on' => ':actor: :label (:subjects)',
         'system' => 'Sistem',
     ],
 

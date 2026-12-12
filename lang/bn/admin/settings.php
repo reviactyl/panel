@@ -79,7 +79,7 @@ return [
         'disabled' => 'নিষ্ক্রিয়',
         'key-label' => 'সাইট কী',
         'secret-label' => 'সিক্রেট কী',
-        'recaptcha-alert' => 'আপনি বর্তমানে এই প্যানেলের সাথে দেওয়া reCAPTCHA key ব্যবহার করছেন। উন্নত নিরাপত্তার জন্য আপনার ওয়েবসাইটের জন্য নতুন invisible reCAPTCHA key তৈরি করার পরামর্শ দেওয়া হচ্ছে।',
+        'recaptcha-alert' => 'You are currently using reCAPTCHA keys that were shipped with this Panel. For improved security it is recommended to :a generate new invisible reCAPTCHA keys :aclose that are tied specifically to your website.',
         'http-label' => 'HTTP সংযোগ',
         'timeout-label' => 'সংযোগ টাইমআউট',
         'request-label' => 'রেকুয়েস্ট টাইমআউট',

@@ -41,7 +41,7 @@ return [
     'already_running' => 'Já está em andamento uma atualização para esse componente.',
     'panel_queued' => 'A atualização do Painel foi colocada na fila.',
     'agent_queued' => 'A atualização para :name foi colocada na fila.',
-    'agents_queued' => ':contagem Atualizações do agente foram colocadas na fila.',
+    'agents_queued' => ':count Agent update(s) were queued.',
     'no_agents_queued' => 'Não foram encontradas atualizações de agentes elegíveis.',
     'empty' => 'Ainda não há nós de agente configurados.',
     'status' => [

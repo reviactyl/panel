@@ -41,7 +41,7 @@ return [
     'already_running' => 'يجري حالياً تحديث هذا المكون.',
     'panel_queued' => 'تم وضع تحديث «Panel» في قائمة الانتظار.',
     'agent_queued' => 'تم إدراج تحديث :name في قائمة الانتظار.',
-    'agents_queued' => ':تم إدراج عدد تحديثات الوكيل في قائمة الانتظار.',
+    'agents_queued' => ':count Agent update(s) were queued.',
     'no_agents_queued' => 'لم يتم العثور على أي تحديثات للوكلاء المؤهلين.',
     'empty' => 'لم يتم تكوين أي عقد وكيل حتى الآن.',
     'status' => [

@@ -88,13 +88,13 @@ return [
     ],
 
     'events' => [
-        'model' => ':Ressource :Aktion',
+        'model' => ':resource :action',
     ],
 
     'summary' => [
         'model' => ':label: :name',
         'activity' => ':actor: :label',
-        'activity_on' => ':actor: :label (:themen)',
+        'activity_on' => ':actor: :label (:subjects)',
         'system' => 'System',
     ],
 

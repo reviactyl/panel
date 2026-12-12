@@ -92,7 +92,7 @@ return [
     ],
 
     'summary' => [
-        'model' => ':label: :имя',
+        'model' => ':label: :name',
         'activity' => ':actor: :label',
         'activity_on' => ':actor: :label (:subjects)',
         'system' => 'Система',

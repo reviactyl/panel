@@ -41,7 +41,7 @@ return [
     'already_running' => 'Une mise à jour est déjà en cours pour ce composant.',
     'panel_queued' => 'La mise à jour du Panel a été mise en file d\'attente.',
     'agent_queued' => 'La mise à jour concernant :name a été mise en file d\'attente.',
-    'agents_queued' => ':nombre mises à jour de l\'agent ont été mises en file d\'attente.',
+    'agents_queued' => ':count Agent update(s) were queued.',
     'no_agents_queued' => 'Aucune mise à jour d\'agent éligible n\'a été trouvée.',
     'empty' => 'Aucun nœud d\'agent n\'est encore configuré.',
     'status' => [

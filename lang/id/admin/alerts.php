@@ -154,6 +154,6 @@ return [
         'button_url' => 'Gunakan URL lengkap yang diawali dengan http:// atau https://, tautan mailto:, atau jalur yang diawali dengan /.',
     ],
 
-    'copy_suffix' => ':nama (salin)',
+    'copy_suffix' => ':name (copy)',
 
 ];

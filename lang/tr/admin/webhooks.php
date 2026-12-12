@@ -88,13 +88,13 @@ return [
     ],
 
     'events' => [
-        'model' => ':kaynak :eylem',
+        'model' => ':resource :action',
     ],
 
     'summary' => [
-        'model' => ':label: :ad',
-        'activity' => ':actor: :etiket',
-        'activity_on' => ':actor: :etiket (:konular)',
+        'model' => ':label: :name',
+        'activity' => ':actor: :label',
+        'activity_on' => ':actor: :label (:subjects)',
         'system' => 'Sistem',
     ],
 

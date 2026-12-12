@@ -15,7 +15,7 @@ return [
     ],
 
     'progress' => [
-        'step' => 'Langkah :langkah',
+        'step' => 'Step :step',
     ],
 
     'brand' => [
