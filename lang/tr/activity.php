@@ -143,7 +143,7 @@ return [
             'rename' => 'Sunucu adı :old iken :new olarak değiştirildi',
             'description' => 'Sunucu açıklaması :old iken :new olarak değiştirildi',
             'category' => 'Sunucu kategorisi değiştirildi',
-            'timezone' => 'Changed the server timezone from :old to :new',
+            'timezone' => 'Sunucunun saat dilimini :old\'dan :new\'e değiştirdim',
         ],
         'startup' => [
             'edit' => ':variable değişkeni ":old" iken ":new" olarak değiştirildi',
