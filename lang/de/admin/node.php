@@ -125,9 +125,9 @@ return [
 
     'table' => [
         'health' => 'Gesundheit',
-        'health_http_status' => 'HTTP :status',
+        'health_http_status' => 'HTTP:status',
         'health_check_console' => 'Überprüfen Sie die Browserkonsole',
-        'health_agent_outdated' => 'Agent outdated. v:version is available. Click here to update Agent.',
+        'health_agent_outdated' => 'Der Agent ist veraltet. v:version ist verfügbar. Klicken Sie hier, um den Agent zu aktualisieren.',
         'id' => 'ID',
         'uuid' => 'UUID',
         'name' => 'Name',
