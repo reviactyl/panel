@@ -19,7 +19,7 @@ return [
     'cancel' => 'বাতিল',
     'create' => 'তৈরি করুন',
     'rename' => 'নাম পরিবর্তন',
-    'move' => 'Move',
+    'move' => 'সরে যাও',
     'file-mode-label' => 'ফাইল অনুমতি',
     'permissions' => [
         'hint' => '0 থেকে 7 পর্যন্ত 3 বা 4টি অঙ্ক ব্যবহার করুন, যেমন 755 বা 0755।',
@@ -96,7 +96,7 @@ return [
         'delete-message-files' => 'ফাইল',
         'delete-message-end' => '? এটি একটি স্থায়ী কাজ এবং ফাইলগুলো পুনরুদ্ধার করা যাবে না।',
     ],
-    'archive-as' => 'Archive as {{format}}',
+    'archive-as' => 'এভাবে সংরক্ষণ করুন {{format}}',
     'move-modal' => [
         'title-single' => '"{{name}}" সরান',
         'title-multiple' => '{{count}}টি আইটেম সরান',
