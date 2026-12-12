@@ -2,7 +2,7 @@
 
 return [
     'label' => 'Rol',
-    'plural-label' => 'Roles',
+    'plural-label' => 'Funciones',
     'all' => 'Todos',
     'select_all' => 'Seleccionar todo',
     'deselect_all' => 'Deseleccionar todo',
@@ -37,12 +37,12 @@ return [
     'resources' => [
         'servers' => 'Servidores',
         'users' => 'Usuarios',
-        'roles' => 'Roles',
+        'roles' => 'Funciones',
         'nodes' => 'Nodos',
         'locations' => 'Ubicaciones',
         'database_hosts' => 'Hosts de bases de datos',
         'nests' => 'Nidos',
-        'eggs' => 'Eggs',
+        'eggs' => 'Huevos',
         'mounts' => 'Monturas',
         'alerts' => 'Alertas',
         'webhooks' => 'Webhooks',
@@ -67,7 +67,7 @@ return [
         'in_use' => 'Este rol sigue asignado a usuarios. Quítaselo antes de eliminarlo.',
     ],
     'user' => [
-        'roles' => 'Roles',
+        'roles' => 'Funciones',
         'roles_self' => 'No puedes cambiar tus propios roles.',
         'none' => 'Ninguno',
     ],
