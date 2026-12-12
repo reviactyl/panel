@@ -23,7 +23,7 @@ return [
     'passkey-username-required' => 'Ange ditt användarnamn eller din e-postadress innan du använder en engångskod.',
 
     'social' => [
-        'or' => 'OR',
+        'or' => 'ELLER',
         'google' => 'Google',
         'discord' => 'Discord',
         'github' => 'GitHub',
