@@ -125,10 +125,10 @@ return [
 
     'table' => [
         'health' => 'Состояние',
-        'health_http_status' => 'HTTP :status',
+        'health_http_status' => 'HTTP: статус',
         'health_check_console' => 'проверьте консоль браузера',
-        'health_agent_outdated' => 'Agent outdated. v:version is available. Click here to update Agent.',
-        'id' => 'ID',
+        'health_agent_outdated' => 'Агент устарел. Доступна версия v:version. Нажмите здесь, чтобы обновить агент.',
+        'id' => 'Идентификатор',
         'uuid' => 'UUID',
         'name' => 'Название',
         'location' => 'Локация',
