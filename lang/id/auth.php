@@ -23,7 +23,7 @@ return [
     'passkey-username-required' => 'Masukkan nama pengguna atau alamat email Anda sebelum menggunakan passkey.',
 
     'social' => [
-        'or' => 'OR',
+        'or' => 'ATAU',
         'google' => 'Google',
         'discord' => 'Discord',
         'github' => 'GitHub',
