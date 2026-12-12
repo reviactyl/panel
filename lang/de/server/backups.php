@@ -2,7 +2,7 @@
 
 return [
     'backup-actions' => 'Aktionen für {{name}}',
-    'title' => 'Backups',
+    'title' => 'Sicherungen',
     'out-of-backups' => 'Es sieht so aus, als ob wir keine Backups mehr haben, die wir Ihnen zeigen können. Versuchen Sie, eine Seite zurückzugehen.',
     'no-backups' => 'Es sieht so aus, als ob derzeit keine Backups für diesen Server gespeichert sind.',
     'cannot-create' => 'Für diesen Server können keine Backups erstellt werden.',
@@ -31,8 +31,8 @@ return [
     'preview-limit' => 'Die Vorschau unterstützt Archive bis 128 MiB, entpackt 512 MiB und 10.000 Einträge. Möglicherweise wurde auch das Zeitlimit überschritten. Laden Sie das Backup herunter, um den Inhalt anzusehen.',
     'download' => 'Herunterladen',
     'restore' => 'Wiederherstellen',
-    'rename' => 'Rename',
-    'cancel' => 'Cancel',
+    'rename' => 'Umbenennen',
+    'cancel' => 'Abbrechen',
     'unlock' => 'Entsperren',
     'lock' => 'Sperren',
     'delete' => 'Löschen',
@@ -40,7 +40,7 @@ return [
     'created' => 'Erstellt',
     'create-backup' => 'Server-Backup erstellen',
     'backup-name' => 'Backup-Name',
-    'format' => 'Archive format',
+    'format' => 'Archivformat',
     'name-description' => 'Wenn angegeben, der Name, der verwendet werden soll, um auf dieses Backup zu verweisen.',
     'ignored' => 'Ignorierte Dateien & Verzeichnisse',
     'ignored-description' => 'Geben Sie die Dateien oder Ordner ein, die beim Erstellen dieses Backups ignoriert werden sollen. Lassen Sie dieses Feld leer, um den Inhalt der Datei .pteroignore im Stammverzeichnis des Servers zu verwenden, falls vorhanden. Die Platzhalterübereinstimmung von Dateien und Ordnern wird unterstützt, zusätzlich zur Negierung einer Regel, indem dem Pfad ein Ausrufezeichen vorangestellt wird.',
