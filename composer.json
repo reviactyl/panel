@@ -47,6 +47,7 @@
         "webmozart/assert": "1.12.1"
     },
     "require-dev": {
+        "baer-software/larabeacon": "3.6.0",
         "barryvdh/laravel-ide-helper": "3.7.0",
         "fakerphp/faker": "1.24.1",
         "filament/upgrade": "5.10.1",
