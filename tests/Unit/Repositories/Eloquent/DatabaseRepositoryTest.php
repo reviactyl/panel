@@ -3,7 +3,7 @@
 namespace Tests\Unit\Repositories\Eloquent;
 
 use App\Repositories\Eloquent\DatabaseRepository;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\Connection;
 use Illuminate\Database\DatabaseManager;
 use Mockery;
 use Tests\TestCase;
@@ -16,7 +16,7 @@ class DatabaseRepositoryTest extends TestCase
      */
     public function test_create_database_only_adds_if_not_exists_when_requested()
     {
-        $connection = Mockery::mock(ConnectionInterface::class);
+        $connection = Mockery::mock(Connection::class);
         $connection->expects('statement')->with('CREATE DATABASE IF NOT EXISTS `s1_example`')->andReturn(true);
         $connection->expects('statement')->with('CREATE DATABASE `s1_example`')->andReturn(true);
 
