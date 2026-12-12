@@ -39,7 +39,7 @@ return [
         'loading' => 'Đang tải...',
         'social' => [
             'title' => 'Đăng nhập xã hội',
-            'date_format' => 'MMM, yyyy',
+            'date_format' => 'MMM d, yyyy',
             'unlink' => [
                 'title' => 'Hủy liên kết tài khoản',
                 'confirm' => 'Bạn có chắc chắn muốn hủy liên kết tài khoản :provider của mình không? Bạn sẽ không thể sử dụng nó để đăng nhập nữa.',

@@ -39,7 +39,7 @@ return [
         'loading' => 'جارٍ التحميل...',
         'social' => [
             'title' => 'تسجيلات الدخول الاجتماعية',
-            'date_format' => 'MMM نعم، yyyy',
+            'date_format' => 'MMM d, yyyy',
             'unlink' => [
                 'title' => 'فك ربط الحساب',
                 'confirm' => 'هل أنت متأكد أنك تريد فك ربط حساب :provider الخاص بك؟ لن تتمكن بعد الآن من استخدامه لتسجيل الدخول.',

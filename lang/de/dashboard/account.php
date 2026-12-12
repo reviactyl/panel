@@ -39,7 +39,7 @@ return [
         'loading' => 'Laden...',
         'social' => [
             'title' => 'Verknüpfte Konten',
-            'date_format' => 'do MMM, yyyy',
+            'date_format' => 'MMM d, yyyy',
             'unlink' => [
                 'title' => 'Verknüpfung trennen',
                 'confirm' => 'Sind Sie sicher, dass Sie ihren :provider Account trennen möchten? Sie können sich in Zukunft nicht mehr damit anmelden.',

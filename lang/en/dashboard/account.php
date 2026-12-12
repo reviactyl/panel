@@ -39,7 +39,7 @@ return [
         'loading' => 'Loading...',
         'social' => [
             'title' => 'Social Logins',
-            'date_format' => 'MMM do, yyyy',
+            'date_format' => 'MMM d, yyyy',
             'unlink' => [
                 'title' => 'Unlink Account',
                 'confirm' => 'Are you sure you want to unlink your :provider account? You will no longer be able to use it to log in.',

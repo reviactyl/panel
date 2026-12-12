@@ -39,7 +39,7 @@ return [
         'loading' => 'Chargement...',
         'social' => [
             'title' => 'Connexions sociales',
-            'date_format' => 'MMM oui, yyyy',
+            'date_format' => 'MMM d, yyyy',
             'unlink' => [
                 'title' => 'Dissocier le compte',
                 'confirm' => 'Êtes-vous sûr de vouloir dissocier votre compte :provider ? Vous ne pourrez plus l\'utiliser pour vous connecter.',
