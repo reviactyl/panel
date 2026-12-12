@@ -28,9 +28,9 @@ return [
         'customization' => 'تخصيص',
         'language' => 'لغة اللوحة',
         'editor' => 'محرر الملفات المفضل',
-        'archive-format' => 'Default Archive Format',
-        'archive-format-description' => 'Used for file archives and new backups across your servers.',
-        'theme-toggle' => 'Theme Toggle',
+        'archive-format' => 'تنسيق الأرشيف الافتراضي',
+        'archive-format-description' => 'يُستخدم لإنشاء أرشيفات الملفات والنسخ الاحتياطية الجديدة عبر خوادمك.',
+        'theme-toggle' => 'تبديل السمة',
         'theme-light' => 'فاتح',
         'theme-dark' => 'داكن',
         'theme-system' => 'النظام',
@@ -39,7 +39,7 @@ return [
         'loading' => 'جارٍ التحميل...',
         'social' => [
             'title' => 'تسجيلات الدخول الاجتماعية',
-            'date_format' => 'MMM do, yyyy',
+            'date_format' => 'MMM نعم، yyyy',
             'unlink' => [
                 'title' => 'فك ربط الحساب',
                 'confirm' => 'هل أنت متأكد أنك تريد فك ربط حساب :provider الخاص بك؟ لن تتمكن بعد الآن من استخدامه لتسجيل الدخول.',
