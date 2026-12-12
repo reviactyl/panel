@@ -143,7 +143,7 @@ return [
             'rename' => 'सर्वर का नाम :old से :new में बदल दिया गया',
             'description' => 'सर्वर विवरण :old से :new में बदल दिया गया',
             'category' => 'सर्वर श्रेणी बदली गई',
-            'timezone' => 'Changed the server timezone from :old to :new',
+            'timezone' => 'सर्वर का टाइमज़ोन :old से :new में बदला गया।',
         ],
         'startup' => [
             'edit' => ':variable वेरिएबल ":old" से ":new" में बदल दिया गया',
