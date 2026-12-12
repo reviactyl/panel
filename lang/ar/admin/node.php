@@ -125,9 +125,9 @@ return [
 
     'table' => [
         'health' => 'صحة',
-        'health_http_status' => 'HTTP :status',
+        'health_http_status' => 'HTTP: الحالة',
         'health_check_console' => 'تحقق من وحدة تحكم المتصفح',
-        'health_agent_outdated' => 'Agent outdated. v:version is available. Click here to update Agent.',
+        'health_agent_outdated' => 'الوكيل قديم. الإصدار v:version متاح. انقر هنا لتحديث الوكيل.',
         'id' => 'المعرف',
         'uuid' => 'UUID',
         'name' => 'الاسم',
