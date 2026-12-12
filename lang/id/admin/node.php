@@ -125,9 +125,9 @@ return [
 
     'table' => [
         'health' => 'Kesehatan',
-        'health_http_status' => 'HTTP :status',
+        'health_http_status' => 'HTTP:status',
         'health_check_console' => 'periksa konsol browser',
-        'health_agent_outdated' => 'Agent outdated. v:version is available. Click here to update Agent.',
+        'health_agent_outdated' => 'Agent sudah usang. v:version sudah tersedia. Klik di sini untuk memperbarui Agent.',
         'id' => 'ID',
         'uuid' => 'UUID',
         'name' => 'Nama',
@@ -207,7 +207,7 @@ return [
         ],
         'fields' => [
             'allocation_ip' => [
-                'label' => 'IP Address',
+                'label' => 'Alamat IP',
                 'helper' => 'Mendukung IP tunggal atau CIDR (misalnya 192.0.2.1 atau 192.0.2.0/24).',
             ],
             'allocation_ports' => [
@@ -215,7 +215,7 @@ return [
                 'helper' => 'Masukkan port atau rentang (misalnya 25565, 25566, 25570-25580).',
             ],
             'allocation_alias' => [
-                'label' => 'IP Alias',
+                'label' => 'Alias IP',
                 'helper' => 'Alias ​​opsional untuk ditampilkan sebagai pengganti IP.',
             ],
         ],

@@ -7,7 +7,7 @@ return [
     'empty' => 'Bu dizin boş görünüyor.',
     'no-results' => 'Aramanızla eşleşen dosya yok.',
     'too-large' => 'Bu dizin tarayıcıda görüntülenemeyecek kadar büyük, çıktı ilk 250 dosyayla sınırlandırılıyor.',
-    'move' => 'Move',
+    'move' => 'Taşın',
     'archive' => 'Arşivle',
     'delete' => 'Sil',
     'create-directory' => 'Dizin Oluştur',
@@ -19,7 +19,7 @@ return [
     'cancel' => 'İptal etmek',
     'create' => 'Yaratmak',
     'rename' => 'Yeniden isimlendirmek',
-    'move' => 'Move',
+    'move' => 'Taşın',
     'file-mode-label' => 'Dosya İzinleri',
     'permissions' => [
         'hint' => '0 ile 7 arasında 3 veya 4 rakam kullanın, örneğin 755 veya 0755.',
@@ -96,7 +96,7 @@ return [
         'delete-message-files' => 'dosyalar',
         'delete-message-end' => '? Bu kalıcı bir işlemdir ve dosyalar kurtarılamaz.',
     ],
-    'archive-as' => 'Archive as {{format}}',
+    'archive-as' => 'Şu şekilde arşivle: {{format}}',
     'move-modal' => [
         'title-single' => '"{{name}}" taşı',
         'title-multiple' => '{{count}} öğeyi taşı',

@@ -24,7 +24,7 @@ return [
         'type' => 'Loại',
         'secret' => 'Khóa ký',
         'headers' => 'Header tùy chỉnh',
-        'header_name' => 'Header',
+        'header_name' => 'Tiêu đề',
         'header_value' => 'Giá trị',
         'message_username' => 'Tên hiển thị',
         'message_avatar' => 'URL ảnh đại diện',
@@ -70,8 +70,8 @@ return [
         'subuser' => 'Người dùng phụ',
         'node' => 'Nút',
         'location' => 'Địa điểm',
-        'nest' => 'Nest',
-        'egg' => 'Egg',
+        'nest' => 'Tổ',
+        'egg' => 'Trứng',
         'mount' => 'Điểm gắn kết',
         'database_host' => 'Máy chủ cơ sở dữ liệu',
         'database' => 'Cơ sở dữ liệu',
@@ -88,13 +88,13 @@ return [
     ],
 
     'events' => [
-        'model' => ':resource :action',
+        'model' => ':tài nguyên :hành động',
     ],
 
     'summary' => [
-        'model' => ':label: :name',
-        'activity' => ':actor: :label',
-        'activity_on' => ':actor: :label (:subjects)',
+        'model' => ':label: :tên',
+        'activity' => ':actor: :nhãn',
+        'activity_on' => ':actor: :nhãn (:chủ đề)',
         'system' => 'Hệ thống',
     ],
 

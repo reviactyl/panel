@@ -19,7 +19,7 @@ return [
     'cancel' => 'रद्द करना',
     'create' => 'बनाएं',
     'rename' => 'नाम बदलें',
-    'move' => 'Move',
+    'move' => 'हिलो',
     'file-mode-label' => 'फ़ाइल अनुमतियाँ',
     'permissions' => [
         'hint' => '0 से 7 तक के 3 या 4 अंकों का उपयोग करें, जैसे 755 या 0755।',
@@ -96,7 +96,7 @@ return [
         'delete-message-files' => 'फ़ाइलें',
         'delete-message-end' => '? यह एक स्थायी कार्रवाई है और फ़ाइलें पुनर्प्राप्त नहीं की जा सकतीं.',
     ],
-    'archive-as' => 'Archive as {{format}}',
+    'archive-as' => 'के रूप में संग्रहीत करें {{format}}',
     'move-modal' => [
         'title-single' => '"{{name}}" स्थानांतरित करें',
         'title-multiple' => '{{count}} आइटम स्थानांतरित करें',

@@ -28,9 +28,9 @@ return [
         'customization' => '自定义设置',
         'language' => '面板语言',
         'editor' => '首选文件编辑器',
-        'archive-format' => 'Default Archive Format',
-        'archive-format-description' => 'Used for file archives and new backups across your servers.',
-        'theme-toggle' => 'Theme Toggle',
+        'archive-format' => '默认归档格式',
+        'archive-format-description' => '用于在您的各台服务器上进行文件归档和新建备份。',
+        'theme-toggle' => '主题切换',
         'theme-light' => '浅色',
         'theme-dark' => '深色',
         'theme-system' => '跟随系统',
@@ -39,7 +39,7 @@ return [
         'loading' => '加载中……',
         'social' => [
             'title' => '社交登录',
-            'date_format' => 'MMM do, yyyy',
+            'date_format' => 'MMM 是的，yyyy',
             'unlink' => [
                 'title' => '解除账户关联',
                 'confirm' => '确定要解除关联你的 :provider 账户吗？

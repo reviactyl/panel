@@ -29,7 +29,7 @@ return [
     '2fa_token' => '认证令牌',
     'submit' => '提交',
     'close' => '关闭',
-    'dismiss' => 'Dismiss',
+    'dismiss' => '“忽略”',
     'settings' => '设置',
     'configuration' => '配置',
     'sftp' => 'SFTP',

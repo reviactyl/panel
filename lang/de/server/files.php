@@ -7,7 +7,7 @@ return [
     'empty' => 'Dieses Verzeichnis scheint leer zu sein.',
     'no-results' => 'Keine Dateien stimmten mit Ihrer Suche überein.',
     'too-large' => 'Dieses Verzeichnis ist zu groß, um im Browser angezeigt zu werden. Die Ausgabe wird auf die ersten 250 Dateien begrenzt.',
-    'move' => 'Move',
+    'move' => 'Verschieben',
     'archive' => 'Archivieren',
     'delete' => 'Löschen',
     'create-directory' => 'Verzeichnis erstellen',
@@ -19,7 +19,7 @@ return [
     'cancel' => 'Stornieren',
     'create' => 'Erstellen',
     'rename' => 'Umbenennen',
-    'move' => 'Move',
+    'move' => 'Verschieben',
     'file-mode-label' => 'Dateiberechtigungen',
     'permissions' => [
         'hint' => 'Verwenden Sie 3 oder 4 Ziffern von 0 bis 7, z. B. 755 oder 0755.',
@@ -96,7 +96,7 @@ return [
         'delete-message-files' => 'Dateien',
         'delete-message-end' => '? Dies ist eine dauerhafte Aktion und die Dateien können nicht wiederhergestellt werden.',
     ],
-    'archive-as' => 'Archive as {{format}}',
+    'archive-as' => 'Als … archivieren {{format}}',
     'move-modal' => [
         'title-single' => '"{{name}}" verschieben',
         'title-multiple' => '{{count}} Elemente verschieben',

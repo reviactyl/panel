@@ -54,7 +54,7 @@ return [
         'free_memory' => 'Свободно',
         'available_memory' => 'Доступно',
 
-        'swap_section' => 'Swap',
+        'swap_section' => 'Обмен',
         'swap_none' => 'На этом узле Swap не настроен.',
         'swap_total' => 'Всего',
         'swap_used' => 'Использовано',

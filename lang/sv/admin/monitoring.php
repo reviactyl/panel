@@ -49,14 +49,14 @@ return [
         'per_core' => 'Per kärnanvändning',
 
         'memory_section' => 'Minne',
-        'total_memory' => 'Total',
+        'total_memory' => 'Totalt',
         'used_memory' => 'Begagnad',
         'free_memory' => 'Gratis',
         'available_memory' => 'Tillgänglig',
 
         'swap_section' => 'Byta',
         'swap_none' => 'Inget byte konfigurerat på denna nod.',
-        'swap_total' => 'Total',
+        'swap_total' => 'Totalt',
         'swap_used' => 'Begagnad',
         'swap_free' => 'Gratis',
         'swap_usage' => 'Användande',

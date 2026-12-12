@@ -19,7 +19,7 @@ return [
     'cancel' => 'Membatalkan',
     'create' => 'Membuat',
     'rename' => 'Ganti nama',
-    'move' => 'Move',
+    'move' => 'Bergerak',
     'file-mode-label' => 'Izin Berkas',
     'permissions' => [
         'hint' => 'Gunakan 3 atau 4 digit dari 0 hingga 7, seperti 755 atau 0755.',
@@ -96,7 +96,7 @@ return [
         'delete-message-files' => 'file',
         'delete-message-end' => '? Ini adalah tindakan permanen dan file tidak dapat dipulihkan.',
     ],
-    'archive-as' => 'Archive as {{format}}',
+    'archive-as' => 'Simpan sebagai {{format}}',
     'move-modal' => [
         'title-single' => 'Pindahkan "{{name}}"',
         'title-multiple' => 'Pindahkan {{count}} item',

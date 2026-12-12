@@ -8,7 +8,7 @@ return [
         'settings' => 'Paramètres',
         'api' => 'API',
         'activity_log' => 'Journal d’activité',
-        'alerts' => 'Alerts',
+        'alerts' => 'Alertes',
         'webhooks' => 'Webhooks',
         'user_activity_metrics' => 'Localisation des utilisateurs actifs',
         'user_activity_description' => 'Localisation des utilisateurs actifs au cours des 30 derniers jours.',

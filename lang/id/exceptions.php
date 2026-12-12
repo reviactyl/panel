@@ -85,8 +85,8 @@ return [
         'resource_not_found' => 'Sumber daya yang diminta tidak ada di server ini.',
     ],
     'alerts' => [
-        'not_dismissible' => 'This alert cannot be dismissed.',
-        'no_action' => 'This alert does not have any buttons.',
+        'not_dismissible' => 'Peringatan ini tidak dapat ditutup.',
+        'no_action' => 'Peringatan ini tidak memiliki tombol apa pun.',
     ],
     'social' => [
         'unlink_only_login' => 'Anda tidak dapat memutuskan tautan satu-satunya metode login Anda tanpa menetapkan kata sandi terlebih dahulu.',

@@ -48,7 +48,7 @@ return [
 
     'types' => [
         'standard' => 'मानक',
-        'discord' => 'Discord',
+        'discord' => 'अनबन',
     ],
 
     'groups' => [
@@ -92,9 +92,9 @@ return [
     ],
 
     'summary' => [
-        'model' => ':label: :name',
-        'activity' => ':actor: :label',
-        'activity_on' => ':actor: :label (:subjects)',
+        'model' => ':label: नाम',
+        'activity' => ':actor: :लेबल',
+        'activity_on' => ':actor: :विषय (:विषय)',
         'system' => 'सिस्टम',
     ],
 

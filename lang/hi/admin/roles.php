@@ -50,7 +50,7 @@ return [
         'activity_log' => 'गतिविधि लॉग',
         'monitoring' => 'मॉनिटरिंग',
         'settings' => 'सेटिंग्स',
-        'designify' => 'Designify',
+        'designify' => 'डिज़ाइनिफ़ाई',
         'updates' => 'सॉफ़्टवेयर अपडेट',
     ],
     'actions' => [

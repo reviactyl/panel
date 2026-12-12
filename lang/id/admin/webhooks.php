@@ -70,11 +70,11 @@ return [
         'subuser' => 'Subpengguna',
         'node' => 'Node',
         'location' => 'Lokasi',
-        'nest' => 'Nest',
-        'egg' => 'Egg',
-        'mount' => 'Mount',
+        'nest' => 'Sarang',
+        'egg' => 'Telur',
+        'mount' => 'Gunung',
         'database_host' => 'Host database',
-        'database' => 'Database',
+        'database' => 'Basis Data',
         'backup' => 'Cadangan',
         'schedule' => 'Jadwal',
         'role' => 'Peran',
@@ -88,13 +88,13 @@ return [
     ],
 
     'events' => [
-        'model' => ':resource :action',
+        'model' => ':sumber daya :tindakan',
     ],
 
     'summary' => [
-        'model' => ':label: :name',
+        'model' => ':label: :nama',
         'activity' => ':actor: :label',
-        'activity_on' => ':actor: :label (:subjects)',
+        'activity_on' => ':actor: :label (:topik)',
         'system' => 'Sistem',
     ],
 
@@ -126,7 +126,7 @@ return [
         'columns' => [
             'id' => 'ID Pengiriman',
             'status' => 'Terkirim',
-            'event' => 'Event',
+            'event' => 'Acara',
             'response' => 'Respons',
             'attempts' => 'Percobaan',
             'duration' => 'Durasi',

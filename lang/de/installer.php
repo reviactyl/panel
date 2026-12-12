@@ -2,82 +2,82 @@
 
 return [
     'meta' => [
-        'title' => 'Welcome to Reviactyl',
+        'title' => 'Willkommen bei Reviactyl',
     ],
 
     'language' => [
-        'label' => 'Language',
+        'label' => 'Sprache',
     ],
 
     'migration' => [
-        'title' => 'Migration in progress',
-        'message' => 'Do not refresh or exit this page...',
+        'title' => 'Migration läuft',
+        'message' => 'Bitte aktualisieren Sie diese Seite nicht und schließen Sie sie nicht...',
     ],
 
     'progress' => [
-        'step' => 'Step :step',
+        'step' => 'Schritt: Schritt',
     ],
 
     'brand' => [
-        'title' => 'Reviactyl Panel (Fission Falcon)',
-        'art_alt' => 'Fission Falcon Artwork',
+        'title' => 'Reviactyl-Panel (Fission Falcon)',
+        'art_alt' => 'Fission Falcon – Kunstwerk',
     ],
 
     'welcome' => [
-        'message' => 'To proceed with the installation, click the button below.',
+        'message' => 'Um mit der Installation fortzufahren, klicken Sie auf die Schaltfläche unten.',
     ],
 
     'finish' => [
-        'message' => 'To finish the installation, click the button below.',
+        'message' => 'Um die Installation abzuschließen, klicken Sie auf die Schaltfläche unten.',
     ],
 
     'sections' => [
-        'application' => 'Application Configuration',
-        'database' => 'Database Configuration',
-        'user' => 'User Configuration',
-        'mail' => 'Mail Settings',
+        'application' => 'Anwendungskonfiguration',
+        'database' => 'Datenbankkonfiguration',
+        'user' => 'Benutzerkonfiguration',
+        'mail' => 'E-Mail-Einstellungen',
     ],
 
     'fields' => [
-        'application_url' => 'Application URL',
-        'cache_driver' => 'Cache driver',
-        'database_name' => 'Database name',
-        'driver' => 'Driver',
-        'email' => 'Email',
-        'enable_settings_editor' => 'Enable settings editor',
-        'encryption' => 'Encryption',
-        'endpoint' => 'Endpoint',
-        'first_name' => 'First name',
-        'from_email' => 'From email',
-        'from_name' => 'From name',
-        'host' => 'Host',
+        'application_url' => 'URL der Anwendung',
+        'cache_driver' => 'Cache-Treiber',
+        'database_name' => 'Name der Datenbank',
+        'driver' => 'Fahrer',
+        'email' => 'E-Mail',
+        'enable_settings_editor' => 'Einstellungseditor aktivieren',
+        'encryption' => 'Verschlüsselung',
+        'endpoint' => 'Endpunkt',
+        'first_name' => 'Vorname',
+        'from_email' => 'Aus einer E-Mail',
+        'from_name' => 'Nachname',
+        'host' => 'Gastgeber',
         'host_domain' => 'Host / Domain',
-        'icon_url' => 'Icon URL',
-        'last_name' => 'Last name',
-        'logo_url' => 'Logo URL',
-        'password' => 'Password',
-        'password_secret' => 'Password / Secret',
-        'port' => 'Port',
-        'queue_driver' => 'Queue driver',
-        'redis_host' => 'Redis host',
-        'redis_password' => 'Redis password',
-        'redis_port' => 'Redis port',
-        'send_telemetry' => 'Send anonymous telemetry',
-        'service_author_email' => 'Service author email',
-        'session_driver' => 'Session driver',
-        'sqlite_database_path' => 'SQLite database path',
-        'timezone' => 'Timezone',
-        'username' => 'Username',
+        'icon_url' => 'URL des Symbols',
+        'last_name' => 'Nachname',
+        'logo_url' => 'Logo-URL',
+        'password' => 'Passwort',
+        'password_secret' => 'Passwort / Geheimcode',
+        'port' => 'Hafen',
+        'queue_driver' => 'Warteschlangentreiber',
+        'redis_host' => 'Redis-Host',
+        'redis_password' => 'Redis-Passwort',
+        'redis_port' => 'Redis-Port',
+        'send_telemetry' => 'Anonyme Telemetriedaten senden',
+        'service_author_email' => 'E-Mail-Adresse des Autors des Dienstes',
+        'session_driver' => 'Sitzungstreiber',
+        'sqlite_database_path' => 'Pfad zur SQLite-Datenbank',
+        'timezone' => 'Zeitzone',
+        'username' => 'Benutzername',
     ],
 
     'options' => [
-        'none' => 'None',
+        'none' => 'Keine',
     ],
 
     'actions' => [
-        'continue' => 'Continue',
-        'finish' => 'Finish Installation',
-        'proceed' => 'Proceed...',
-        'skip' => 'Skip...',
+        'continue' => 'Weiter',
+        'finish' => 'Installation abschließen',
+        'proceed' => 'Weiter...',
+        'skip' => 'Überspringen...',
     ],
 ];

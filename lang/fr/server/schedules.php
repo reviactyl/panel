@@ -5,7 +5,7 @@ return [
     'no-schedules' => 'Aucune tâche automatique n\'a été configurée sur ce serveur.',
     'create-schedule' => 'Ajouter une tâches automatique',
     'last-run-at' => 'Dernière exécution à : :time',
-    'never' => 'never',
+    'never' => 'jamais',
     'active' => 'Actif',
     'inactive' => 'Inactif',
     'processing' => 'Traitement',
@@ -58,7 +58,7 @@ return [
         'step-values' => 'valeurs de pas',
     ],
     'cron' => [
-        'minute' => 'Minute',
+        'minute' => 'Procès-verbal',
         'hour' => 'Heure',
         'day-month' => 'Jour (Mois)',
         'month' => 'Mois',

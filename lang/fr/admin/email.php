@@ -28,7 +28,7 @@ return [
     'unknown' => 'Variable d’e-mail inconnue.',
     'required' => 'Conservez le lien {{ action_url }} pour que les destinataires puissent effectuer l’action.',
     'customize' => 'Personnaliser',
-    'panel' => 'Panel',
+    'panel' => 'Table ronde',
     'emails' => 'E-mails',
     'load_error' => 'Chargement impossible. Réessayez.',
     'discard' => 'Abandonner les modifications de cet e-mail ?',

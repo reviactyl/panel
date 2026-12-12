@@ -138,7 +138,7 @@ return [
                 'helper' => 'Wenn dem ausgewählten Egg ein Installationsskript angehängt ist, wird das Skript während der Installation ausgeführt, sofern dies nicht aktiviert ist.',
             ],
             'image' => [
-                'label' => 'Docker Image',
+                'label' => 'Docker-Image',
                 'helper' => 'Wählen Sie ein Bild aus der Dropdown-Liste aus oder geben Sie unten ein benutzerdefiniertes Bild ein.',
             ],
             'custom_image' => [
@@ -204,7 +204,7 @@ return [
             'helper' => 'Der Startbefehl für den Server.',
         ],
         'image' => [
-            'label' => 'Docker Image',
+            'label' => 'Docker-Image',
             'helper' => 'Docker-Image, das zum Ausführen dieses Servers verwendet wird.',
             'custom' => 'Benutzerdefiniert',
         ],
@@ -343,7 +343,7 @@ return [
 
     'edit' => [
         'tabs' => [
-            'information' => 'Information',
+            'information' => 'Informationen',
             'build_configuration' => 'Build-Konfiguration',
             'startup' => 'Start-up',
             'manage' => 'Verwalten',

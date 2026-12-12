@@ -2,8 +2,8 @@
 
 return [
 
-    'label' => 'Nest',
-    'plural_label' => 'Nests',
+    'label' => 'Гнездо',
+    'plural_label' => 'Гнезда',
 
     'sections' => [
         'configuration' => 'Конфигурация Nest',
@@ -22,10 +22,10 @@ return [
     ],
 
     'columns' => [
-        'id' => 'ID',
+        'id' => 'Идентификатор',
         'name' => 'Название',
         'author' => 'Автор',
-        'eggs' => 'Eggs',
+        'eggs' => 'Яйца',
         'servers' => 'Серверы',
     ],
 

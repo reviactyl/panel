@@ -19,7 +19,7 @@ return [
     'cancel' => '取消',
     'create' => '创造',
     'rename' => '重命名',
-    'move' => 'Move',
+    'move' => '移动',
     'file-mode-label' => '文件权限',
     'permissions' => [
         'hint' => '请使用 3 或 4 位 0 到 7 之间的数字，例如 755 或 0755。',
@@ -96,7 +96,7 @@ return [
         'delete-message-files' => '文件',
         'delete-message-end' => '？这是永久性操作，文件无法恢复。',
     ],
-    'archive-as' => 'Archive as {{format}}',
+    'archive-as' => '存档为 {{format}}',
     'move-modal' => [
         'title-single' => '移动“{{name}}”',
         'title-multiple' => '移动 {{count}} 个项目',

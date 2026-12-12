@@ -42,7 +42,7 @@ return [
         'locations' => 'Platser',
         'database_hosts' => 'Databasvärdar',
         'nests' => 'Burar',
-        'eggs' => 'Eggs',
+        'eggs' => 'Ägg',
         'mounts' => 'Monteringar',
         'alerts' => 'Aviseringar',
         'webhooks' => 'Webhooks',

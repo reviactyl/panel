@@ -85,8 +85,8 @@ return [
         'resource_not_found' => 'المورد المطلوب غير موجود على هذا الخادوم.',
     ],
     'alerts' => [
-        'not_dismissible' => 'This alert cannot be dismissed.',
-        'no_action' => 'This alert does not have any buttons.',
+        'not_dismissible' => 'لا يمكن إغلاق هذا التنبيه.',
+        'no_action' => 'لا يحتوي هذا التنبيه على أي أزرار.',
     ],
     'social' => [
         'unlink_only_login' => 'لا يمكنك فك ربط طريقة تسجيل الدخول الوحيدة لديك دون تعيين كلمة مرور أولاً.',

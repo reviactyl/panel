@@ -14,7 +14,7 @@ return [
     'network-inbound' => 'Réseau (entrant)',
     'network-outbound' => 'Réseau (sortant)',
     'offline' => 'Hors ligne',
-    'cpu' => 'CPU',
+    'cpu' => 'Processeur',
     'memory' => 'Mémoire',
     'network' => 'Réseau',
     'cpu-load' => 'Charge du processeur',

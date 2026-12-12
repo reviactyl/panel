@@ -8,7 +8,7 @@ return [
 
     'columns' => [
         'icon' => 'أيقونة',
-        'id' => 'ID',
+        'id' => 'رقم التعريف',
         'name' => 'اسم',
         'version' => 'إصدار',
         'author' => 'مؤلف',

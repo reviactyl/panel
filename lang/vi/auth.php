@@ -23,7 +23,7 @@ return [
     'passkey-username-required' => 'Vui lòng nhập tên người dùng hoặc địa chỉ email trước khi sử dụng mã truy cập.',
 
     'social' => [
-        'or' => 'OR',
+        'or' => 'HOẶC',
         'google' => 'Google',
         'discord' => 'Discord',
         'github' => 'GitHub',

@@ -23,7 +23,7 @@ return [
     'passkey-username-required' => 'Saisissez votre nom d\'utilisateur ou votre adresse e-mail avant d\'utiliser un code d\'accès.',
 
     'social' => [
-        'or' => 'OR',
+        'or' => 'OU',
         'google' => 'Google',
         'discord' => 'Discord',
         'github' => 'GitHub',

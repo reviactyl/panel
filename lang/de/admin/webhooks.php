@@ -24,7 +24,7 @@ return [
         'type' => 'Typ',
         'secret' => 'Signaturschlüssel',
         'headers' => 'Eigene Header',
-        'header_name' => 'Header',
+        'header_name' => 'Kopfzeile',
         'header_value' => 'Wert',
         'message_username' => 'Anzeigename',
         'message_avatar' => 'Avatar-URL',
@@ -61,7 +61,7 @@ return [
         'server_databases' => 'Server-Datenbanken',
         'server_schedules' => 'Server-Zeitpläne',
         'server_settings' => 'Server-Einstellungen',
-        'admin' => 'Administration',
+        'admin' => 'Verwaltung',
     ],
 
     'resources' => [
@@ -71,11 +71,11 @@ return [
         'node' => 'Knoten',
         'location' => 'Standort',
         'nest' => 'Nest',
-        'egg' => 'Egg',
-        'mount' => 'Mount',
+        'egg' => 'Ei',
+        'mount' => 'Halterung',
         'database_host' => 'Datenbank-Host',
         'database' => 'Datenbank',
-        'backup' => 'Backup',
+        'backup' => 'Sicherung',
         'schedule' => 'Zeitplan',
         'role' => 'Rolle',
         'alert' => 'Hinweis',
@@ -88,13 +88,13 @@ return [
     ],
 
     'events' => [
-        'model' => ':resource :action',
+        'model' => ':Ressource :Aktion',
     ],
 
     'summary' => [
         'model' => ':label: :name',
         'activity' => ':actor: :label',
-        'activity_on' => ':actor: :label (:subjects)',
+        'activity_on' => ':actor: :label (:themen)',
         'system' => 'System',
     ],
 

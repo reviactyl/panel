@@ -127,7 +127,7 @@ return [
         'health' => 'Sức khỏe',
         'health_http_status' => ':status HTTP',
         'health_check_console' => 'kiểm tra bảng điều khiển trình duyệt',
-        'health_agent_outdated' => 'Agent outdated. v:version is available. Click here to update Agent.',
+        'health_agent_outdated' => 'Trình quản lý đã lỗi thời. Phiên bản v:version hiện đã có sẵn. Nhấp vào đây để cập nhật Trình quản lý.',
         'id' => 'ID',
         'uuid' => 'UUID',
         'name' => 'Tên',
@@ -207,7 +207,7 @@ return [
         ],
         'fields' => [
             'allocation_ip' => [
-                'label' => 'IP Address',
+                'label' => 'Địa chỉ IP',
                 'helper' => 'Hỗ trợ một IP hoặc CIDR (ví dụ: 192.0.2.1 hoặc 192.0.2.0/24).',
             ],
             'allocation_ports' => [

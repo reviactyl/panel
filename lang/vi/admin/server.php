@@ -138,7 +138,7 @@ return [
                 'helper' => 'Nếu Trứng được chọn có tập lệnh cài đặt được đính kèm, tập lệnh sẽ chạy trong khi cài đặt trừ khi điều này được chọn.',
             ],
             'image' => [
-                'label' => 'Docker Image',
+                'label' => 'Hình ảnh Docker',
                 'helper' => 'Chọn một hình ảnh từ danh sách thả xuống hoặc nhập hình ảnh tùy chỉnh bên dưới.',
             ],
             'custom_image' => [
@@ -204,7 +204,7 @@ return [
             'helper' => 'Lệnh khởi động cho máy chủ.',
         ],
         'image' => [
-            'label' => 'Docker Image',
+            'label' => 'Hình ảnh Docker',
             'helper' => 'Hình ảnh Docker được sử dụng để chạy máy chủ này.',
             'custom' => 'Phong tục',
         ],

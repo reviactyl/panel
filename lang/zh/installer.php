@@ -54,7 +54,7 @@ return [
         'host_domain' => '主机 / 域名',
         'icon_url' => '图标 URL',
         'last_name' => '姓',
-        'logo_url' => 'Logo URL',
+        'logo_url' => '徽标网址',
         'password' => '密码',
         'password_secret' => '密码 / 密钥',
         'port' => '端口',

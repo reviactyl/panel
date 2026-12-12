@@ -16,7 +16,7 @@ return [
         'updated' => 'Uppdaterad',
         'last_updated' => 'Senast uppdaterad',
         'downloads' => 'Nedladdningar',
-        'manifest_json' => 'Manifest JSON',
+        'manifest_json' => 'JSON-manifest',
         'file' => 'Välj en .rext-fil att ladda upp',
     ],
 

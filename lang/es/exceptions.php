@@ -85,8 +85,8 @@ return [
         'resource_not_found' => 'El recurso solicitado no existe en este servidor.',
     ],
     'alerts' => [
-        'not_dismissible' => 'This alert cannot be dismissed.',
-        'no_action' => 'This alert does not have any buttons.',
+        'not_dismissible' => 'Esta alerta no se puede ignorar.',
+        'no_action' => 'Esta alerta no tiene ningún botón.',
     ],
     'social' => [
         'unlink_only_login' => 'No puede desvincular su único método de inicio de sesión sin establecer primero una contraseña.',

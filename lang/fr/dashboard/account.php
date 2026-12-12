@@ -28,9 +28,9 @@ return [
         'customization' => 'Personnalisation',
         'language' => 'Language du Panel',
         'editor' => 'Éditeur de fichiers préféré',
-        'archive-format' => 'Default Archive Format',
-        'archive-format-description' => 'Used for file archives and new backups across your servers.',
-        'theme-toggle' => 'Theme Toggle',
+        'archive-format' => 'Format d\'archivage par défaut',
+        'archive-format-description' => 'Utilisé pour l\'archivage de fichiers et la création de nouvelles sauvegardes sur l\'ensemble de vos serveurs.',
+        'theme-toggle' => 'Basculer entre les thèmes',
         'theme-light' => 'Clair',
         'theme-dark' => 'Sombre',
         'theme-system' => 'Système',
@@ -39,7 +39,7 @@ return [
         'loading' => 'Chargement...',
         'social' => [
             'title' => 'Connexions sociales',
-            'date_format' => 'MMM do, yyyy',
+            'date_format' => 'MMM oui, yyyy',
             'unlink' => [
                 'title' => 'Dissocier le compte',
                 'confirm' => 'Êtes-vous sûr de vouloir dissocier votre compte :provider ? Vous ne pourrez plus l\'utiliser pour vous connecter.',

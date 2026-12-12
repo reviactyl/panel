@@ -138,7 +138,7 @@ return [
                 'helper' => 'Seçilen Egg\'e eklenmiş bir yükleme komut dosyası varsa, bu işaretlenmediği sürece komut dosyası yükleme sırasında çalışacaktır.',
             ],
             'image' => [
-                'label' => 'Docker Image',
+                'label' => 'Docker Görüntüsü',
                 'helper' => 'Açılır menüden bir görsel seçin veya aşağıya özel bir görsel girin.',
             ],
             'custom_image' => [

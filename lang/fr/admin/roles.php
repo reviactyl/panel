@@ -16,7 +16,7 @@ return [
     ],
     'table' => [
         'name' => 'Nom',
-        'permissions' => 'Permissions',
+        'permissions' => 'Autorisations',
         'users' => 'Utilisateurs',
         'updated' => 'Dernière mise à jour',
     ],
@@ -42,7 +42,7 @@ return [
         'locations' => 'Emplacements',
         'database_hosts' => 'Hôtes de bases de données',
         'nests' => 'Nids',
-        'eggs' => 'Eggs',
+        'eggs' => 'Œufs',
         'mounts' => 'Supports',
         'alerts' => 'Alertes',
         'webhooks' => 'Webhooks',

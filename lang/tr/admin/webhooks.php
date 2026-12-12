@@ -70,8 +70,8 @@ return [
         'subuser' => 'Alt kullanıcı',
         'node' => 'Düğüm',
         'location' => 'Konum',
-        'nest' => 'Nest',
-        'egg' => 'Egg',
+        'nest' => 'Yuva',
+        'egg' => 'Yumurta',
         'mount' => 'Bağlama Noktası',
         'database_host' => 'Veritabanı sunucusu',
         'database' => 'Veritabanı',
@@ -88,13 +88,13 @@ return [
     ],
 
     'events' => [
-        'model' => ':resource :action',
+        'model' => ':kaynak :eylem',
     ],
 
     'summary' => [
-        'model' => ':label: :name',
-        'activity' => ':actor: :label',
-        'activity_on' => ':actor: :label (:subjects)',
+        'model' => ':label: :ad',
+        'activity' => ':actor: :etiket',
+        'activity_on' => ':actor: :etiket (:konular)',
         'system' => 'Sistem',
     ],
 

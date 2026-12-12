@@ -10,7 +10,7 @@ return [
             'description' => 'Informations de base sur le serveur et propriété.',
         ],
         'allocation' => [
-            'title' => 'Allocation',
+            'title' => 'Répartition',
             'description' => 'Sélectionnez le nœud et l\'allocation réseau pour ce serveur.',
         ],
         'startup' => [
@@ -138,7 +138,7 @@ return [
                 'helper' => 'Si l\'œuf sélectionné est associé à un script d\'installation, le script s\'exécutera pendant l\'installation, à moins que cette case ne soit cochée.',
             ],
             'image' => [
-                'label' => 'Docker Image',
+                'label' => 'Image Docker',
                 'helper' => 'Sélectionnez une image dans la liste déroulante ou saisissez une image personnalisée ci-dessous.',
             ],
             'custom_image' => [
@@ -204,7 +204,7 @@ return [
             'helper' => 'La commande de démarrage du serveur.',
         ],
         'image' => [
-            'label' => 'Docker Image',
+            'label' => 'Image Docker',
             'helper' => 'Image Docker utilisée pour exécuter ce serveur.',
             'custom' => 'Coutume',
         ],
@@ -233,7 +233,7 @@ return [
             'helper' => 'Priorité relative d’E/S du disque (10-1000).',
         ],
         'cpu' => [
-            'label' => 'CPU',
+            'label' => 'Processeur',
             'helper' => 'Limite du processeur en pourcentage. 100 % signifie un cœur complet, 200 % signifie deux cœurs complets, etc.',
         ],
         'enter_size_in_gib' => [
@@ -276,12 +276,12 @@ return [
         'name' => 'Nom',
         'owner' => 'Propriétaire',
         'node' => 'Nœud',
-        'allocation' => 'Allocation',
+        'allocation' => 'Répartition',
         'status' => 'Statut',
         'egg' => 'Œuf',
         'memory' => 'Mémoire',
         'disk' => 'Disque',
-        'cpu' => 'CPU',
+        'cpu' => 'Processeur',
         'created' => 'Créé',
         'updated' => 'Mis à jour',
         'installed' => 'Installé',
@@ -343,7 +343,7 @@ return [
 
     'edit' => [
         'tabs' => [
-            'information' => 'Information',
+            'information' => 'Informations',
             'build_configuration' => 'Configuration de construction',
             'startup' => 'Démarrer',
             'manage' => 'Gérer',
@@ -491,7 +491,7 @@ return [
     ],
 
     'allocations' => [
-        'title' => 'Allocations',
+        'title' => 'Répartitions',
 
         'table' => [
             'ip' => 'IP',

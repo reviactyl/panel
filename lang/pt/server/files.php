@@ -19,7 +19,7 @@ return [
     'cancel' => 'Cancelar',
     'create' => 'Criar',
     'rename' => 'Renomear',
-    'move' => 'Move',
+    'move' => 'Mover',
     'file-mode-label' => 'Permissões do arquivo',
     'permissions' => [
         'hint' => 'Use 3 ou 4 dígitos de 0 a 7, como 755 ou 0755.',
@@ -96,7 +96,7 @@ return [
         'delete-message-files' => 'arquivos',
         'delete-message-end' => '? Esta é uma ação permanente e os arquivos não podem ser recuperados.',
     ],
-    'archive-as' => 'Archive as {{format}}',
+    'archive-as' => 'Arquivar como {{format}}',
     'move-modal' => [
         'title-single' => 'Mover "{{name}}"',
         'title-multiple' => 'Mover {{count}} itens',

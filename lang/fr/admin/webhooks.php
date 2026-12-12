@@ -71,7 +71,7 @@ return [
         'node' => 'Noeud',
         'location' => 'Emplacement',
         'nest' => 'Nid',
-        'egg' => 'Egg',
+        'egg' => 'Œuf',
         'mount' => 'Support',
         'database_host' => 'Hôte de base de données',
         'database' => 'Base de données',
@@ -92,9 +92,9 @@ return [
     ],
 
     'summary' => [
-        'model' => ':label: :name',
+        'model' => ':label: :nom',
         'activity' => ':actor: :label',
-        'activity_on' => ':actor: :label (:subjects)',
+        'activity_on' => ':actor: :label (:sujets)',
         'system' => 'Système',
     ],
 

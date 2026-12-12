@@ -23,7 +23,7 @@ return [
     'passkey-username-required' => 'Перед использованием пароля введите своё имя пользователя или адрес электронной почты.',
 
     'social' => [
-        'or' => 'OR',
+        'or' => 'ИЛИ',
         'google' => 'Google',
         'discord' => 'Discord',
         'github' => 'GitHub',

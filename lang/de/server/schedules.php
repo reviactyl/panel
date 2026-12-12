@@ -5,7 +5,7 @@ return [
     'no-schedules' => 'Für diesen Server sind keine Zeitpläne konfiguriert.',
     'create-schedule' => 'Zeitplan erstellen',
     'last-run-at' => 'Letzter Lauf bei: :time',
-    'never' => 'never',
+    'never' => 'niemals',
     'active' => 'Aktiv',
     'inactive' => 'Inaktiv',
     'processing' => 'Verarbeitung',
@@ -58,7 +58,7 @@ return [
         'step-values' => 'Schrittwerte',
     ],
     'cron' => [
-        'minute' => 'Minute',
+        'minute' => 'Protokoll',
         'hour' => 'Stunde',
         'day-month' => 'Tag (Monat)',
         'month' => 'Monat',

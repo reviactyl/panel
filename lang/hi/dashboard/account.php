@@ -28,9 +28,9 @@ return [
         'customization' => 'अनुकूलन',
         'language' => 'पैनल भाषा',
         'editor' => 'पसंदीदा फ़ाइल संपादक',
-        'archive-format' => 'Default Archive Format',
-        'archive-format-description' => 'Used for file archives and new backups across your servers.',
-        'theme-toggle' => 'Theme Toggle',
+        'archive-format' => 'डिफ़ॉल्ट अभिलेखागार प्रारूप',
+        'archive-format-description' => 'आपके सर्वरों पर फ़ाइल आर्काइव और नए बैकअप के लिए उपयोग किया जाता है।',
+        'theme-toggle' => 'थीम टॉगल',
         'theme-light' => 'हल्का',
         'theme-dark' => 'गहरा',
         'theme-system' => 'सिस्टम',
@@ -39,7 +39,7 @@ return [
         'loading' => 'लोड हो रहा है...',
         'social' => [
             'title' => 'सामाजिक लॉगिन',
-            'date_format' => 'MMM do, yyyy',
+            'date_format' => 'एमएमएम करते हैं, वाह वाह',
             'unlink' => [
                 'title' => 'खाता अनलिंक करें',
                 'confirm' => 'क्या आप वाकई अपना :provider खाता अनलिंक करना चाहते हैं? अब आप लॉग इन करने के लिए इसका उपयोग नहीं कर पाएंगे.',

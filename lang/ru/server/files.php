@@ -19,7 +19,7 @@ return [
     'cancel' => 'Отмена',
     'create' => 'Создать',
     'rename' => 'Переименовать',
-    'move' => 'Move',
+    'move' => 'Переместить',
     'file-mode-label' => 'Права доступа к файлу',
     'permissions' => [
         'hint' => 'Используйте 3 или 4 цифры от 0 до 7, например 755 или 0755.',
@@ -96,7 +96,7 @@ return [
         'delete-message-files' => 'файлов',
         'delete-message-end' => '? Это необратимое действие, и файлы невозможно будет восстановить.',
     ],
-    'archive-as' => 'Archive as {{format}}',
+    'archive-as' => 'Сохранить как {{format}}',
     'move-modal' => [
         'title-single' => 'Переместить «{{name}}»',
         'title-multiple' => 'Переместить объектов: {{count}}',

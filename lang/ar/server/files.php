@@ -7,7 +7,7 @@ return [
     'empty' => 'يبدو أن هذا المجلد فارغ.',
     'no-results' => 'لا توجد ملفات تطابق بحثك.',
     'too-large' => 'هذا المجلد كبير جدا بحيث لا يمكن عرضه في المتصفح، مما يحد من الإخراج إلى أول 250 ملفًا.',
-    'move' => 'Move',
+    'move' => 'تحريك',
     'archive' => 'أرشيف',
     'delete' => 'حذف',
     'create-directory' => 'انشاء مجلد',
@@ -19,7 +19,7 @@ return [
     'cancel' => 'يلغي',
     'create' => 'يخلق',
     'rename' => 'إعادة تسمية',
-    'move' => 'Move',
+    'move' => 'تحريك',
     'file-mode-label' => 'صلاحيات الملف',
     'permissions' => [
         'hint' => 'استخدم 3 أو 4 أرقام من 0 إلى 7، مثل 755 أو 0755.',
@@ -96,7 +96,7 @@ return [
         'delete-message-files' => 'ملفات',
         'delete-message-end' => '؟ هذا إجراء دائم ولا يمكن استرداد الملفات.',
     ],
-    'archive-as' => 'Archive as {{format}}',
+    'archive-as' => 'حفظ باسم {{format}}',
     'move-modal' => [
         'title-single' => 'نقل "{{name}}"',
         'title-multiple' => 'نقل {{count}} عناصر',

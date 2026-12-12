@@ -4,7 +4,7 @@ return [
     'title' => 'API Aplikasi',
     'list-title' => 'Daftar Kredensial',
     'key' => 'Kunci',
-    'memo' => 'Memo',
+    'memo' => 'Catatan',
     'last-used' => 'Terakhir Digunakan',
     'created' => 'Dibuat Pada',
     'author' => 'Pengarang',

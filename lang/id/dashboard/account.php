@@ -28,9 +28,9 @@ return [
         'customization' => 'Kustomisasi',
         'language' => 'Bahasa Panel',
         'editor' => 'Editor File Pilihan',
-        'archive-format' => 'Default Archive Format',
-        'archive-format-description' => 'Used for file archives and new backups across your servers.',
-        'theme-toggle' => 'Theme Toggle',
+        'archive-format' => 'Format Arsip Default',
+        'archive-format-description' => 'Digunakan untuk arsip file dan pencadangan baru di seluruh server Anda.',
+        'theme-toggle' => 'Toggle Tema',
         'theme-light' => 'Terang',
         'theme-dark' => 'Gelap',
         'theme-system' => 'Sistem',
@@ -39,7 +39,7 @@ return [
         'loading' => 'Memuat...',
         'social' => [
             'title' => 'Login Sosial',
-            'date_format' => 'MMM do, yyyy',
+            'date_format' => 'MMM ya, yyyy',
             'unlink' => [
                 'title' => 'Putuskan Tautan Akun',
                 'confirm' => 'Apakah Anda yakin ingin memutuskan tautan akun :provider Anda? Anda tidak lagi dapat menggunakannya untuk masuk.',
@@ -50,7 +50,7 @@ return [
                 'not-connected' => 'Tidak Terhubung',
             ],
             'actions' => [
-                'link' => 'Link',
+                'link' => 'Tautan',
                 'unlink' => 'Putuskan tautan',
             ],
             'messages' => [
