@@ -24,7 +24,7 @@ return [
         'metrics' => 'Metriken',
         'databases' => 'Datenbanken',
         'schedules' => 'Zeitpläne',
-        'backups' => 'Backups',
+        'backups' => 'Sicherungen',
         'users' => 'Benutzer',
         'settings' => 'Einstellungen',
         'activity' => 'Aktivität',
