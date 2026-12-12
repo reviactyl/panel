@@ -125,9 +125,9 @@ return [
 
     'table' => [
         'health' => 'Santé',
-        'health_http_status' => 'HTTP :status',
+        'health_http_status' => 'HTTP : statut',
         'health_check_console' => 'vérifier la console du navigateur',
-        'health_agent_outdated' => 'Agent outdated. v:version is available. Click here to update Agent.',
+        'health_agent_outdated' => 'L\'Agent est obsolète. La version v:version est disponible. Cliquez ici pour mettre à jour l\'Agent.',
         'id' => 'ID',
         'uuid' => 'UUID',
         'name' => 'Nom',
@@ -195,7 +195,7 @@ return [
     ],
 
     'allocations' => [
-        'label' => 'Allocations',
+        'label' => 'Répartitions',
         'table' => [
             'ip' => 'IP',
             'port' => 'Port',
