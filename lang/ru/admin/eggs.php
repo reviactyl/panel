@@ -30,7 +30,7 @@ return [
 
     'fields' => [
         'is_secret' => 'Секретная переменная',
-        'nest' => 'Nest',
+        'nest' => 'Гнездо',
         'uuid' => 'UUID',
         'name' => 'Название',
         'author' => 'Автор',
