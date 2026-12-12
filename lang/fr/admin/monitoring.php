@@ -43,7 +43,7 @@ return [
         'close' => 'Fermer',
         'no_data' => 'Aucune donnée disponible. Assurez-vous que le nœud est en ligne.',
 
-        'cpu_section' => 'CPU',
+        'cpu_section' => 'Processeur',
         'cpu_total' => 'Utilisation totale',
         'cpu_cores' => 'Noyaux',
         'per_core' => 'Utilisation par cœur',
@@ -59,7 +59,7 @@ return [
         'swap_total' => 'Total',
         'swap_used' => 'Utilisé',
         'swap_free' => 'Gratuit',
-        'swap_usage' => 'Usage',
+        'swap_usage' => 'Utilisation',
 
         'partitions_section' => 'Partitions de disque',
         'partitions_none' => 'Aucune donnée de partition n\'est disponible.',
@@ -67,7 +67,7 @@ return [
         'partitions_mountpoint' => 'Point de montage',
         'partitions_filesystem' => 'Système de fichiers',
         'partitions_size' => 'Taille',
-        'partitions_usage' => 'Usage',
+        'partitions_usage' => 'Utilisation',
 
         'network_section' => 'Réseau',
         'bytes_sent' => 'Octets envoyés',
@@ -89,7 +89,7 @@ return [
         'col' => [
             'name' => 'Serveur',
             'state' => 'État',
-            'cpu' => 'CPU',
+            'cpu' => 'Processeur',
             'memory' => 'Mémoire',
             'disk' => 'Disque',
             'network' => 'Réseau',
