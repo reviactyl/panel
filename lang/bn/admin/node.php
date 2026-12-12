@@ -66,7 +66,7 @@ return [
         ],
         'fqdn' => [
             'label' => 'এফকিউডিএন',
-            'placeholder' => 'node.example.com',
+            'placeholder' => 'নোড.উদাহরণ.কম',
             'helper' => 'সম্পূর্ণ ডোমেইন নাম অথবা IP ঠিকানা।',
         ],
         'ssl' => [
@@ -132,7 +132,7 @@ return [
         'uuid' => 'ইউইউআইডি',
         'name' => 'নাম',
         'location' => 'লোকেশন',
-        'fqdn' => 'FQDN',
+        'fqdn' => 'এফকিউডিএন',
         'scheme' => 'প্রোটোকল',
         'public' => 'পাবলিক',
         'behind_proxy' => 'প্রক্সির পেছনে',
