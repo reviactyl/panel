@@ -32,7 +32,7 @@ return [
     'dismiss' => 'খারিজ করুন',
     'settings' => 'সেটিংস',
     'configuration' => 'কনফিগারেশন',
-    'sftp' => 'SFTP',
+    'sftp' => 'এসএফটিপি',
     'databases' => 'ডাটাবেসসমূহ',
     'memo' => 'মেমো',
     'created' => 'তৈরি হয়েছে',
