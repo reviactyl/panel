@@ -125,9 +125,9 @@ return [
 
     'table' => [
         'health' => '健康',
-        'health_http_status' => 'HTTP :status',
+        'health_http_status' => 'HTTP：状态',
         'health_check_console' => '检查浏览器控制台',
-        'health_agent_outdated' => 'Agent outdated. v:version is available. Click here to update Agent.',
+        'health_agent_outdated' => '代理程序已过时。v:version 版本可用。点击此处更新代理程序。',
         'id' => 'ID',
         'uuid' => '通用唯一标识符',
         'name' => '名称',
