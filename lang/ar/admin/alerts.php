@@ -154,6 +154,6 @@ return [
         'button_url' => 'استخدم عنوان URL كاملاً يبدأ بـ http:// أو https://، أو رابط mailto:، أو مسارًا يبدأ بـ /.',
     ],
 
-    'copy_suffix' => ':الاسم (نسخة)',
+    'copy_suffix' => ':name (copy)',
 
 ];

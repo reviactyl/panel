@@ -88,13 +88,13 @@ return [
     ],
 
     'events' => [
-        'model' => ':সম্পদ :অ্যাকশন',
+        'model' => ':resource :action',
     ],
 
     'summary' => [
-        'model' => ':label: নাম',
-        'activity' => ':actor: :লেবেল',
-        'activity_on' => ':actor: :লেবেল (:সাবজেক্টস)',
+        'model' => ':label: :name',
+        'activity' => ':actor: :label',
+        'activity_on' => ':actor: :label (:subjects)',
         'system' => 'সিস্টেম',
     ],
 

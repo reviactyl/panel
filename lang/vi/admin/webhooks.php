@@ -88,13 +88,13 @@ return [
     ],
 
     'events' => [
-        'model' => ':tài nguyên :hành động',
+        'model' => ':resource :action',
     ],
 
     'summary' => [
-        'model' => ':label: :tên',
-        'activity' => ':actor: :nhãn',
-        'activity_on' => ':actor: :nhãn (:chủ đề)',
+        'model' => ':label: :name',
+        'activity' => ':actor: :label',
+        'activity_on' => ':actor: :label (:subjects)',
         'system' => 'Hệ thống',
     ],
 

@@ -41,7 +41,7 @@ return [
     'already_running' => 'इस घटक के लिए एक अपडेट पहले से ही चल रहा है।',
     'panel_queued' => 'पैनल अपडेट कतार में रखा गया।',
     'agent_queued' => ':name के लिए अपडेट कतारबद्ध किया गया।',
-    'agents_queued' => 'एजेंट अपडेट(स) कतारबद्ध किए गए थे।',
+    'agents_queued' => ':count Agent update(s) were queued.',
     'no_agents_queued' => 'कोई भी योग्य एजेंट अपडेट नहीं मिला।',
     'empty' => 'अभी तक कोई एजेंट नोड कॉन्फ़िगर नहीं किए गए हैं।',
     'status' => [

@@ -154,6 +154,6 @@ return [
         'button_url' => '请使用以 http:// 或 https:// 开头的完整网址、mailto: 链接，或以 / 开头的路径。',
     ],
 
-    'copy_suffix' => ':名称（复制）',
+    'copy_suffix' => ':name (copy)',
 
 ];

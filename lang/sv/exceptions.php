@@ -52,7 +52,7 @@ return [
         'file_not_found' => 'Den begärda filen finns inte i den här förhandsvisningen.',
         'file_too_large' => 'Den här filen är för stor för att kunna visas i förhandsgranskningen.',
         'state_too_large' => 'Denna förhandsvisning har nått sin lagringsgräns.',
-        'unsafe_pull_url' => 'Endast säkra HTTPS-URL:er kan hämtas till förhandsvisningen.',
+        'unsafe_pull_url' => 'Only safe HTTPS URLs can be pulled into the preview.',
         'action_unavailable' => 'Den här åtgärden är inte tillgänglig under förhandsgranskning av underanvändare.',
         'database_limit' => 'Den här servern har nått sin databasgräns.',
         'database_host_unavailable' => 'Det finns ingen databasvärd tillgänglig för den här servern.',

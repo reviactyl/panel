@@ -46,7 +46,7 @@ return [
     'delete-confirm' => 'Radera',
     'cheatsheet' => [
         'examples' => 'Exempel',
-        'every-five-minutes' => 'var 5:e minut',
+        'every-five-minutes' => 'every 5 minutes',
         'every-hour' => 'varje timme',
         'hour-range' => 'timmars intervall',
         'once-a-day' => 'en gång om dagen',

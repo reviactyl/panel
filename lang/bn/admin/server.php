@@ -313,7 +313,7 @@ return [
         'no_new_default_allocation' => 'আপনি এই সার্ভারের ডিফল্ট বরাদ্দ মুছে ফেলার চেষ্টা করছেন, কিন্তু ব্যবহার করার জন্য কোনো বিকল্প বরাদ্দ নেই।',
         'marked_as_failed' => 'এই সার্ভারটি পূর্বের ইনস্টলেশনে ব্যর্থ হয়েছে বলে চিহ্নিত করা হয়েছে। এই অবস্থায় বর্তমান স্থিতি টগল করা যাবে না।',
         'bad_variable' => ':name ভেরিয়েবলে একটি বৈধতা ত্রুটি ছিল।',
-        'daemon_exception' => 'ডেমন এর সাথে যোগাযোগের চেষ্টা করার সময় একটি এক্সেপশন হয়েছিল যার ফলে HTTP/ঃcode রেসপন্স কোড এসেছে। এই এক্সেপশন লগ করা হয়েছে। (রিকুয়েস্ট আইডিঃ :request_id)',
+        'daemon_exception' => 'There was an exception while attempting to communicate with the daemon resulting in a HTTP/:code response code. This exception has been logged. (request id: :request_id)',
         'default_allocation_not_found' => 'এই সার্ভারের বরাদ্দে অনুরোধকৃত ডিফল্ট বরাদ্দ পাওয়া যায়নি।',
         'skipping_install_script' => 'এই সার্ভারটি তার এগের ইনস্টল স্ক্রিপ্ট এড়িয়ে যেতে কনফিগার করা হয়েছে। সেই সেটিংটি নিষ্ক্রিয় না হওয়া পর্যন্ত পুনরায় ইনস্টল করা যাবে না।',
     ],

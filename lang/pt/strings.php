@@ -97,7 +97,7 @@ return [
     'save' => 'Salvar',
     'file-name' => 'Nome do arquivo',
     'file-name-description' => 'Digite o nome com o qual este arquivo deve ser salvo.',
-    'copyright' => '&copy; :ano Software Reviactyl™',
+    'copyright' => '&copy; :year Reviactyl™ Software',
     'server-status' => 'Status do servidor',
     'status-unavailable' => 'Indisponível',
     'loading-server-status' => 'Carregando status do servidor...',

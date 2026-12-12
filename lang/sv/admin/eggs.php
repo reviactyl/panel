@@ -61,7 +61,7 @@ return [
     ],
 
     'helpers' => [
-        'force_outgoing_ip' => 'Tvingar all utgående nätverkstrafik att få sin käll-IP NATerad till IP:n för serverns primära allokerings-IP.',
+        'force_outgoing_ip' => 'Forces all outgoing network traffic to have its Source IP NATed to the IP of the server\'s primary allocation IP.',
         'features' => 'Ytterligare funktioner som hör till ägget. Användbar för att konfigurera ytterligare paneländringar.',
         'file_denylist' => 'Filer som inte ska redigeras av användaren.',
         'script_is_privileged' => 'Kör installationsskriptet som en privilegierad behållare (root).',

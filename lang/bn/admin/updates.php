@@ -41,7 +41,7 @@ return [
     'already_running' => 'এই উপাদানের জন্য ইতিমধ্যেই একটি আপডেট চলছে।',
     'panel_queued' => 'প্যানেল আপডেট সারিতে রাখা হয়েছে।',
     'agent_queued' => ':name-এর আপডেট সারিতে রাখা হয়েছে।',
-    'agents_queued' => 'এজেন্ট আপডেট(গুলি) সারিতে রাখা হয়েছিল।',
+    'agents_queued' => ':count Agent update(s) were queued.',
     'no_agents_queued' => 'কোনও যোগ্য এজেন্ট আপডেট পাওয়া যায়নি।',
     'empty' => 'এখনও কোনো এজেন্ট নোড কনফিগার করা হয়নি।',
     'status' => [

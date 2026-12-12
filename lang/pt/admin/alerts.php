@@ -154,6 +154,6 @@ return [
         'button_url' => 'Use uma URL completa que comece com http:// ou https://, um link mailto: ou um caminho que comece com /.',
     ],
 
-    'copy_suffix' => ':nome (cópia)',
+    'copy_suffix' => ':name (copy)',
 
 ];

@@ -125,7 +125,7 @@ return [
 
     'table' => [
         'health' => 'Sağlık',
-        'health_http_status' => 'HTTP :durum',
+        'health_http_status' => 'HTTP :status',
         'health_check_console' => 'tarayıcı konsolunu kontrol edin',
         'health_agent_outdated' => 'Ajan sürümü güncel değil. v:version sürümü mevcuttur. Ajanı güncellemek için buraya tıklayın.',
         'id' => 'KİMLİK',
