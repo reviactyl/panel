@@ -3,12 +3,12 @@
 return [
 
     'tabs' => [
-        'configuration' => 'Egg Configuration',
+        'configuration' => 'এগ কনফিগারেশন',
     ],
 
     'sections' => [
         'configuration' => [
-            'title' => 'Configuration',
+            'title' => 'কনফিগারেশন',
         ],
         'identity' => [
             'title' => 'পরিচিতি',
@@ -31,7 +31,7 @@ return [
     'fields' => [
         'is_secret' => 'গোপন ভেরিয়েবল',
         'nest' => 'নেস্ট',
-        'uuid' => 'UUID',
+        'uuid' => 'ইউইউআইডি',
         'name' => 'নাম',
         'author' => 'লেখক',
         'image' => 'ইমেজ',

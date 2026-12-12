@@ -44,7 +44,7 @@ return [
 
     'fields' => [
         'uuid' => [
-            'label' => 'UUID',
+            'label' => 'ইউইউআইডি',
         ],
         'public' => [
             'label' => 'পাবলিক',
@@ -65,7 +65,7 @@ return [
             'helper' => 'এই নোড যে লোকেশনে বরাদ্দ করা হয়েছে।',
         ],
         'fqdn' => [
-            'label' => 'FQDN',
+            'label' => 'এফকিউডিএন',
             'placeholder' => 'node.example.com',
             'helper' => 'সম্পূর্ণ ডোমেইন নাম অথবা IP ঠিকানা।',
         ],
@@ -125,11 +125,11 @@ return [
 
     'table' => [
         'health' => 'স্বাস্থ্য',
-        'health_http_status' => 'HTTP :status',
+        'health_http_status' => 'HTTP :স্টেটাস',
         'health_check_console' => 'ব্রাউজার কনসোল পরীক্ষা করুন',
-        'health_agent_outdated' => 'Agent outdated. v:version is available. Click here to update Agent.',
+        'health_agent_outdated' => 'এজেন্ট পুরানো। v:ভার্সন অ্যাভেইলেবল আছে। এজেন্ট আপডেট করতে এখানে ক্লিক করুন।',
         'id' => 'আইডি',
-        'uuid' => 'UUID',
+        'uuid' => 'ইউইউআইডি',
         'name' => 'নাম',
         'location' => 'লোকেশন',
         'fqdn' => 'FQDN',
