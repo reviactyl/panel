@@ -5,6 +5,7 @@ namespace App\Repositories\Eloquent;
 use App\Contracts\Repository\DatabaseRepositoryInterface;
 use App\Models\Database;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Connection;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Collection;
@@ -71,7 +72,10 @@ class DatabaseRepository extends EloquentRepository implements DatabaseRepositor
      */
     public function createDatabase(string $database, bool $ifNotExists = true): bool
     {
-        return $this->run(sprintf($ifNotExists ? 'CREATE DATABASE IF NOT EXISTS `%s`' : 'CREATE DATABASE `%s`', $database));
+        return $this->run(sprintf(
+            $ifNotExists ? 'CREATE DATABASE IF NOT EXISTS %s' : 'CREATE DATABASE %s',
+            $this->identifier($database)
+        ));
     }
 
     /**
@@ -79,15 +83,17 @@ class DatabaseRepository extends EloquentRepository implements DatabaseRepositor
      */
     public function createUser(string $username, string $remote, string $password, ?int $max_connections): bool
     {
-        $args = [$username, $remote, $password];
-        $command = 'CREATE USER `%s`@`%s` IDENTIFIED BY \'%s\'';
+        $statement = sprintf(
+            'CREATE USER %s IDENTIFIED BY %s',
+            $this->account($username, $remote),
+            $this->connection()->escape($password)
+        );
 
         if (! empty($max_connections)) {
-            $args[] = $max_connections;
-            $command .= ' WITH MAX_USER_CONNECTIONS %s';
+            $statement .= sprintf(' WITH MAX_USER_CONNECTIONS %d', $max_connections);
         }
 
-        return $this->run(sprintf($command, ...$args));
+        return $this->run($statement);
     }
 
     /**
@@ -95,7 +101,11 @@ class DatabaseRepository extends EloquentRepository implements DatabaseRepositor
      */
     public function updateUserPassword(string $username, string $remote, string $password): bool
     {
-        return $this->run(sprintf('ALTER USER `%s`@`%s` IDENTIFIED BY \'%s\'', $username, $remote, $password));
+        return $this->run(sprintf(
+            'ALTER USER %s IDENTIFIED BY %s',
+            $this->account($username, $remote),
+            $this->connection()->escape($password)
+        ));
     }
 
     /**
@@ -104,10 +114,9 @@ class DatabaseRepository extends EloquentRepository implements DatabaseRepositor
     public function assignUserToDatabase(string $database, string $username, string $remote): bool
     {
         return $this->run(sprintf(
-            'GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, DROP, ALTER, REFERENCES, INDEX, LOCK TABLES, CREATE ROUTINE, ALTER ROUTINE, EXECUTE, CREATE TEMPORARY TABLES, CREATE VIEW, SHOW VIEW, EVENT, TRIGGER ON `%s`.* TO `%s`@`%s`',
-            addcslashes($database, '_%'),
-            $username,
-            $remote
+            'GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, DROP, ALTER, REFERENCES, INDEX, LOCK TABLES, CREATE ROUTINE, ALTER ROUTINE, EXECUTE, CREATE TEMPORARY TABLES, CREATE VIEW, SHOW VIEW, EVENT, TRIGGER ON %s.* TO %s',
+            $this->identifier($this->grantableDatabaseName($database)),
+            $this->account($username, $remote)
         ));
     }
 
@@ -124,7 +133,7 @@ class DatabaseRepository extends EloquentRepository implements DatabaseRepositor
      */
     public function dropDatabase(string $database): bool
     {
-        return $this->run(sprintf('DROP DATABASE IF EXISTS `%s`', $database));
+        return $this->connection()->getSchemaBuilder()->dropDatabaseIfExists($database);
     }
 
     /**
@@ -132,7 +141,43 @@ class DatabaseRepository extends EloquentRepository implements DatabaseRepositor
      */
     public function dropUser(string $username, string $remote): bool
     {
-        return $this->run(sprintf('DROP USER IF EXISTS `%s`@`%s`', $username, $remote));
+        return $this->run(sprintf('DROP USER IF EXISTS %s', $this->account($username, $remote)));
+    }
+
+    /**
+     * Return the database name to use in a GRANT statement. Wildcards are active
+     * in database-level grants unless MySQL has partial_revokes enabled.
+     */
+    private function grantableDatabaseName(string $database): string
+    {
+        return $this->grantsUseWildcards() ? addcslashes($database, '\\_%') : $database;
+    }
+
+    /**
+     * Determine whether database-level grants treat '_' and '%' as wildcards.
+     */
+    private function grantsUseWildcards(): bool
+    {
+        $variables = $this->connection()->select("SHOW GLOBAL VARIABLES LIKE 'partial\\_revokes'");
+
+        return data_get($variables, '0.Value') !== 'ON';
+    }
+
+    /** Quote an account name, such as `user`@`host`. */
+    private function account(string $username, string $remote): string
+    {
+        return $this->identifier($username).'@'.$this->identifier($remote);
+    }
+
+    /** Quote a MySQL identifier without splitting remote addresses on dots. */
+    private function identifier(string $value): string
+    {
+        return '`'.str_replace('`', '``', $value).'`';
+    }
+
+    private function connection(): Connection
+    {
+        return $this->database->connection($this->getConnection());
     }
 
     /**
@@ -140,6 +185,6 @@ class DatabaseRepository extends EloquentRepository implements DatabaseRepositor
      */
     private function run(string $statement): bool
     {
-        return $this->database->connection($this->getConnection())->statement($statement);
+        return $this->connection()->statement($statement);
     }
 }
