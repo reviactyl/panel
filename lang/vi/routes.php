@@ -12,8 +12,8 @@ return [
     'account' => [
         'overview' => 'Tổng quan về tài khoản',
         'passkeys' => 'Mã truy cập',
-        'api' => 'API Keys',
-        'ssh' => 'SSH Keys',
+        'api' => 'Khóa API',
+        'ssh' => 'Khóa SSH',
         'activity' => 'Hoạt động',
     ],
     'server' => [
