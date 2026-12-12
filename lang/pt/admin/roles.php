@@ -42,7 +42,7 @@ return [
         'locations' => 'Locais',
         'database_hosts' => 'Hosts de banco de dados',
         'nests' => 'Ninhos',
-        'eggs' => 'Eggs',
+        'eggs' => 'Ovos',
         'mounts' => 'Montagens',
         'alerts' => 'Alertas',
         'webhooks' => 'Webhooks',
