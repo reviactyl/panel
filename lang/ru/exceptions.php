@@ -85,8 +85,8 @@ return [
         'resource_not_found' => 'Запрошенный ресурс не существует на этом сервере.',
     ],
     'alerts' => [
-        'not_dismissible' => 'This alert cannot be dismissed.',
-        'no_action' => 'This alert does not have any buttons.',
+        'not_dismissible' => 'Это предупреждение нельзя закрыть.',
+        'no_action' => 'В этом уведомлении нет кнопок.',
     ],
     'social' => [
         'unlink_only_login' => 'Вы не можете отменить привязку к своему единственному методу входа в систему, предварительно не установив пароль.',
