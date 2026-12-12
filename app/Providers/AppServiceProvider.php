@@ -42,7 +42,7 @@ class AppServiceProvider extends ServiceProvider
         // @see https://github.com/pterodactyl/panel/issues/3623
         $appUrl = config('app.url') ?? '';
         if ($appUrl !== '') {
-            URL::forceRootUrl($appUrl);
+            URL::useOrigin($appUrl);
         }
 
         if (Str::startsWith($appUrl, 'https://')) {
