@@ -24,7 +24,7 @@ return [
         'type' => 'Typ',
         'secret' => 'Signeringshemlighet',
         'headers' => 'Egna headers',
-        'header_name' => 'Header',
+        'header_name' => 'Rubrik',
         'header_value' => 'Värde',
         'message_username' => 'Visningsnamn',
         'message_avatar' => 'Avatar-URL',
@@ -71,11 +71,11 @@ return [
         'node' => 'Nod',
         'location' => 'Plats',
         'nest' => 'Bur',
-        'egg' => 'Egg',
+        'egg' => 'Ägg',
         'mount' => 'Montering',
         'database_host' => 'Databasvärd',
         'database' => 'Databas',
-        'backup' => 'Backup',
+        'backup' => 'Säkerhetskopiering',
         'schedule' => 'Schema',
         'role' => 'Roll',
         'alert' => 'Avisering',
@@ -88,13 +88,13 @@ return [
     ],
 
     'events' => [
-        'model' => ':resource :action',
+        'model' => ':resurs :åtgärd',
     ],
 
     'summary' => [
-        'model' => ':label: :name',
-        'activity' => ':actor: :label',
-        'activity_on' => ':actor: :label (:subjects)',
+        'model' => ':label: :namn',
+        'activity' => ':actor: :etikett',
+        'activity_on' => ':actor: :etikett (:ämnen)',
         'system' => 'System',
     ],
 
