@@ -32,7 +32,7 @@ return [
         'server-access' => ['title' => 'Serverzugriff'],
         'server-setup' => ['title' => 'Servereinrichtung'],
         'server-failures' => ['title' => 'Serverfehler'],
-        'backups' => ['title' => 'Backups'],
+        'backups' => ['title' => 'Sicherungen'],
         'backup-failures' => ['title' => 'Backup-Fehler'],
         'extension-alerts' => ['title' => 'Erweiterungswarnungen'],
     ],
