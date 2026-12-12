@@ -71,11 +71,11 @@ return [
         'node' => 'Nó',
         'location' => 'Local',
         'nest' => 'Ninho',
-        'egg' => 'Egg',
+        'egg' => 'Ovo',
         'mount' => 'Montagem',
         'database_host' => 'Host de banco de dados',
         'database' => 'Banco de dados',
-        'backup' => 'Backup',
+        'backup' => 'Cópia de segurança',
         'schedule' => 'Agendamento',
         'role' => 'Cargo',
         'alert' => 'Alerta',
@@ -92,9 +92,9 @@ return [
     ],
 
     'summary' => [
-        'model' => ':label: :name',
-        'activity' => ':actor: :label',
-        'activity_on' => ':actor: :label (:subjects)',
+        'model' => ':label: :nome',
+        'activity' => ':actor: :rótulo',
+        'activity_on' => ':actor: :rótulo (:assuntos)',
         'system' => 'Sistema',
     ],
 
