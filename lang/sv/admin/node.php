@@ -125,9 +125,9 @@ return [
 
     'table' => [
         'health' => 'Hälsa',
-        'health_http_status' => 'HTTP :status',
+        'health_http_status' => 'HTTP:status',
         'health_check_console' => 'kolla webbläsarkonsolen',
-        'health_agent_outdated' => 'Agent outdated. v:version is available. Click here to update Agent.',
+        'health_agent_outdated' => 'Agenten är föråldrad. v:version finns tillgänglig. Klicka här för att uppdatera agenten.',
         'id' => 'ID',
         'uuid' => 'UUID',
         'name' => 'Namn',
@@ -183,7 +183,7 @@ return [
     ],
 
     'general' => [
-        'na' => 'N/A',
+        'na' => 'Ej tillämpligt',
         'unavailable' => 'Inte tillgänglig',
     ],
 
