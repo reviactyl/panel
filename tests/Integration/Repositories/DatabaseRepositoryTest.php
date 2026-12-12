@@ -31,8 +31,13 @@ class DatabaseRepositoryTest extends IntegrationTestCase
     {
         parent::setUp();
 
+        $defaultConnection = config('database.default');
+        if (! in_array($defaultConnection, ['mysql', 'mariadb'], true)) {
+            $this->markTestSkipped('Database host integration tests require a MySQL or MariaDB test connection.');
+        }
+
         // DDL commits open transactions, so use a dedicated connection.
-        config()->set('database.connections.'.self::HOST_CONNECTION, config('database.connections.mysql'));
+        config()->set('database.connections.'.self::HOST_CONNECTION, config('database.connections.'.$defaultConnection));
 
         $this->repository = $this->app->make(DatabaseRepository::class);
         $this->repository->setConnection(self::HOST_CONNECTION);
@@ -42,12 +47,14 @@ class DatabaseRepositoryTest extends IntegrationTestCase
     {
         DB::purge(self::LOGIN_CONNECTION);
 
-        foreach ($this->users as [$username, $remote]) {
-            $this->repository->dropUser($username, $remote);
-        }
+        if (isset($this->repository)) {
+            foreach ($this->users as [$username, $remote]) {
+                $this->repository->dropUser($username, $remote);
+            }
 
-        foreach ($this->databases as $database) {
-            $this->repository->dropDatabase($database);
+            foreach ($this->databases as $database) {
+                $this->repository->dropDatabase($database);
+            }
         }
 
         DB::purge(self::HOST_CONNECTION);
@@ -150,7 +157,7 @@ class DatabaseRepositoryTest extends IntegrationTestCase
     private function login(string $username, string $password, string $database): Connection
     {
         DB::purge(self::LOGIN_CONNECTION);
-        config()->set('database.connections.'.self::LOGIN_CONNECTION, array_merge(config('database.connections.mysql'), [
+        config()->set('database.connections.'.self::LOGIN_CONNECTION, array_merge(config('database.connections.'.self::HOST_CONNECTION), [
             'username' => $username,
             'password' => $password,
             'database' => $database,
