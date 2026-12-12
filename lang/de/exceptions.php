@@ -85,8 +85,8 @@ return [
         'resource_not_found' => 'Die angeforderte Ressource existiert auf diesem Server nicht.',
     ],
     'alerts' => [
-        'not_dismissible' => 'This alert cannot be dismissed.',
-        'no_action' => 'This alert does not have any buttons.',
+        'not_dismissible' => 'Diese Warnmeldung kann nicht geschlossen werden.',
+        'no_action' => 'Diese Benachrichtigung enthält keine Schaltflächen.',
     ],
     'social' => [
         'unlink_only_login' => 'Du kannst deine einzige Login-Möglichkeit nicht entfernen, ohne zuerst ein Passwort zu setzen.',
