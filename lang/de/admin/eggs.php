@@ -68,7 +68,7 @@ return [
     ],
 
     'actions' => [
-        'export' => 'Export',
+        'export' => 'Exportieren',
         'create' => 'Erstelle ein Ei',
         'edit' => 'Bearbeiten',
     ],
