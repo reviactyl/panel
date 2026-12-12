@@ -48,7 +48,7 @@ return [
 
     'types' => [
         'standard' => 'স্ট্যান্ডার্ড',
-        'discord' => 'Discord',
+        'discord' => 'অশান্তি',
     ],
 
     'groups' => [
@@ -88,13 +88,13 @@ return [
     ],
 
     'events' => [
-        'model' => ':resource :action',
+        'model' => ':সম্পদ :অ্যাকশন',
     ],
 
     'summary' => [
-        'model' => ':label: :name',
-        'activity' => ':actor: :label',
-        'activity_on' => ':actor: :label (:subjects)',
+        'model' => ':label: নাম',
+        'activity' => ':actor: :লেবেল',
+        'activity_on' => ':actor: :লেবেল (:সাবজেক্টস)',
         'system' => 'সিস্টেম',
     ],
 
