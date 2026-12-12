@@ -28,9 +28,9 @@ return [
         'customization' => 'কাস্টমাইজেশন',
         'language' => 'প্যানেলের ভাষা',
         'editor' => 'পছন্দের ফাইল এডিটর',
-        'archive-format' => 'Default Archive Format',
-        'archive-format-description' => 'Used for file archives and new backups across your servers.',
-        'theme-toggle' => 'Theme Toggle',
+        'archive-format' => 'ডিফল্ট আর্কাইভ ফরম্যাট',
+        'archive-format-description' => 'আপনার সার্ভার জুড়ে ফাইল আর্কাইভ এবং নতুন ব্যাকআপের জন্য ব্যবহৃত।',
+        'theme-toggle' => 'থিম টগল',
         'theme-light' => 'হালকা',
         'theme-dark' => 'গাঢ়',
         'theme-system' => 'সিস্টেম',
@@ -39,7 +39,7 @@ return [
         'loading' => 'লোড হচ্ছে...',
         'social' => [
             'title' => 'সোশ্যাল লগইন',
-            'date_format' => 'MMM do, yyyy',
+            'date_format' => 'এমএমএম করে, ওয়াইওয়াইওয়াই',
             'unlink' => [
                 'title' => 'অ্যাকাউন্ট আনলিংক করুন',
                 'confirm' => 'আপনি কি নিশ্চিতভাবে আপনার :provider অ্যাকাউন্ট আনলিংক করতে চান? এরপর আপনি এটি দিয়ে আর লগইন করতে পারবেন না।',
