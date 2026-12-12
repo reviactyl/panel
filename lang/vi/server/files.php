@@ -7,7 +7,7 @@ return [
     'empty' => 'Thư mục này dường như trống rỗng.',
     'no-results' => 'Không có tập tin nào phù hợp với tìm kiếm của bạn.',
     'too-large' => 'Thư mục này quá lớn để hiển thị trên trình duyệt, giới hạn đầu ra ở 250 tệp đầu tiên.',
-    'move' => 'Move',
+    'move' => 'Di chuyển',
     'archive' => 'Lưu trữ',
     'delete' => 'Xóa bỏ',
     'create-directory' => 'Tạo thư mục',
@@ -19,7 +19,7 @@ return [
     'cancel' => 'Hủy bỏ',
     'create' => 'Tạo nên',
     'rename' => 'Đổi tên',
-    'move' => 'Move',
+    'move' => 'Di chuyển',
     'file-mode-label' => 'Quyền tập tin',
     'permissions' => [
         'hint' => 'Dùng 3 hoặc 4 chữ số từ 0 đến 7, ví dụ 755 hoặc 0755.',
@@ -96,7 +96,7 @@ return [
         'delete-message-files' => 'tập tin',
         'delete-message-end' => '? Đây là một hành động vĩnh viễn và các tập tin không thể phục hồi được.',
     ],
-    'archive-as' => 'Archive as {{format}}',
+    'archive-as' => 'Lưu trữ dưới dạng {{format}}',
     'move-modal' => [
         'title-single' => 'Di chuyển "{{name}}"',
         'title-multiple' => 'Di chuyển {{count}} mục',
