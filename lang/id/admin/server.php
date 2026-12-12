@@ -138,7 +138,7 @@ return [
                 'helper' => 'Jika Egg yang dipilih memiliki skrip instalasi yang terpasang padanya, skrip akan berjalan selama instalasi kecuali ini dicentang.',
             ],
             'image' => [
-                'label' => 'Docker Image',
+                'label' => 'Gambar Docker',
                 'helper' => 'Pilih gambar dari dropdown, atau masukkan gambar khusus di bawah.',
             ],
             'custom_image' => [
@@ -204,7 +204,7 @@ return [
             'helper' => 'Perintah startup untuk server.',
         ],
         'image' => [
-            'label' => 'Docker Image',
+            'label' => 'Gambar Docker',
             'helper' => 'Gambar Docker digunakan untuk menjalankan server ini.',
             'custom' => 'Kebiasaan',
         ],
