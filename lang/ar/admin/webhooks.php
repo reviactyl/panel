@@ -48,7 +48,7 @@ return [
 
     'types' => [
         'standard' => 'قياسي',
-        'discord' => 'Discord',
+        'discord' => 'ديسكورد',
     ],
 
     'groups' => [
@@ -92,9 +92,9 @@ return [
     ],
 
     'summary' => [
-        'model' => ':label: :name',
-        'activity' => ':actor: :label',
-        'activity_on' => ':actor: :label (:subjects)',
+        'model' => ':label: :الاسم',
+        'activity' => ':actor: :التسمية',
+        'activity_on' => ':actor: :التسمية (:المواضيع)',
         'system' => 'النظام',
     ],
 
