@@ -77,7 +77,7 @@ These people made Reviactyl project possible.
 
 | **Company** | **About** |
 | :---: | :---: |
-| [**CloudExa-Hosting**](https://cloudexa-hosting.com/) | CloudExa Provides fast, reliable cloud hosting built for gaming, delivering smooth performance and scalable solutions for game servers and enterprises. |
+| <a href="https://cloudexa-hosting.com/?utm_source=reviactyl&utm_medium=website&utm_campaign=sponsors"><img width="151" height="51" alt="image" src="https://github.com/user-attachments/assets/7bccb0ea-1ce3-46d0-bd22-781f89b7d3e6" /></a> | CloudExa Provides fast, reliable cloud hosting built for gaming, delivering smooth performance and scalable solutions for game servers and enterprises. |
 
 ![sponsors](https://shieldcn.dev/sponsors/reviactyl.svg?title=GitHub+Sponsors&preset=gradient&titleAlign=center&mode=dark)
 
