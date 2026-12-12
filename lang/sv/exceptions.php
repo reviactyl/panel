@@ -85,8 +85,8 @@ return [
         'resource_not_found' => 'Den begärda resursen existerar inte på denna server.',
     ],
     'alerts' => [
-        'not_dismissible' => 'This alert cannot be dismissed.',
-        'no_action' => 'This alert does not have any buttons.',
+        'not_dismissible' => 'Denna varning kan inte stängas av.',
+        'no_action' => 'Den här varningen har inga knappar.',
     ],
     'social' => [
         'unlink_only_login' => 'Du kan inte koppla bort din enda inloggningsmetod utan att först ange ett lösenord.',
