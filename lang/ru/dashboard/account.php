@@ -28,9 +28,9 @@ return [
         'customization' => 'Персонализация',
         'language' => 'Язык панели',
         'editor' => 'Предпочитаемый редактор файлов',
-        'archive-format' => 'Default Archive Format',
-        'archive-format-description' => 'Used for file archives and new backups across your servers.',
-        'theme-toggle' => 'Theme Toggle',
+        'archive-format' => 'Формат архива по умолчанию',
+        'archive-format-description' => 'Используется для архивирования файлов и создания новых резервных копий на всех ваших серверах.',
+        'theme-toggle' => 'Переключение темы',
         'theme-light' => 'Светлая',
         'theme-dark' => 'Тёмная',
         'theme-system' => 'Системная',
@@ -39,7 +39,7 @@ return [
         'loading' => 'Загрузка...',
         'social' => [
             'title' => 'Вход через социальные сети',
-            'date_format' => 'MMM do, yyyy',
+            'date_format' => 'МММ, да, yyyy',
             'unlink' => [
                 'title' => 'Отвязать учётную запись',
                 'confirm' => 'Вы уверены, что хотите отвязать учётную запись :provider? Вы больше не сможете использовать её для входа.',
