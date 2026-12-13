@@ -6,7 +6,6 @@ import { SearchAddon } from '@xterm/addon-search';
 import { WebLinksAddon } from '@xterm/addon-web-links';
 import { Unicode11Addon } from '@xterm/addon-unicode11';
 import { ScrollDownHelperAddon } from '@/plugins/XtermScrollDownHelperAddon';
-import SpinnerOverlay from '@/reviactyl/elements/SpinnerOverlay';
 import { ServerContext } from '@/state/server';
 import { usePermissions } from '@/plugins/usePermissions';
 import { debounce } from 'debounce';
@@ -19,6 +18,8 @@ import '@xterm/xterm/css/xterm.css';
 import styles from './style.module.css';
 import { useTranslation } from 'react-i18next';
 import useTheme from '@/plugins/useTheme';
+
+const formatLine = (line: string) => line.replace(/(?:\r\n|\r|\n)$/im, '') + '\u001b[0m';
 
 const theme: ITheme = {
     background: 'transparent',
@@ -49,9 +50,7 @@ export default () => {
     const [historyIndex, setHistoryIndex] = useState(-1);
 
     const handleConsoleOutput = (line: string, prelude = false) =>
-        terminalRef.current?.writeln(
-            (prelude ? TERMINAL_PRELUDE : '') + line.replace(/(?:\r\n|\r|\n)$/im, '') + '\u001b[0m',
-        );
+        terminalRef.current?.writeln((prelude ? TERMINAL_PRELUDE : '') + formatLine(line));
 
     const handleTransferStatus = (status: string) => {
         switch (status) {
@@ -217,40 +216,101 @@ export default () => {
     }, [dark, revision]);
 
     useEffect(() => {
-        const listeners: Record<string, (s: string) => void> = {
-            [SocketEvent.STATUS]: handlePowerChangeEvent,
-            [SocketEvent.CONSOLE_OUTPUT]: handleConsoleOutput,
+        const terminal = terminalRef.current;
+        if (!instance || !terminal) return;
+
+        let live = false;
+        let waiting = false;
+        let disposed = false;
+        let frame = 0;
+        let preview = (!connected && !isTransferring && instance.consolePreview) || [];
+        preview.forEach((line) => handleConsoleOutput(line));
+
+        const stopScroll = () => cancelAnimationFrame(frame);
+        const scrollToLatest = (count: number) => {
+            if (
+                disposed ||
+                count <= 4 ||
+                !terminal.buffer.active.baseY ||
+                window.matchMedia('(prefers-reduced-motion: reduce)').matches
+            )
+                return;
+            const start = performance.now();
+            const distance = Math.min(count, terminal.rows, terminal.buffer.active.baseY);
+            const step = () => {
+                const remaining = Math.max(0, 1 - (performance.now() - start) / 260);
+                terminal.scrollToLine(terminal.buffer.active.baseY - Math.round(distance * remaining ** 3));
+                if (remaining > 0) frame = requestAnimationFrame(step);
+            };
+            step();
+        };
+
+        const onHistory = (lines: string[]) => {
+            waiting = false;
+            const match = preview.length
+                ? lines.findIndex((_, i) => preview.every((line, j) => lines[i + j] === line))
+                : -1;
+            const newCount = match < 0 ? lines.length : lines.length - match - preview.length;
+            if (match === 0) {
+                lines.slice(preview.length).forEach((line) => handleConsoleOutput(line));
+            } else {
+                const output = lines.map((line) => formatLine(line) + '\r\n').join('');
+                // Restore older scrollback in the same write without resetting the terminal renderer.
+                terminal.write((preview.length ? '\x1b[H\x1b[2J\x1b[3J' : '') + output);
+            }
+            if (preview.length && newCount > 4) terminal.write('\x1b[0m', () => scrollToLatest(newCount));
+            preview = [];
+        };
+
+        const onAuthenticated = (replay?: string) => {
+            if (live) return;
+            live = true;
+            instance.consolePreview = [];
+            waiting = replay === SocketEvent.CONSOLE_HISTORY;
+            if (!isTransferring && (!waiting || !preview.length)) terminal.clear();
+            if (!waiting) instance.send(SocketRequest.SEND_LOGS);
+        };
+        const onClose = () => {
+            live = false;
+            waiting = false;
+            stopScroll();
+        };
+
+        const listeners = {
+            'auth success': onAuthenticated,
+            SOCKET_CLOSE: onClose,
+            [SocketEvent.STATUS]: (state: string) => {
+                if (!waiting || !preview.length) handlePowerChangeEvent(state);
+            },
+            [SocketEvent.CONSOLE_HISTORY]: onHistory,
+            [SocketEvent.CONSOLE_OUTPUT]: (line: string, history?: boolean) => {
+                if (!history) handleConsoleOutput(line);
+            },
             [SocketEvent.INSTALL_OUTPUT]: handleConsoleOutput,
             [SocketEvent.TRANSFER_LOGS]: handleConsoleOutput,
             [SocketEvent.TRANSFER_STATUS]: handleTransferStatus,
-            [SocketEvent.DAEMON_MESSAGE]: (line) => handleConsoleOutput(line, true),
+            [SocketEvent.DAEMON_MESSAGE]: (line: string) => handleConsoleOutput(line, true),
             [SocketEvent.DAEMON_ERROR]: handleDaemonErrorOutput,
         };
 
-        if (connected && instance) {
-            // Do not clear the console if the server is being transferred.
-            if (!isTransferring) {
-                terminalRef.current?.clear();
-            }
-
-            Object.entries(listeners).forEach(([key, listener]) => {
-                if (listener) instance.addListener(key, listener);
-            });
-            instance.send(SocketRequest.SEND_LOGS);
-        }
+        instance.requestInitialLogs = !isTransferring;
+        Object.entries(listeners).forEach(([key, listener]) => instance.on(key, listener));
+        if (connected) onAuthenticated();
+        terminal.element?.addEventListener('wheel', stopScroll);
+        terminal.element?.addEventListener('pointerdown', stopScroll);
 
         return () => {
-            if (instance) {
-                Object.entries(listeners).forEach(([key, listener]) => {
-                    if (listener) instance.removeListener(key, listener);
-                });
-            }
+            disposed = true;
+            stopScroll();
+            terminal.element?.removeEventListener('wheel', stopScroll);
+            terminal.element?.removeEventListener('pointerdown', stopScroll);
+            instance.requestInitialLogs = false;
+            Object.entries(listeners).forEach(([key, listener]) => instance.removeListener(key, listener));
         };
-    }, [connected, instance]);
+    }, [instance, isTransferring]);
 
     return (
         <div dir='ltr' className={classNames(styles.terminal, 'relative')}>
-            <SpinnerOverlay visible={!connected} size={'large'} />
             <div
                 className={classNames(styles.container, styles.overflows_container, {
                     'rounded-b': !canSendCommands,

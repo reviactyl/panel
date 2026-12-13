@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\Client\ClientApiController;
 use App\Http\Requests\Api\Client\ClientApiRequest;
 use App\Models\Permission;
 use App\Models\Server;
+use App\Services\Helpers\ServerResourceUsageService;
 use App\Services\Nodes\NodeJWTService;
 use App\Services\Servers\GetUserPermissionsService;
 use App\Services\Subusers\SubuserPreviewContext;
@@ -22,6 +23,7 @@ class WebsocketController extends ClientApiController
      */
     public function __construct(
         private NodeJWTService $jwtService,
+        private ServerResourceUsageService $usage,
         private GetUserPermissionsService $permissionsService,
     ) {
         parent::__construct();
@@ -72,6 +74,9 @@ class WebsocketController extends ClientApiController
         return new JsonResponse([
             'data' => [
                 'token' => $token->toString(),
+                'console_preview' => $server->status === null && ! $server->transfer && ! $request->attributes->has(SubuserPreviewContext::class)
+                    ? $this->usage->cachedConsolePreview($server)
+                    : [],
                 'socket' => $socket.sprintf('/api/servers/%s/ws', $server->uuid),
             ],
         ]);
