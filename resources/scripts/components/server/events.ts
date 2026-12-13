@@ -5,6 +5,7 @@ export enum SocketEvent {
     INSTALL_STARTED = 'install started',
     INSTALL_COMPLETED = 'install completed',
     CONSOLE_OUTPUT = 'console output',
+    CONSOLE_HISTORY = 'console history',
     STATUS = 'status',
     STATS = 'stats',
     TRANSFER_LOGS = 'transfer logs',

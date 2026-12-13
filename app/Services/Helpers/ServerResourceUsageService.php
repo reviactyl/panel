@@ -13,8 +13,14 @@ use Illuminate\Contracts\Cache\LockProvider;
 class ServerResourceUsageService
 {
     private const TTL = 20;
+    private const PREVIEW_TTL = 40;
 
     public function __construct(private Repository $cache, private DaemonServerRepository $repository) {}
+
+    public function cachedConsolePreview(Server $server): array
+    {
+        return $this->cache->get($this->previewKey($server), []);
+    }
 
     public function get(Server $server): array
     {
@@ -52,6 +58,7 @@ class ServerResourceUsageService
     {
         $results = [];
         $pending = [];
+        $previewKeys = [];
         $waiting = [];
         $locks = [];
         $store = $this->cache->getStore();
@@ -78,6 +85,7 @@ class ServerResourceUsageService
                 }
 
                 try {
+                    $previewKeys[$server->uuid] = $this->previewKey($server);
                     $pending[$server->uuid] = $this->repository->setServer($server)->getDetailsAsync($handler);
                 } catch (\Throwable $exception) {
                     $results[$server->uuid] = $exception;
@@ -86,8 +94,11 @@ class ServerResourceUsageService
 
             foreach (Utils::settle($pending)->wait() as $uuid => $outcome) {
                 if ($outcome['state'] === 'fulfilled') {
-                    $this->cache->put($this->key($uuid), $outcome['value'], self::TTL);
-                    $results[$uuid] = $outcome['value'];
+                    $details = $outcome['value'];
+                    $this->cacheConsolePreview($previewKeys[$uuid], $details);
+                    unset($details['console_preview']);
+                    $this->cache->put($this->key($uuid), $details, self::TTL);
+                    $results[$uuid] = $details;
                 } else {
                     $results[$uuid] = $outcome['reason'];
                 }
@@ -107,6 +118,24 @@ class ServerResourceUsageService
         }
 
         return $results;
+    }
+
+    private function previewKey(Server $server): string
+    {
+        return "console-preview:{$server->node_id}:{$server->uuid}";
+    }
+
+    private function cacheConsolePreview(string $key, array $details): void
+    {
+        $lines = $details['console_preview'] ?? [];
+        if (($details['state'] ?? null) !== 'running' || ($details['is_suspended'] ?? false)
+            || ! is_array($lines) || ! $lines || ! array_is_list($lines) || array_filter($lines, 'is_string') !== $lines) {
+            $this->cache->forget($key);
+
+            return;
+        }
+
+        $this->cache->put($key, $lines, self::PREVIEW_TTL);
     }
 
     private function key(Server|string $server): string

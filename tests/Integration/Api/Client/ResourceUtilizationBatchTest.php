@@ -43,7 +43,7 @@ class ResourceUtilizationBatchTest extends ClientApiIntegrationTestCase
                     return Create::rejectionFor($this->failures[$current->uuid]);
                 }
 
-                return Create::promiseFor(['state' => 'running', 'utilization' => ['memory_bytes' => strlen($current->name)]]);
+                return Create::promiseFor(['state' => 'running', 'console_preview' => ['sample output'], 'utilization' => ['memory_bytes' => strlen($current->name)]]);
             });
         }));
     }
@@ -70,6 +70,22 @@ class ResourceUtilizationBatchTest extends ClientApiIntegrationTestCase
         $response->assertJsonPath("data.{$shared->uuid}.attributes.resources.memory_bytes", 7);
         $response->assertJsonMissingPath("data.{$foreign->uuid}");
         $this->assertEqualsCanonicalizing([$owned->uuid, $shared->uuid], $this->asked);
+    }
+
+    public function test_only_authorized_socket_requests_receive_the_cached_console_preview(): void
+    {
+        [$user, $server] = $this->generateTestAccount();
+        $this->actingAs($user)->batch([$server])->assertOk()->assertDontSee('sample output');
+        $url = "/api/client/servers/{$server->uuid}/websocket";
+        $this->getJson($url)->assertOk()->assertJsonPath('data.console_preview', ['sample output']);
+        $subuser = User::factory()->create();
+        Subuser::query()->create(['user_id' => $subuser->id, 'server_id' => $server->id, 'permissions' => [Permission::ACTION_CONTROL_RESTART]]);
+        $this->actingAs($subuser)->getJson($url)->assertForbidden()->assertDontSee('sample output');
+        $this->travel(22)->seconds();
+        $this->actingAs($user)->getJson($url)->assertOk()->assertJsonPath('data.console_preview', ['sample output']);
+        $this->travel(19)->seconds();
+        $this->actingAs($user)->getJson($url)->assertOk()->assertJsonPath('data.console_preview', []);
+        $this->assertSame([$server->uuid], $this->asked);
     }
 
     public function test_matches_the_single_server_endpoint(): void

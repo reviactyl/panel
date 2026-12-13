@@ -74,10 +74,14 @@ const ServerDetailsBlock = ({ className }: { className?: string }) => {
             <StatBlock
                 icon={FaClock}
                 title={t('uptime')}
-                color={getBackgroundColor(status === 'running' ? 0 : status !== 'offline' ? 9 : 10, 10)}
+                color={
+                    connected && status
+                        ? getBackgroundColor(status === 'running' ? 0 : status !== 'offline' ? 9 : 10, 10)
+                        : undefined
+                }
             >
-                {status === null ? (
-                    t('offline')
+                {!connected || status === null ? (
+                    '—'
                 ) : stats.uptime > 0 ? (
                     <UptimeDuration uptime={stats.uptime / 1000} />
                 ) : (

@@ -106,7 +106,7 @@ export default () => {
         getWebsocketToken(uuid)
             .then((data) => {
                 if (generation !== connectionGeneration.current) return;
-                // Connect and then set the authentication token.
+                socket.consolePreview = data.consolePreview ?? [];
                 socket.setToken(data.token).connect(data.socket);
 
                 // Once that is done, set the instance.

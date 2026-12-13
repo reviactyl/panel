@@ -1,7 +1,11 @@
+import { SocketEvent } from '@/components/server/events';
 import Sockette from 'sockette';
 import { EventEmitter } from 'events';
 
 export class Websocket extends EventEmitter {
+    consolePreview: string[] = [];
+    requestInitialLogs = false;
+
     // The socket instance being tracked.
     private socket: Sockette | null = null;
 
@@ -25,6 +29,12 @@ export class Websocket extends EventEmitter {
             onmessage: (e) => {
                 try {
                     const { event, args } = JSON.parse(e.data);
+                    if (event === SocketEvent.CONSOLE_HISTORY) {
+                        const lines: string[] = args ?? [];
+                        this.emit(event, lines);
+                        for (const line of lines) this.emit(SocketEvent.CONSOLE_OUTPUT, line, true);
+                        return;
+                    }
                     void (args ? this.emit(event, ...args) : this.emit(event));
                 } catch (ex) {
                     console.warn('Failed to parse incoming websocket message.', ex);
@@ -32,7 +42,7 @@ export class Websocket extends EventEmitter {
             },
             onopen: () => {
                 this.emit('SOCKET_OPEN');
-                this.authenticate();
+                this.authenticate(this.requestInitialLogs);
             },
             onreconnect: (evt) => {
                 // We return code 4409 from Agent when a server is suspended. We've
@@ -69,9 +79,9 @@ export class Websocket extends EventEmitter {
         return this;
     }
 
-    authenticate() {
+    authenticate(sendLogs = false) {
         if (this.url && this.token) {
-            this.send('auth', this.token);
+            this.socket?.json({ event: 'auth', args: [this.token], send_logs: sendLogs });
         }
     }
 

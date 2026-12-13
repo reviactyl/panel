@@ -18,6 +18,7 @@ vi.mock('@xterm/xterm', () => ({
         unicode = { activeVersion: '' };
         options = { fontSize: 12 };
         resize = () => {};
+        write = vi.fn();
         writeln = vi.fn();
         clear = vi.fn();
         scrollLines = vi.fn();
@@ -97,6 +98,52 @@ afterEach(async () => {
 });
 
 describe('console terminal lifecycle', () => {
+    it('shows recent output until authenticated replay, and only requests logs on legacy connections', async () => {
+        mocks.connected = false;
+        Object.assign(socket, { consolePreview: ['snapshot'] });
+        await act(async () => root.render(<Console />));
+        const terminal = mocks.terminals[0];
+        expect(terminal.writeln).toHaveBeenCalledWith('snapshot\u001b[0m');
+        expect(container.querySelector('[role=status]')).toBeNull();
+        expect(container.querySelector('input')?.disabled).toBe(true);
+        expect(socket).toMatchObject({ requestInitialLogs: true });
+        await act(async () => {
+            socket.emit('auth success', SocketEvent.CONSOLE_HISTORY);
+            socket.emit(SocketEvent.STATUS, 'running');
+            socket.emit(SocketEvent.CONSOLE_HISTORY, ['snapshot', 'new']);
+            socket.emit(SocketEvent.CONSOLE_OUTPUT, 'snapshot', true);
+            socket.emit(SocketEvent.CONSOLE_OUTPUT, 'new', true);
+            socket.emit(SocketEvent.CONSOLE_OUTPUT, 'live');
+            socket.emit('auth success');
+        });
+        expect(terminal.write).not.toHaveBeenCalled();
+        expect(terminal.clear).not.toHaveBeenCalled();
+        expect(terminal.writeln.mock.calls.flat()).toEqual(['snapshot\u001b[0m', 'new\u001b[0m', 'live\u001b[0m']);
+        expect(terminal.writeln).toHaveBeenLastCalledWith('live\u001b[0m');
+        expect(socket.send).not.toHaveBeenCalled();
+        await act(async () => {
+            socket.emit('SOCKET_CLOSE');
+            socket.emit('auth success');
+        });
+        expect(socket.send).toHaveBeenCalledExactlyOnceWith(SocketRequest.SEND_LOGS);
+    });
+
+    it('scrolls a large catch-up to the latest line without replaying the preview', async () => {
+        mocks.connected = false;
+        Object.assign(socket, { consolePreview: ['start'] });
+        await act(async () => root.render(<Console />));
+        const terminal = mocks.terminals[0];
+        Object.assign(terminal, { rows: 12, buffer: { active: { baseY: 20 } }, scrollToLine: vi.fn() });
+        terminal.write.mockImplementation((_: string, done?: () => void) => done?.());
+        const lines = Array.from({ length: 30 }, (_, i) => String(i));
+        socket.emit('auth success', SocketEvent.CONSOLE_HISTORY);
+        socket.emit(SocketEvent.CONSOLE_HISTORY, ['start', ...lines]);
+        expect(terminal.writeln).toHaveBeenCalledTimes(31);
+        expect(terminal.scrollToLine).toHaveBeenCalledWith(8);
+        await act(async () => vi.advanceTimersByTime(350));
+        expect(terminal.scrollToLine).toHaveBeenLastCalledWith(20);
+    });
+
     it('disposes the terminal and every loaded addon on unmount and cancels pending resize work', async () => {
         await act(async () => root.render(<Console />));
         const terminal = mocks.terminals[0];

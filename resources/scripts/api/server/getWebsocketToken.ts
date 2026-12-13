@@ -3,6 +3,7 @@ import http from '@/api/http';
 interface Response {
     token: string;
     socket: string;
+    consolePreview?: string[];
 }
 
 export default (server: string): Promise<Response> => {
@@ -12,6 +13,7 @@ export default (server: string): Promise<Response> => {
                 resolve({
                     token: data.data.token,
                     socket: data.data.socket,
+                    consolePreview: data.data.console_preview,
                 }),
             )
             .catch(reject);
