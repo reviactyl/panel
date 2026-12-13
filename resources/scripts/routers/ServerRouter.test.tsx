@@ -25,6 +25,7 @@ vi.mock('@/reviactyl/ui/RouterContainer', () => ({
     RouterContainer: ({ children }: { children: ReactNode }) => children,
 }));
 vi.mock('@/reviactyl/elements/ScreenBlock', () => ({
+    NotFound: () => <div>404 Not Found</div>,
     ServerError: ({ message }: { message: string }) => <div role='alert'>{message}</div>,
 }));
 vi.mock('@/reviactyl/elements/Spinner', () => ({ default: () => <div>Loading server</div> }));
@@ -92,4 +93,20 @@ it('ignores a late failure from A after navigating to B but displays B failures'
     expect(container.textContent).toBe('Loading server');
     await act(async () => b.reject(new Error('B failed')));
     expect(container.querySelector('[role=alert]')?.textContent).toBe('B failed');
+});
+
+it('shows a 404 when the requested server does not exist', async () => {
+    const error = Object.assign(new Error('Server not found'), { response: { status: 404 } });
+    mocks.load.mockRejectedValue(error);
+
+    await act(async () => {
+        root.render(
+            <MemoryRouter initialEntries={['/server/missing']}>
+                <Navigation />
+            </MemoryRouter>,
+        );
+    });
+
+    expect(container.textContent).toContain('404 Not Found');
+    expect(container.querySelector('[role=alert]')).toBeNull();
 });
