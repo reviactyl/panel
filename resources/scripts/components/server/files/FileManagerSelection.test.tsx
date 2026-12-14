@@ -123,6 +123,13 @@ const click = async (element: HTMLElement) => {
     await act(async () => element.click());
 };
 const action = (label: string) => container.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!;
+const expectColumnHeaders = (visible: boolean) => {
+    for (const name of ['name', 'size', 'date']) {
+        const button = queryByRole(container, 'button', { name });
+        if (visible) expect(button).not.toBeNull();
+        else expect(button).toBeNull();
+    }
+};
 
 describe('file sort indicators and order', () => {
     it.each([
@@ -326,14 +333,6 @@ const setSearch = async (value: string) => {
     });
     await act(async () => vi.advanceTimersByTime(300));
 };
-const expectColumnHeaders = (visible: boolean) => {
-    for (const name of ['name', 'size', 'date']) {
-        const button = queryByRole(container, 'button', { name });
-        if (visible) expect(button).not.toBeNull();
-        else expect(button).toBeNull();
-    }
-};
-
 describe('file column headers', () => {
     it('omits List column headers in Grid while retaining selection and bulk actions', async () => {
         mocks.grid = true;

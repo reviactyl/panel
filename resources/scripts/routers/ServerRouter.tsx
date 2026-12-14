@@ -224,6 +224,7 @@ export default function ServerRouter() {
     const rootAdmin = accountRootAdmin && !session;
 
     const [error, setError] = useState('');
+    const [serverNotFound, setServerNotFound] = useState(false);
     const [isSidebarOpen, setSidebarOpen] = useState(false);
     const layoutType = useStoreState((state) => state.designify.data!.layoutType);
 
@@ -256,11 +257,16 @@ export default function ServerRouter() {
 
         let active = true;
         setError('');
+        setServerNotFound(false);
 
         getServer(params.id).catch((error) => {
             if (!active) return;
             console.error(error);
-            setError(httpErrorToHuman(error));
+            if (error?.response?.status === 404) {
+                setServerNotFound(true);
+            } else {
+                setError(httpErrorToHuman(error));
+            }
         });
 
         return () => {
@@ -370,7 +376,9 @@ export default function ServerRouter() {
                             className={`w-full flex-1 overflow-y-auto ${layoutType === 'modern' ? 'pb-24 lg:pb-0' : ''}`}
                         >
                             {!ready ? (
-                                error ? (
+                                serverNotFound ? (
+                                    <NotFound />
+                                ) : error ? (
                                     <ServerError message={error} />
                                 ) : (
                                     <Spinner size='large' centered />

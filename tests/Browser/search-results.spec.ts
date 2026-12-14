@@ -193,7 +193,6 @@ for (const theme of ['light', 'dark']) {
                 await page.mouse.move(0, 0);
                 await input.focus();
                 await input.press('Tab');
-                await page.keyboard.press('Tab');
                 await expect(result).toBeFocused();
                 await expect(result).toHaveCSS('border-left-color', accent);
                 await expect(result).toHaveCSS('outline-style', 'solid');
@@ -207,7 +206,6 @@ for (const theme of ['light', 'dark']) {
             await input.fill('SearchRegression');
             await expect(result).toBeVisible();
             await input.press('Tab');
-            await page.keyboard.press('Tab');
             await expect(result).toBeFocused();
             await page.keyboard.press('Enter');
             await expect(page).toHaveURL(new RegExp(`${href}$`));

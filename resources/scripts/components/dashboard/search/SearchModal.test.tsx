@@ -136,7 +136,7 @@ describe('server search input', () => {
 });
 
 describe('server search failures', () => {
-    it('renders the request error inside the modal and retries the unchanged query on submit', async () => {
+    it('renders the request error and retries the unchanged query without a submit button', async () => {
         vi.spyOn(console, 'error').mockImplementation(() => {});
         mocks.getServers.mockRejectedValueOnce(new Error('Search unavailable'));
         await edit('mine');
@@ -145,7 +145,7 @@ describe('server search failures', () => {
         expect(dialog().querySelector('[role="alert"]')?.textContent).toContain('Search unavailable');
         expect(loading()).toBe('false');
         expect(input().value).toBe('mine');
-        expect(dialog().querySelector('button[type="submit"]')).not.toBeNull();
+        expect(dialog().querySelector('button[type="submit"]')).toBeNull();
 
         await act(async () => {
             dialog()

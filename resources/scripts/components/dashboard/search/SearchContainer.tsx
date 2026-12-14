@@ -42,15 +42,17 @@ export default () => {
                     <span>{t('search.label')}</span>
                 </div>
 
-                <div className='hidden md:flex items-center gap-1 text-xs text-gray-400 ml-auto'>
-                    <kbd
-                        className={`px-1 py-0.5 rounded border border-gray-500 bg-gray-800 text-gray-200 ${
-                            isMac ? 'text-sm font-medium' : ''
-                        }`}
-                    >
-                        {isMac ? '⌘' : 'Ctrl'}
-                    </kbd>
-                    <kbd className='px-1 py-0.5 rounded border border-gray-500 bg-gray-800 text-gray-200'>K</kbd>
+                <div className='hidden md:flex items-center gap-1 ml-auto'>
+                    {[isMac ? '⌘' : 'Ctrl', 'K'].map((key) => (
+                        <kbd
+                            key={key}
+                            className={`inline-flex h-5 min-w-5 items-center justify-center rounded border border-gray-500 bg-gray-800 px-1 font-sans font-medium leading-none text-gray-200 ${
+                                key === '⌘' ? 'text-sm' : 'text-xs'
+                            }`}
+                        >
+                            {key}
+                        </kbd>
+                    ))}
                 </div>
             </button>
         </>

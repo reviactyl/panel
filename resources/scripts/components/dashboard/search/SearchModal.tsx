@@ -17,7 +17,6 @@ import Input from '@/reviactyl/elements/Input';
 import { ip } from '@/lib/formatters';
 import { useTranslation } from 'react-i18next';
 import FlashMessageRender from '@/components/FlashMessageRender';
-import Button from '@/reviactyl/elements/Button';
 
 type Props = RequiredModalProps;
 
@@ -148,9 +147,6 @@ export default ({ ...props }: Props) => {
                                 </>
                             )}
                         </FormikFieldWrapper>
-                        <Button type={'submit'} className={'mt-4'} disabled={isSubmitting}>
-                            {t('strings:search')}
-                        </Button>
                     </Form>
                     {servers.length > 0 && (
                         <div className='mt-6'>
@@ -159,7 +155,7 @@ export default ({ ...props }: Props) => {
                                     key={server.uuid}
                                     to={`/server/${server.id}`}
                                     onClick={() => props.onDismissed()}
-                                    className='mb-2 flex min-w-0 items-center rounded border-l-4 border-gray-950 bg-gray-950 p-4 no-underline transition-all duration-150 last:mb-0 hover:border-accent hover:shadow focus-visible:border-accent'
+                                    className='mb-2 flex min-w-0 items-center rounded-ui border border-gray-700 bg-gray-800 p-4 no-underline transition-all duration-150 last:mb-0 hover:border-accent hover:shadow focus-visible:border-accent'
                                 >
                                     <div className='mr-4 min-w-0 flex-1'>
                                         <p className='truncate text-sm' title={server.name}>
