@@ -46,7 +46,7 @@ export default () => {
                     {[isMac ? '⌘' : 'Ctrl', 'K'].map((key) => (
                         <kbd
                             key={key}
-                            className={`inline-flex h-5 min-w-5 items-center justify-center rounded border border-gray-500 bg-gray-900 px-1 font-sans font-medium leading-none text-gray-200 ${
+                            className={`inline-flex h-5 min-w-5 items-center justify-center rounded border border-gray-500 bg-gray-800 px-1 font-sans font-medium leading-none text-gray-200 ${
                                 key === '⌘' ? 'text-sm' : 'text-xs'
                             }`}
                         >
