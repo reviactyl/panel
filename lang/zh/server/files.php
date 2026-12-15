@@ -3,6 +3,8 @@
 return [
     'title' => '文件管理器',
     'unsaved-changes' => '您有未保存的更改。要离开此文件并放弃更改吗？',
+    'pteroignore-deprecated' => '.pteroignore is deprecated and will be removed in a future update. Use .ignore instead.',
+    'ignore-file-description' => 'Files and directories listed here will be excluded from backups. Wildcards (*) are supported, and you can negate a prior rule by prefixing it with an exclamation point (!).',
     'new-file' => '新文件',
     'empty' => '此目录似乎为空。',
     'no-results' => '没有与您的搜索匹配的文件。',

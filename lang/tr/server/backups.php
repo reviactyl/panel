@@ -43,7 +43,7 @@ return [
     'format' => 'Arşiv biçimi',
     'name-description' => 'Sağlanırsa, bu yedeğe başvurmak için kullanılacak isim.',
     'ignored' => 'Yoksayılan Dosyalar ve Dizinler',
-    'ignored-description' => 'Bu yedeği oluştururken yoksayılacak dosyaları veya klasörleri girin. Varsa, sunucu dizininin kökündeki .pteroignore dosyasının içeriğini kullanmak için boş bırakın. Dosyaların ve klasörlerin joker karakterle eşleşmesi desteklenir, ayrıca yolun başına bir ünlem işareti ekleyerek bir kuralı tersine çevirebilirsiniz.',
+    'ignored-description' => 'Bu yedeği oluştururken yoksayılacak dosyaları veya klasörleri girin. Varsa, sunucu dizininin kökündeki .ignore dosyasının içeriğini kullanmak için boş bırakın. Dosyaların ve klasörlerin joker karakterle eşleşmesi desteklenir, ayrıca yolun başına bir ünlem işareti ekleyerek bir kuralı tersine çevirebilirsiniz.',
     'locked' => 'Kilitli',
     'locked-description' => 'Bu yedeğin açıkça kilidi açılana kadar silinmesini engeller.',
     'start-backup' => 'Yedeği başlat',

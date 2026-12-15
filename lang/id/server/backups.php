@@ -43,7 +43,7 @@ return [
     'format' => 'Format arsip',
     'name-description' => 'Jika diberikan, nama yang harus digunakan untuk mereferensikan backup ini.',
     'ignored' => 'File & Direktori yang Diabaikan',
-    'ignored-description' => 'Masukkan file atau folder yang akan diabaikan saat membuat backup ini. Biarkan kosong untuk menggunakan isi file .pteroignore di direktori root server jika ada. Pencocokan wildcard file dan folder didukung selain menegasikan aturan dengan menambahkan tanda seru di depan path.',
+    'ignored-description' => 'Masukkan file atau folder yang akan diabaikan saat membuat backup ini. Biarkan kosong untuk menggunakan isi file .ignore di direktori root server jika ada. Pencocokan wildcard file dan folder didukung selain menegasikan aturan dengan menambahkan tanda seru di depan path.',
     'locked' => 'Terkunci',
     'locked-description' => 'Mencegah backup ini dihapus hingga dibuka kuncinya secara eksplisit.',
     'start-backup' => 'Mulai backup',

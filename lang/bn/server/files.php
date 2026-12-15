@@ -3,6 +3,8 @@
 return [
     'title' => 'ফাইল ম্যানেজার',
     'unsaved-changes' => 'আপনার কিছু পরিবর্তন সংরক্ষণ করা হয়নি। এই ফাইল ছেড়ে পরিবর্তনগুলো বাতিল করবেন?',
+    'pteroignore-deprecated' => '.pteroignore is deprecated and will be removed in a future update. Use .ignore instead.',
+    'ignore-file-description' => 'Files and directories listed here will be excluded from backups. Wildcards (*) are supported, and you can negate a prior rule by prefixing it with an exclamation point (!).',
     'new-file' => 'নতুন ফাইল',
     'empty' => 'এই ডিরেক্টরিটি খালি মনে হচ্ছে।',
     'no-results' => 'আপনার অনুসন্ধানের সাথে মিলে এমন কোনো ফাইল পাওয়া যায়নি।',

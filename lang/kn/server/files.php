@@ -3,6 +3,8 @@
 return [
     'title' => 'ಫೈಲ್ ಮ್ಯಾನೇಜರ್',
     'unsaved-changes' => 'ನಿಮ್ಮ ಬದಲಾವಣೆಗಳನ್ನು ಉಳಿಸಲಾಗಿಲ್ಲ. ಈ ಫೈಲ್‌ನಿಂದ ಹೊರಹೋಗಿ ಅವುಗಳನ್ನು ತ್ಯಜಿಸಬೇಕೇ?',
+    'pteroignore-deprecated' => '.pteroignore is deprecated and will be removed in a future update. Use .ignore instead.',
+    'ignore-file-description' => 'Files and directories listed here will be excluded from backups. Wildcards (*) are supported, and you can negate a prior rule by prefixing it with an exclamation point (!).',
     'new-file' => 'ಹೊಸ ಫೈಲ್',
     'empty' => 'ಈ ಡೈರೆಕ್ಟರಿ ಖಾಲಿಯಾಗಿರುವಂತೆ ಕಾಣುತ್ತದೆ.',
     'no-results' => 'ನಿಮ್ಮ ಹುಡುಕಾಟಕ್ಕೆ ಯಾವುದೇ ಫೈಲ್‌ಗಳು ಹೊಂದಾಣಿಕೆಯಾಗುತ್ತಿಲ್ಲ.',

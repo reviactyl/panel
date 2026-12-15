@@ -43,7 +43,7 @@ return [
     'format' => 'Formato de archivo',
     'name-description' => 'Si se proporciona, será el nombre usado para identificar esta copia de seguridad.',
     'ignored' => 'Archivos y directorios ignorados',
-    'ignored-description' => 'Introduce los archivos o carpetas que deben ignorarse al generar esta copia de seguridad. Déjalo en blanco para usar el contenido del archivo .pteroignore en la raíz del directorio del servidor si está presente. Se admite el uso de comodines y la negación de reglas anteponiendo un signo de exclamación a la ruta.',
+    'ignored-description' => 'Introduce los archivos o carpetas que deben ignorarse al generar esta copia de seguridad. Déjalo en blanco para usar el contenido del archivo .ignore en la raíz del directorio del servidor si está presente. Se admite el uso de comodines y la negación de reglas anteponiendo un signo de exclamación a la ruta.',
     'locked' => 'Bloqueado',
     'locked-description' => 'Evita que esta copia de seguridad sea eliminada hasta que se desbloquee explícitamente.',
     'start-backup' => 'Iniciar copia de seguridad',

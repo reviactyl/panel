@@ -3,6 +3,8 @@
 return [
     'title' => 'File Manager',
     'unsaved-changes' => 'You have unsaved changes. Leave this file and discard them?',
+    'pteroignore-deprecated' => '.pteroignore is deprecated and will be removed in a future update. Use .ignore instead.',
+    'ignore-file-description' => 'Files and directories listed here will be excluded from backups. Wildcards (*) are supported, and you can negate a prior rule by prefixing it with an exclamation point (!).',
     'new-file' => 'New File',
     'empty' => 'This directory seems to be empty.',
     'no-results' => 'No files matched your search.',

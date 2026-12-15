@@ -175,25 +175,13 @@ const FileEditContainer = () => {
                     </div>
                 </Card>
             </ErrorBoundary>
-            {hash.replace(/^#/, '').endsWith('.pteroignore') && (
+            {hash.replace(/^#/, '').endsWith('.ignore') && (
                 <Card className='rounded-none! mb-1'>
                     <div className='mb-4 rounded-ui border border-gray-800 p-4'>
-                        <p className='text-sm text-gray-300'>
-                            You&apos;re editing a{' '}
-                            <code className='rounded-ui border border-gray-800 bg-gray-950 px-1 py-px font-mono'>
-                                .pteroignore
-                            </code>{' '}
-                            file. Any files or directories listed in here will be excluded from backups. Wildcards are
-                            supported by using an asterisk (
-                            <code className='rounded-ui border border-gray-800 bg-gray-950 px-1 py-px font-mono'>
-                                *
-                            </code>
-                            ). You can negate a prior rule by prepending an exclamation point (
-                            <code className='rounded-ui border border-gray-800 bg-gray-950 px-1 py-px font-mono'>
-                                !
-                            </code>
-                            ).
-                        </p>
+                        {hash.replace(/^#/, '').endsWith('.pteroignore') && (
+                            <p className='mb-3 text-sm font-semibold text-yellow-300'>{t('pteroignore-deprecated')}</p>
+                        )}
+                        <p className='text-sm text-gray-300'>{t('ignore-file-description')}</p>
                     </div>
                 </Card>
             )}

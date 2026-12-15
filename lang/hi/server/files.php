@@ -3,6 +3,8 @@
 return [
     'title' => 'फ़ाइल प्रबंधक',
     'unsaved-changes' => 'आपके बदलाव सहेजे नहीं गए हैं। क्या आप इस फ़ाइल को छोड़कर बदलाव रद्द करना चाहते हैं?',
+    'pteroignore-deprecated' => '.pteroignore is deprecated and will be removed in a future update. Use .ignore instead.',
+    'ignore-file-description' => 'Files and directories listed here will be excluded from backups. Wildcards (*) are supported, and you can negate a prior rule by prefixing it with an exclamation point (!).',
     'new-file' => 'नई फ़ाइल',
     'empty' => 'यह निर्देशिका खाली लग रही है।',
     'no-results' => 'आपकी खोज से कोई फ़ाइल मेल नहीं खाती.',

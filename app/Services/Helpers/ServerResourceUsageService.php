@@ -13,6 +13,7 @@ use Illuminate\Contracts\Cache\LockProvider;
 class ServerResourceUsageService
 {
     private const TTL = 20;
+
     private const PREVIEW_TTL = 40;
 
     public function __construct(private Repository $cache, private DaemonServerRepository $repository) {}

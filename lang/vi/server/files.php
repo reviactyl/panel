@@ -3,6 +3,8 @@
 return [
     'title' => 'Trình quản lý tệp',
     'unsaved-changes' => 'Bạn có thay đổi chưa lưu. Rời khỏi tệp này và hủy các thay đổi?',
+    'pteroignore-deprecated' => '.pteroignore is deprecated and will be removed in a future update. Use .ignore instead.',
+    'ignore-file-description' => 'Files and directories listed here will be excluded from backups. Wildcards (*) are supported, and you can negate a prior rule by prefixing it with an exclamation point (!).',
     'new-file' => 'Tệp mới',
     'empty' => 'Thư mục này dường như trống rỗng.',
     'no-results' => 'Không có tập tin nào phù hợp với tìm kiếm của bạn.',

@@ -3,6 +3,8 @@
 return [
     'title' => 'Gerenciador de Arquivos',
     'unsaved-changes' => 'Você tem alterações não salvas. Sair deste arquivo e descartá-las?',
+    'pteroignore-deprecated' => '.pteroignore is deprecated and will be removed in a future update. Use .ignore instead.',
+    'ignore-file-description' => 'Files and directories listed here will be excluded from backups. Wildcards (*) are supported, and you can negate a prior rule by prefixing it with an exclamation point (!).',
     'new-file' => 'Novo Arquivo',
     'empty' => 'Este diretório parece estar vazio.',
     'no-results' => 'Nenhum arquivo corresponde à sua pesquisa.',

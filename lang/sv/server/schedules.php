@@ -23,7 +23,7 @@ return [
     'time-offset-description' => 'Hur lång tid det tar att vänta efter att den föregående uppgiften har körts innan den här körs. Om detta är den första uppgiften på ett schema kommer detta inte att tillämpas.',
     'payload' => 'Nyttolast',
     'ignored-files' => 'Ignorerade filer',
-    'ignored-files-description' => 'Frivillig. Inkludera filerna och mapparna som ska uteslutas i denna säkerhetskopia. Som standard kommer innehållet i din .pteroignore-fil att användas. Om du har nått din säkerhetskopieringsgräns kommer den äldsta säkerhetskopian att roteras.',
+    'ignored-files-description' => 'Frivillig. Inkludera filerna och mapparna som ska uteslutas i denna säkerhetskopia. Som standard kommer innehållet i din .ignore-fil att användas. Om du har nått din säkerhetskopieringsgräns kommer den äldsta säkerhetskopian att roteras.',
     'continue-on-failure' => 'Fortsätt på Failure',
     'continue-on-failure-description' => 'Framtida uppgifter kommer att köras när denna uppgift misslyckas.',
     'save-changes' => 'Spara ändringar',

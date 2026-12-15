@@ -3,6 +3,8 @@
 return [
     'title' => 'Dosya Yöneticisi',
     'unsaved-changes' => 'Kaydedilmemiş değişiklikleriniz var. Bu dosyadan çıkıp değişiklikleri iptal etmek istiyor musunuz?',
+    'pteroignore-deprecated' => '.pteroignore is deprecated and will be removed in a future update. Use .ignore instead.',
+    'ignore-file-description' => 'Files and directories listed here will be excluded from backups. Wildcards (*) are supported, and you can negate a prior rule by prefixing it with an exclamation point (!).',
     'new-file' => 'Yeni Dosya',
     'empty' => 'Bu dizin boş görünüyor.',
     'no-results' => 'Aramanızla eşleşen dosya yok.',

@@ -23,7 +23,7 @@ return [
     'time-offset-description' => 'Önceki görev yürütüldükten sonra bunu çalıştırmadan önce beklenecek süre. Eğer bu bir zamanlamadaki ilk görevse, bu uygulanmayacaktır.',
     'payload' => 'Yük',
     'ignored-files' => 'Yoksayılan Dosyalar',
-    'ignored-files-description' => 'İsteğe bağlı. Bu yedeklemeye hariç tutulacak dosya ve klasörleri ekleyin. Varsayılan olarak .pteroignore dosyanızın içeriği kullanılacaktır. Yedekleme sınırınıza ulaştıysanız en eski yedekleme dönüşümlü olarak gerçekleştirilir.',
+    'ignored-files-description' => 'İsteğe bağlı. Bu yedeklemeye hariç tutulacak dosya ve klasörleri ekleyin. Varsayılan olarak .ignore dosyanızın içeriği kullanılacaktır. Yedekleme sınırınıza ulaştıysanız en eski yedekleme dönüşümlü olarak gerçekleştirilir.',
     'continue-on-failure' => 'Başarısızlığa Devam Edin',
     'continue-on-failure-description' => 'Bu görev başarısız olduğunda gelecekteki görevler çalıştırılacaktır.',
     'save-changes' => 'Değişiklikleri Kaydet',
