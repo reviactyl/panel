@@ -175,7 +175,7 @@ const FileEditContainer = () => {
                     </div>
                 </Card>
             </ErrorBoundary>
-            {hash.replace(/^#/, '').endsWith('.ignore') && (
+            {(hash.replace(/^#/, '').endsWith('.ignore') || hash.replace(/^#/, '').endsWith('.pteroignore')) && (
                 <Card className='rounded-none! mb-1'>
                     <div className='mb-4 rounded-ui border border-gray-800 p-4'>
                         {hash.replace(/^#/, '').endsWith('.pteroignore') && (
