@@ -92,7 +92,16 @@ export const ThemeToggle = () => {
     const [theme, setTheme] = useState<Theme>('system');
 
     useEffect(() => {
-        setTheme(getStoredTheme());
+        const syncTheme = () => setTheme(getStoredTheme());
+        syncTheme();
+
+        window.addEventListener('themechange', syncTheme);
+        window.addEventListener('designifychange', syncTheme);
+
+        return () => {
+            window.removeEventListener('themechange', syncTheme);
+            window.removeEventListener('designifychange', syncTheme);
+        };
     }, []);
 
     const changeTheme = (value: Theme) => {
