@@ -43,7 +43,7 @@ return [
     'format' => '归档格式',
     'name-description' => '如果提供，则应使用此名称作为此备份的参考。',
     'ignored' => '忽略的文件和目录',
-    'ignored-description' => '在生成此备份时输入要忽略的文件夹。留空以使用内容的 .pterignored 文件中的根目录服务器目录。如果 Wildcard 匹配文件和文件夹是支持的，除了通过在路径前添加感叹号来否定规则。',
+    'ignored-description' => 'Enter the files or folders to ignore while generating this backup. Leave blank to use the contents of the .ignore file in the root of the server directory if present. Wildcard matching of files and folders is supported in addition to negating a rule by prefixing the path with an exclamation point.',
     'locked' => '锁定',
     'locked-description' => '防止此备份被删除，直到显式解锁。',
     'start-backup' => '启动备份',
