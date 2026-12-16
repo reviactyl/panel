@@ -1,10 +1,11 @@
-import { lazy, useEffect } from 'react';
+import { lazy, useEffect, type ReactNode } from 'react';
 import { DashboardRouter, ServerRouter, AuthenticationRouter, preloadAppRoute } from '@/routers/loadRouter';
 import type { PanelUser } from '@/state/user';
 import { rawUserToUserData } from '@/lib/user';
 import { createBrowserRouter, RouterProvider, Route, Routes } from 'react-router-dom';
-import { StoreProvider } from 'easy-peasy';
-import { store } from '@/state';
+import { StoreProvider, useStoreState } from 'easy-peasy';
+import { store, type ApplicationStore } from '@/state';
+import { MotionConfig } from 'framer-motion';
 import { SiteSettings } from '@/state/settings';
 import { DesignifySettings } from '@/state/designify';
 import ProgressBar from '@/reviactyl/elements/ProgressBar';
@@ -45,6 +46,14 @@ const toRgbChannels = (hex: string): string | null => {
     const number = Number.parseInt(value, 16);
 
     return `${(number >> 16) & 255} ${(number >> 8) & 255} ${number & 255}`;
+};
+
+const DesignifyMotionProvider = ({ children }: { children: ReactNode }) => {
+    const disableAnimations = useStoreState(
+        (state: ApplicationStore) => state.designify.data?.disableAnimations === true,
+    );
+
+    return <MotionConfig reducedMotion={disableAnimations ? 'always' : 'user'}>{children}</MotionConfig>;
 };
 
 const DesignifyPreviewBridge = () => {
@@ -294,12 +303,14 @@ function App() {
     return (
         <Theme>
             <StoreProvider store={store}>
-                <DesignifyPreviewBridge />
-                <LocaleLoader />
-                <ProgressBar />
-                <div className='mx-auto w-auto'>
-                    <RouterProvider router={router} />
-                </div>
+                <DesignifyMotionProvider>
+                    <DesignifyPreviewBridge />
+                    <LocaleLoader />
+                    <ProgressBar />
+                    <div className='mx-auto w-auto'>
+                        <RouterProvider router={router} />
+                    </div>
+                </DesignifyMotionProvider>
             </StoreProvider>
         </Theme>
     );
