@@ -3,8 +3,8 @@
 return [
     'title' => 'Pengelola File',
     'unsaved-changes' => 'Ada perubahan yang belum disimpan. Tinggalkan file ini dan buang perubahan tersebut?',
-    'pteroignore-deprecated' => '.pteroignore is deprecated and will be removed in a future update. Use .ignore instead.',
-    'ignore-file-description' => 'Files and directories listed here will be excluded from backups. Wildcards (*) are supported, and you can negate a prior rule by prefixing it with an exclamation point (!).',
+    'pteroignore-deprecated' => '.pteroignore sudah usang dan akan dihapus pada pembaruan mendatang. Gunakan .ignore sebagai gantinya.',
+    'ignore-file-description' => 'File dan direktori yang tercantum di sini akan dikecualikan dari cadangan. Wildcard (*) didukung. Anda dapat membatalkan aturan sebelumnya dengan menambahkan tanda seru (!) di awalnya.',
     'new-file' => 'File Baru',
     'empty' => 'Direktori ini tampaknya kosong.',
     'no-results' => 'Tidak ada file yang cocok dengan pencarian Anda.',

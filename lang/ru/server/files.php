@@ -3,8 +3,8 @@
 return [
     'title' => 'Файловый менеджер',
     'unsaved-changes' => 'У вас есть несохранённые изменения. Покинуть этот файл и отменить их?',
-    'pteroignore-deprecated' => '.pteroignore is deprecated and will be removed in a future update. Use .ignore instead.',
-    'ignore-file-description' => 'Files and directories listed here will be excluded from backups. Wildcards (*) are supported, and you can negate a prior rule by prefixing it with an exclamation point (!).',
+    'pteroignore-deprecated' => '.pteroignore устарел и будет удалён в одном из будущих обновлений. Используйте вместо него .ignore.',
+    'ignore-file-description' => 'Файлы и каталоги, перечисленные здесь, не будут включены в резервные копии. Поддерживаются подстановочные знаки (*). Чтобы отменить предыдущее правило, добавьте восклицательный знак (!) в его начале.',
     'new-file' => 'Новый файл',
     'empty' => 'Этот каталог пуст.',
     'no-results' => 'Файлы, соответствующие вашему запросу, не найдены.',

@@ -3,8 +3,8 @@
 return [
     'title' => 'مدير الملفات',
     'unsaved-changes' => 'لديك تغييرات غير محفوظة. هل تريد مغادرة هذا الملف وتجاهلها؟',
-    'pteroignore-deprecated' => '.pteroignore is deprecated and will be removed in a future update. Use .ignore instead.',
-    'ignore-file-description' => 'Files and directories listed here will be excluded from backups. Wildcards (*) are supported, and you can negate a prior rule by prefixing it with an exclamation point (!).',
+    'pteroignore-deprecated' => '.pteroignore مهمل وسيُزال في تحديث مستقبلي. استخدم .ignore بدلاً منه.',
+    'ignore-file-description' => 'سيتم استبعاد الملفات والمجلدات المدرجة هنا من النسخ الاحتياطية. أحرف البدل (*) مدعومة، ويمكنك إلغاء قاعدة سابقة بإضافة علامة تعجب (!) في بدايتها.',
     'new-file' => 'ملف جديد',
     'empty' => 'يبدو أن هذا المجلد فارغ.',
     'no-results' => 'لا توجد ملفات تطابق بحثك.',
