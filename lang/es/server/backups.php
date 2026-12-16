@@ -43,7 +43,7 @@ return [
     'format' => 'Formato de archivo',
     'name-description' => 'Si se proporciona, será el nombre usado para identificar esta copia de seguridad.',
     'ignored' => 'Archivos y directorios ignorados',
-    'ignored-description' => 'Introduce los archivos o carpetas que deben ignorarse al generar esta copia de seguridad. Déjalo en blanco para usar el contenido del archivo .ignore en la raíz del directorio del servidor si está presente. Se admite el uso de comodines y la negación de reglas anteponiendo un signo de exclamación a la ruta.',
+    'ignored-description' => 'Enter the files or folders to ignore while generating this backup. Leave blank to use the contents of the .ignore file in the root of the server directory if present. Wildcard matching of files and folders is supported in addition to negating a rule by prefixing the path with an exclamation point.',
     'locked' => 'Bloqueado',
     'locked-description' => 'Evita que esta copia de seguridad sea eliminada hasta que se desbloquee explícitamente.',
     'start-backup' => 'Iniciar copia de seguridad',
