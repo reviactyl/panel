@@ -23,7 +23,7 @@ return [
     'time-offset-description' => 'Khoảng thời gian chờ đợi sau khi tác vụ trước được thực thi trước khi chạy tác vụ này. Nếu đây là nhiệm vụ đầu tiên trong lịch trình thì điều này sẽ không được áp dụng.',
     'payload' => 'Tải trọng',
     'ignored-files' => 'Tệp bị bỏ qua',
-    'ignored-files-description' => 'Không bắt buộc. Bao gồm các tập tin và thư mục được loại trừ trong bản sao lưu này. Theo mặc định, nội dung của tệp .pteroignore của bạn sẽ được sử dụng. Nếu bạn đã đạt đến giới hạn sao lưu, bản sao lưu cũ nhất sẽ được luân chuyển.',
+    'ignored-files-description' => 'Không bắt buộc. Bao gồm các tập tin và thư mục được loại trừ trong bản sao lưu này. Theo mặc định, nội dung của tệp .ignore của bạn sẽ được sử dụng. Nếu bạn đã đạt đến giới hạn sao lưu, bản sao lưu cũ nhất sẽ được luân chuyển.',
     'continue-on-failure' => 'Tiếp tục thất bại',
     'continue-on-failure-description' => 'Các tác vụ trong tương lai sẽ được chạy khi tác vụ này thất bại.',
     'save-changes' => 'Lưu thay đổi',

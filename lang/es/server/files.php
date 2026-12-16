@@ -3,6 +3,8 @@
 return [
     'title' => 'Administrador de archivos',
     'unsaved-changes' => 'Tienes cambios sin guardar. ¿Quieres salir de este archivo y descartarlos?',
+    'pteroignore-deprecated' => '.pteroignore está obsoleto y se eliminará en una futura actualización. Usa .ignore en su lugar.',
+    'ignore-file-description' => 'Los archivos y directorios incluidos aquí se excluirán de las copias de seguridad. Se admiten comodines (*); puedes anular una regla anterior añadiendo un signo de exclamación (!) al principio.',
     'new-file' => 'Nuevo archivo',
     'empty' => 'Parece que este directorio está vacío.',
     'no-results' => 'Ningún archivo coincidió con su búsqueda.',

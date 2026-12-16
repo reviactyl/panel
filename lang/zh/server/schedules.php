@@ -23,7 +23,7 @@ return [
     'time-offset-description' => '上一个任务执行后运行此任务之前等待的时间。如果这是计划中的第一个任务，则不会应用该任务。',
     'payload' => '有效载荷',
     'ignored-files' => '忽略的文件',
-    'ignored-files-description' => '选修的。包括要在此备份中排除的文件和文件夹。默认情况下，将使用 .pteroignore 文件的内容。如果已达到备份限制，最旧的备份将被轮换。',
+    'ignored-files-description' => '选修的。包括要在此备份中排除的文件和文件夹。默认情况下，将使用 .ignore 文件的内容。如果已达到备份限制，最旧的备份将被轮换。',
     'continue-on-failure' => '失败后继续',
     'continue-on-failure-description' => '当此任务失败时，将运行未来的任务。',
     'save-changes' => '保存更改',

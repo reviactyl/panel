@@ -3,6 +3,8 @@
 return [
     'title' => 'Filhanterare',
     'unsaved-changes' => 'Du har osparade ändringar. Vill du lämna filen och kasta ändringarna?',
+    'pteroignore-deprecated' => '.pteroignore är föråldrad och tas bort i en framtida uppdatering. Använd .ignore i stället.',
+    'ignore-file-description' => 'Filer och kataloger som anges här undantas från säkerhetskopior. Jokertecken (*) stöds. Du kan upphäva en tidigare regel genom att lägga till ett utropstecken (!) i början.',
     'new-file' => 'Ny fil',
     'empty' => 'Denna katalog verkar vara tom.',
     'no-results' => 'Inga filer matchade din sökning.',

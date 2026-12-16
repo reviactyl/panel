@@ -23,7 +23,7 @@ return [
     'time-offset-description' => 'La cantidad de tiempo que se debe esperar después de que se ejecute la tarea anterior antes de ejecutar esta. Si esta es la primera tarea en un cronograma, esto no se aplicará.',
     'payload' => 'Carga útil',
     'ignored-files' => 'Archivos ignorados',
-    'ignored-files-description' => 'Opcional. Incluya los archivos y carpetas que se excluirán en esta copia de seguridad. De forma predeterminada, se utilizará el contenido de su archivo .pteroignore. Si ha alcanzado su límite de copias de seguridad, se rotará la copia de seguridad más antigua.',
+    'ignored-files-description' => 'Opcional. Incluya los archivos y carpetas que se excluirán en esta copia de seguridad. De forma predeterminada, se utilizará el contenido de su archivo .ignore. Si ha alcanzado su límite de copias de seguridad, se rotará la copia de seguridad más antigua.',
     'continue-on-failure' => 'Continuar con el fracaso',
     'continue-on-failure-description' => 'Las tareas futuras se ejecutarán cuando esta tarea falle.',
     'save-changes' => 'Guardar cambios',

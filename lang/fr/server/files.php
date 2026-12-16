@@ -3,6 +3,8 @@
 return [
     'title' => 'Gestionnaire de fichier',
     'unsaved-changes' => 'Vous avez des modifications non enregistrées. Quitter ce fichier et les abandonner ?',
+    'pteroignore-deprecated' => '.pteroignore est obsolète et sera supprimé dans une prochaine mise à jour. Utilisez .ignore à la place.',
+    'ignore-file-description' => 'Les fichiers et dossiers listés ici seront exclus des sauvegardes. Les jokers (*) sont pris en charge. Vous pouvez annuler une règle précédente en la préfixant d’un point d’exclamation (!).',
     'new-file' => 'Nouveau fichier',
     'empty' => 'Ce répértoire semble vide.',
     'no-results' => 'Aucun fichier ne correspond à votre recherche.',

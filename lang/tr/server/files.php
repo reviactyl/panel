@@ -3,6 +3,8 @@
 return [
     'title' => 'Dosya Yöneticisi',
     'unsaved-changes' => 'Kaydedilmemiş değişiklikleriniz var. Bu dosyadan çıkıp değişiklikleri iptal etmek istiyor musunuz?',
+    'pteroignore-deprecated' => '.pteroignore kullanımdan kaldırılmıştır ve gelecekteki bir güncellemede silinecektir. Bunun yerine .ignore kullanın.',
+    'ignore-file-description' => 'Burada listelenen dosya ve dizinler yedeklemelere dahil edilmez. Joker karakterler (*) desteklenir. Önceki bir kuralı iptal etmek için başına ünlem işareti (!) ekleyebilirsiniz.',
     'new-file' => 'Yeni Dosya',
     'empty' => 'Bu dizin boş görünüyor.',
     'no-results' => 'Aramanızla eşleşen dosya yok.',

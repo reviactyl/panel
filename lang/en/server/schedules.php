@@ -23,7 +23,7 @@ return [
     'time-offset-description' => 'The amount of time to wait after the previous task executes before running this one. If this is the first task on a schedule this will not be applied.',
     'payload' => 'Payload',
     'ignored-files' => 'Ignored Files',
-    'ignored-files-description' => 'Optional. Include the files and folders to be excluded in this backup. By default, the contents of your .pteroignore file will be used. If you have reached your backup limit, the oldest backup will be rotated.',
+    'ignored-files-description' => 'Optional. Include the files and folders to be excluded in this backup. By default, the contents of your .ignore file will be used. If you have reached your backup limit, the oldest backup will be rotated.',
     'continue-on-failure' => 'Continue on Failure',
     'continue-on-failure-description' => 'Future tasks will be run when this task fails.',
     'save-changes' => 'Save Changes',
