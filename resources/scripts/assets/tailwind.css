@@ -14,6 +14,7 @@
 
     :root[data-wallpaper][data-wallpaper-surfaces]
         &:not(
+            body,
             input[type='checkbox'],
             input[type='radio'],
             select,
