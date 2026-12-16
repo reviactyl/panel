@@ -117,7 +117,12 @@ SOFTWARE.
         :root {
             --background: {{ empty($panelConfiguration['background']) || $panelConfiguration['background'] === 'none' ? 'none' : 'url('.$panelConfiguration['background'].')' }};
             --background-overlay-color: {{ $panelConfiguration['backgroundOverlayColor'] ? $toHex($panelConfiguration['backgroundOverlayColor']) : 'var(--color-950)' }};
+            --background-overlay-color-end: {{ $panelConfiguration['backgroundOverlayColorEnd'] ? $toHex($panelConfiguration['backgroundOverlayColorEnd']) : ($panelConfiguration['backgroundOverlayColor'] ? $toHex($panelConfiguration['backgroundOverlayColor']) : 'var(--color-950)') }};
             --background-overlay-opacity: {{ $panelConfiguration['backgroundOverlay'] ? $panelConfiguration['backgroundOverlayOpacity'] / 100 : 0 }};
+            --background-overlay-image: linear-gradient({{ $panelConfiguration['backgroundOverlayStyle'] === 'gradient' ? $panelConfiguration['backgroundOverlayDirection'] : 'to bottom' }}, rgb(var(--background-overlay-color) / var(--background-overlay-opacity)), rgb(var(--background-overlay-color-end) / var(--background-overlay-opacity)));
+            --background-size: {{ $panelConfiguration['backgroundSize'] }};
+            --background-position: {{ $panelConfiguration['backgroundPosition'] }};
+            --background-attachment: {{ $panelConfiguration['backgroundAttachment'] }};
             --radius: {{ $panelConfiguration['radius'] }};
             --font-family: "{{ $fontFamily }}", sans-serif;
             --color-primary: {{ $toHex($panelConfiguration['colorPrimary']) }};

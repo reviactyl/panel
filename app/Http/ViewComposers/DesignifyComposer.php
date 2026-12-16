@@ -50,6 +50,18 @@ class DesignifyComposer
             'backgroundOverlay' => (bool) config('designify.backgroundOverlay', true),
             'backgroundOverlayOpacity' => max(0, min(100, (int) config('designify.backgroundOverlayOpacity', 85))),
             'backgroundOverlayColor' => preg_match('/^#[0-9a-fA-F]{6}$/', config('designify.backgroundOverlayColor') ?? '') ? config('designify.backgroundOverlayColor') : '',
+            'backgroundOverlayStyle' => config('designify.backgroundOverlayStyle') === 'gradient' ? 'gradient' : 'solid',
+            'backgroundOverlayColorEnd' => preg_match('/^#[0-9a-fA-F]{6}$/', config('designify.backgroundOverlayColorEnd') ?? '') ? config('designify.backgroundOverlayColorEnd') : '',
+            'backgroundOverlayDirection' => in_array(config('designify.backgroundOverlayDirection'), [
+                'to bottom', 'to top', 'to right', 'to left',
+                'to bottom right', 'to bottom left', 'to top right', 'to top left',
+            ], true) ? config('designify.backgroundOverlayDirection') : 'to bottom',
+            'backgroundSize' => in_array(config('designify.backgroundSize'), ['cover', 'contain', 'auto'], true) ? config('designify.backgroundSize') : 'cover',
+            'backgroundPosition' => in_array(config('designify.backgroundPosition'), [
+                'center', 'top', 'right', 'bottom', 'left',
+                'top right', 'top left', 'bottom right', 'bottom left',
+            ], true) ? config('designify.backgroundPosition') : 'center',
+            'backgroundAttachment' => config('designify.backgroundAttachment') === 'scroll' ? 'scroll' : 'fixed',
             'radius' => config('designify.radius') ?? '15px',
             'allocationBlur' => config('designify.allocationBlur', true),
             'fontFamily' => config('designify.fontFamily') ?? 'Poppins',

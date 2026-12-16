@@ -39,6 +39,41 @@ class DesignifyTest extends TestCase
         }
     }
 
+    public function test_background_image_controls_are_normalized_and_exported(): void
+    {
+        $cases = [
+            [
+                'gradient', '#123456', 'to right', 'contain', 'top right', 'scroll',
+                'gradient', '#123456', 'to right', 'contain', 'top right', 'scroll',
+            ],
+            [
+                'invalid', 'invalid', 'invalid', 'stretch', 'center center', 'local',
+                'solid', '', 'to bottom', 'cover', 'center', 'fixed',
+            ],
+        ];
+
+        foreach ($cases as [$style, $endColor, $direction, $size, $position, $attachment, $expectedStyle, $expectedEndColor, $expectedDirection, $expectedSize, $expectedPosition, $expectedAttachment]) {
+            config([
+                'designify.backgroundOverlayStyle' => $style,
+                'designify.backgroundOverlayColorEnd' => $endColor,
+                'designify.backgroundOverlayDirection' => $direction,
+                'designify.backgroundSize' => $size,
+                'designify.backgroundPosition' => $position,
+                'designify.backgroundAttachment' => $attachment,
+            ]);
+
+            $view = Mockery::mock(View::class);
+            $view->shouldReceive('with')->once()->withArgs(fn ($key, $settings) => $key === 'panelConfiguration'
+                && $settings['backgroundOverlayStyle'] === $expectedStyle
+                && $settings['backgroundOverlayColorEnd'] === $expectedEndColor
+                && $settings['backgroundOverlayDirection'] === $expectedDirection
+                && $settings['backgroundSize'] === $expectedSize
+                && $settings['backgroundPosition'] === $expectedPosition
+                && $settings['backgroundAttachment'] === $expectedAttachment);
+            (new DesignifyComposer())->compose($view);
+        }
+    }
+
     public function test_card_icon_defaults_and_saved_options_are_exported(): void
     {
         $this->assertSame('classic', config('designify.cardIconStyle'));
@@ -201,6 +236,12 @@ class DesignifyTest extends TestCase
         $page = app(Designify::class);
         $page->data = [
             'designify:headerStyle' => 'modern',
+            'designify:backgroundOverlayStyle' => 'gradient',
+            'designify:backgroundOverlayColorEnd' => '#123456',
+            'designify:backgroundOverlayDirection' => 'to right',
+            'designify:backgroundSize' => 'contain',
+            'designify:backgroundPosition' => 'top right',
+            'designify:backgroundAttachment' => 'scroll',
             'designify:fileLayout' => 'grid',
             'designify:cardIconStyle' => 'background',
             'designify:cardIconSize' => 'enlarged',
@@ -214,6 +255,12 @@ class DesignifyTest extends TestCase
 
         $this->assertSame([
             'headerStyle' => 'modern',
+            'backgroundOverlayStyle' => 'gradient',
+            'backgroundOverlayColorEnd' => '#123456',
+            'backgroundOverlayDirection' => 'to right',
+            'backgroundSize' => 'contain',
+            'backgroundPosition' => 'top right',
+            'backgroundAttachment' => 'scroll',
             'fileLayout' => 'grid',
             'cardIconStyle' => 'background',
             'cardIconSize' => 'enlarged',

@@ -107,6 +107,32 @@ class SettingsServiceProviderTest extends IntegrationTestCase
         $this->assertSame('10.0.0.0/8, 192.168.1.1', config('trustedproxy.proxies'));
     }
 
+    public function test_it_loads_background_appearance_from_database_settings(): void
+    {
+        config()->set('panel.load_environment_only', false);
+
+        $settings = $this->app->make(SettingsRepositoryInterface::class);
+        $settings->set('settings::designify:backgroundOverlayStyle', 'gradient');
+        $settings->set('settings::designify:backgroundOverlayColorEnd', '#123456');
+        $settings->set('settings::designify:backgroundOverlayDirection', 'to right');
+        $settings->set('settings::designify:backgroundSize', 'contain');
+        $settings->set('settings::designify:backgroundPosition', 'top right');
+        $settings->set('settings::designify:backgroundAttachment', 'scroll');
+
+        (new SettingsServiceProvider($this->app))->boot(
+            config(),
+            $this->app->make(InstallationState::class),
+            $settings,
+        );
+
+        $this->assertSame('gradient', config('designify.backgroundOverlayStyle'));
+        $this->assertSame('#123456', config('designify.backgroundOverlayColorEnd'));
+        $this->assertSame('to right', config('designify.backgroundOverlayDirection'));
+        $this->assertSame('contain', config('designify.backgroundSize'));
+        $this->assertSame('top right', config('designify.backgroundPosition'));
+        $this->assertSame('scroll', config('designify.backgroundAttachment'));
+    }
+
     public function test_it_loads_admin_recycle_bin_retention(): void
     {
         config()->set('panel.load_environment_only', false);

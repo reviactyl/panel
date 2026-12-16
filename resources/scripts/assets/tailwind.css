@@ -34,10 +34,10 @@
                 )
             ),
             var(--wallpaper-layers);
-        background-size: cover;
-        background-position: center;
+        background-size: var(--background-size, cover);
+        background-position: var(--background-position, center);
         background-repeat: no-repeat;
-        background-attachment: fixed;
+        background-attachment: var(--background-attachment, fixed);
     }
 }
 
@@ -133,19 +133,22 @@
 
     :root[data-wallpaper] {
         --wallpaper-layers:
-            linear-gradient(
-                rgb(var(--background-overlay-color, var(--color-950)) / var(--background-overlay-opacity, 0.85)),
-                rgb(var(--background-overlay-color, var(--color-950)) / var(--background-overlay-opacity, 0.85))
+            var(
+                --background-overlay-image,
+                linear-gradient(
+                    rgb(var(--background-overlay-color, var(--color-950)) / var(--background-overlay-opacity, 0.85)),
+                    rgb(var(--background-overlay-color, var(--color-950)) / var(--background-overlay-opacity, 0.85))
+                )
             ),
             var(--background);
     }
 
     :root[data-wallpaper] body {
         background-image: var(--wallpaper-layers);
-        background-size: cover;
-        background-position: center;
+        background-size: var(--background-size, cover);
+        background-position: var(--background-position, center);
         background-repeat: no-repeat;
-        background-attachment: fixed;
+        background-attachment: var(--background-attachment, fixed);
     }
 
     h1,

@@ -12,6 +12,29 @@ export interface DesignifySettings {
     backgroundOverlay?: boolean;
     backgroundOverlayOpacity?: number;
     backgroundOverlayColor?: string;
+    backgroundOverlayStyle?: 'solid' | 'gradient';
+    backgroundOverlayColorEnd?: string;
+    backgroundOverlayDirection?:
+        | 'to bottom'
+        | 'to top'
+        | 'to right'
+        | 'to left'
+        | 'to bottom right'
+        | 'to bottom left'
+        | 'to top right'
+        | 'to top left';
+    backgroundSize?: 'cover' | 'contain' | 'auto';
+    backgroundPosition?:
+        | 'center'
+        | 'top'
+        | 'right'
+        | 'bottom'
+        | 'left'
+        | 'top right'
+        | 'top left'
+        | 'bottom right'
+        | 'bottom left';
+    backgroundAttachment?: 'fixed' | 'scroll';
     customCopyright: boolean;
     copyright: string;
     isUnderMaintenance: boolean;

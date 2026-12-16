@@ -100,6 +100,12 @@ class Designify extends Page implements HasSchemas
         'designify:backgroundOverlay',
         'designify:backgroundOverlayOpacity',
         'designify:backgroundOverlayColor',
+        'designify:backgroundOverlayStyle',
+        'designify:backgroundOverlayColorEnd',
+        'designify:backgroundOverlayDirection',
+        'designify:backgroundSize',
+        'designify:backgroundPosition',
+        'designify:backgroundAttachment',
         'designify:radius',
         'designify:allocationBlur',
         'designify:fontFamily',
@@ -410,6 +416,43 @@ class Designify extends Page implements HasSchemas
                         ->required()
                         ->columnSpanFull(),
 
+                    Select::make('designify:backgroundSize')
+                        ->label(trans('admin/settings.designify.background-size'))
+                        ->options([
+                            'cover' => trans('admin/settings.designify.background-size-cover'),
+                            'contain' => trans('admin/settings.designify.background-size-contain'),
+                            'auto' => trans('admin/settings.designify.background-size-auto'),
+                        ])
+                        ->native(false)
+                        ->required(),
+
+                    Select::make('designify:backgroundPosition')
+                        ->label(trans('admin/settings.designify.background-position'))
+                        ->options([
+                            'center' => trans('admin/settings.designify.background-position-center'),
+                            'top' => trans('admin/settings.designify.background-position-top'),
+                            'right' => trans('admin/settings.designify.background-position-right'),
+                            'bottom' => trans('admin/settings.designify.background-position-bottom'),
+                            'left' => trans('admin/settings.designify.background-position-left'),
+                            'top right' => trans('admin/settings.designify.background-position-top-right'),
+                            'top left' => trans('admin/settings.designify.background-position-top-left'),
+                            'bottom right' => trans('admin/settings.designify.background-position-bottom-right'),
+                            'bottom left' => trans('admin/settings.designify.background-position-bottom-left'),
+                        ])
+                        ->native(false)
+                        ->required(),
+
+                    Select::make('designify:backgroundAttachment')
+                        ->label(trans('admin/settings.designify.background-attachment'))
+                        ->options([
+                            'fixed' => trans('admin/settings.designify.background-attachment-fixed'),
+                            'scroll' => trans('admin/settings.designify.background-attachment-scroll'),
+                        ])
+                        ->helperText(trans('admin/settings.designify.background-attachment-helper'))
+                        ->native(false)
+                        ->required()
+                        ->columnSpanFull(),
+
                     Toggle::make('designify:backgroundOverlay')
                         ->label(trans('admin/settings.designify.background-overlay'))
                         ->helperText(trans('admin/settings.designify.background-overlay-helper'))
@@ -435,6 +478,44 @@ class Designify extends Page implements HasSchemas
                         ->regex('/^#[0-9a-fA-F]{6}$/')
                         ->nullable()
                         ->visible(fn (Get $get): bool => (bool) $get('designify:backgroundOverlay'))
+                        ->dehydratedWhenHidden(),
+
+                    Select::make('designify:backgroundOverlayStyle')
+                        ->label(trans('admin/settings.designify.background-overlay-style'))
+                        ->options([
+                            'solid' => trans('admin/settings.designify.background-overlay-solid'),
+                            'gradient' => trans('admin/settings.designify.background-overlay-gradient'),
+                        ])
+                        ->native(false)
+                        ->live()
+                        ->visible(fn (Get $get): bool => (bool) $get('designify:backgroundOverlay'))
+                        ->dehydratedWhenHidden(),
+
+                    ColorPicker::make('designify:backgroundOverlayColorEnd')
+                        ->label(trans('admin/settings.designify.background-overlay-end-color'))
+                        ->helperText(trans('admin/settings.designify.background-overlay-end-color-helper'))
+                        ->regex('/^#[0-9a-fA-F]{6}$/')
+                        ->nullable()
+                        ->visible(fn (Get $get): bool => (bool) $get('designify:backgroundOverlay')
+                            && $get('designify:backgroundOverlayStyle') === 'gradient')
+                        ->dehydratedWhenHidden(),
+
+                    Select::make('designify:backgroundOverlayDirection')
+                        ->label(trans('admin/settings.designify.background-overlay-direction'))
+                        ->options([
+                            'to bottom' => trans('admin/settings.designify.direction-down'),
+                            'to top' => trans('admin/settings.designify.direction-up'),
+                            'to right' => trans('admin/settings.designify.direction-right'),
+                            'to left' => trans('admin/settings.designify.direction-left'),
+                            'to bottom right' => trans('admin/settings.designify.direction-bottom-right'),
+                            'to bottom left' => trans('admin/settings.designify.direction-bottom-left'),
+                            'to top right' => trans('admin/settings.designify.direction-top-right'),
+                            'to top left' => trans('admin/settings.designify.direction-top-left'),
+                        ])
+                        ->native(false)
+                        ->required()
+                        ->visible(fn (Get $get): bool => (bool) $get('designify:backgroundOverlay')
+                            && $get('designify:backgroundOverlayStyle') === 'gradient')
                         ->dehydratedWhenHidden(),
                 ]),
             Section::make(trans('admin/settings.designify.section-surface'))

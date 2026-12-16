@@ -101,17 +101,69 @@ const DesignifyPreviewBridge = () => {
                 background && background !== 'none' ? `url(${JSON.stringify(background)})` : 'none',
             );
             const opacity = Number(nextSettings.backgroundOverlayOpacity ?? 85);
+            const overlayOpacity =
+                nextSettings.backgroundOverlay === false
+                    ? 0
+                    : (Number.isFinite(opacity) ? Math.max(0, Math.min(100, opacity)) : 85) / 100;
+            const overlayColor = toRgbChannels(nextSettings.backgroundOverlayColor ?? '') ?? 'var(--color-950)';
+            const gradientEnabled = nextSettings.backgroundOverlayStyle === 'gradient';
+            const overlayColorEnd = gradientEnabled
+                ? (toRgbChannels(nextSettings.backgroundOverlayColorEnd ?? '') ?? overlayColor)
+                : overlayColor;
+            const directions = [
+                'to bottom',
+                'to top',
+                'to right',
+                'to left',
+                'to bottom right',
+                'to bottom left',
+                'to top right',
+                'to top left',
+            ];
+            const direction =
+                typeof nextSettings.backgroundOverlayDirection === 'string' &&
+                directions.includes(nextSettings.backgroundOverlayDirection)
+                    ? nextSettings.backgroundOverlayDirection
+                    : 'to bottom';
+
+            root.style.setProperty('--background-overlay-opacity', String(overlayOpacity));
+            root.style.setProperty('--background-overlay-color', overlayColor);
+            root.style.setProperty('--background-overlay-color-end', overlayColorEnd);
             root.style.setProperty(
-                '--background-overlay-opacity',
-                String(
-                    nextSettings.backgroundOverlay === false
-                        ? 0
-                        : (Number.isFinite(opacity) ? Math.max(0, Math.min(100, opacity)) : 85) / 100,
-                ),
+                '--background-overlay-image',
+                `linear-gradient(${direction}, rgb(${overlayColor} / ${overlayOpacity}), rgb(${overlayColorEnd} / ${overlayOpacity}))`,
+            );
+
+            const backgroundSizes = ['cover', 'contain', 'auto'];
+            const backgroundPositions = [
+                'center',
+                'top',
+                'right',
+                'bottom',
+                'left',
+                'top right',
+                'top left',
+                'bottom right',
+                'bottom left',
+            ];
+            const backgroundAttachments = ['fixed', 'scroll'];
+            root.style.setProperty(
+                '--background-size',
+                backgroundSizes.includes(String(nextSettings.backgroundSize))
+                    ? String(nextSettings.backgroundSize)
+                    : 'cover',
             );
             root.style.setProperty(
-                '--background-overlay-color',
-                toRgbChannels(nextSettings.backgroundOverlayColor ?? '') ?? 'var(--color-950)',
+                '--background-position',
+                backgroundPositions.includes(String(nextSettings.backgroundPosition))
+                    ? String(nextSettings.backgroundPosition)
+                    : 'center',
+            );
+            root.style.setProperty(
+                '--background-attachment',
+                backgroundAttachments.includes(String(nextSettings.backgroundAttachment))
+                    ? String(nextSettings.backgroundAttachment)
+                    : 'fixed',
             );
             if (typeof nextSettings.radius === 'string' && CSS.supports('border-radius', nextSettings.radius)) {
                 root.style.setProperty('--radius', nextSettings.radius);
