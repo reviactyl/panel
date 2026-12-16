@@ -43,7 +43,7 @@ return [
     'format' => 'تنسيق الأرشيف',
     'name-description' => 'إذا تم توفيره، الاسم الذي يجب استخدامه للإشارة إلى هذه النسخة الاحتياطية.',
     'ignored' => 'الملفات والدلائل التي تم تجاهلها',
-    'ignored-description' => 'أدخل الملفات أو المجلدات التي تريد تجاهلها أثناء إنشاء هذه النسخة الاحتياطية. اتركه فارغًا لاستخدام محتويات الملف .ignore في جذر دليل الخادم إذا كان موجودًا. يتم دعم مطابقة أحرف البدل للملفات والمجلدات بالإضافة إلى إلغاء القاعدة عن طريق بادئة المسار بعلامة تعجب.',
+    'ignored-description' => 'Enter the files or folders to ignore while generating this backup. Leave blank to use the contents of the .ignore file in the root of the server directory if present. Wildcard matching of files and folders is supported in addition to negating a rule by prefixing the path with an exclamation point.',
     'locked' => 'مغلق',
     'locked-description' => 'يمنع حذف هذه النسخة الاحتياطية حتى يتم إلغاء قفلها بشكل صريح.',
     'start-backup' => 'بدء النسخ الاحتياطي',
