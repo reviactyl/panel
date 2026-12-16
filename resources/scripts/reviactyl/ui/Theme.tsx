@@ -11,10 +11,17 @@ interface ThemeProps {
     children: ReactNode;
 }
 
+const getDefaultTheme = (): Theme => {
+    const panelConfiguration = (window as Window & { PanelConfiguration?: DesignifySettings }).PanelConfiguration;
+    const configured = panelConfiguration?.defaultTheme;
+
+    return configured === 'light' || configured === 'dark' || configured === 'system' ? configured : 'system';
+};
+
 const getStoredTheme = (): Theme => {
     const stored = localStorage.getItem('theme');
 
-    return stored === 'light' || stored === 'dark' || stored === 'system' ? stored : 'system';
+    return stored === 'light' || stored === 'dark' || stored === 'system' ? stored : getDefaultTheme();
 };
 
 const applyTheme = (theme: Theme) => {
@@ -22,10 +29,9 @@ const applyTheme = (theme: Theme) => {
     const background = getComputedStyle(root).getPropertyValue('--background').trim();
 
     root.toggleAttribute('data-wallpaper', background !== '' && background !== 'none');
-    root.toggleAttribute(
-        'data-wallpaper-surfaces',
-        (window as Window & { PanelConfiguration?: DesignifySettings }).PanelConfiguration?.backgroundScope === 'all',
-    );
+    const panelConfiguration = (window as Window & { PanelConfiguration?: DesignifySettings }).PanelConfiguration;
+    root.toggleAttribute('data-wallpaper-surfaces', panelConfiguration?.backgroundScope === 'all');
+    root.toggleAttribute('data-reduced-motion', panelConfiguration?.disableAnimations === true);
 
     root.classList.remove('light', 'dark');
 

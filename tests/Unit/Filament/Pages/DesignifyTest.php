@@ -39,6 +39,61 @@ class DesignifyTest extends TestCase
         }
     }
 
+    public function test_background_appearance_options_are_whitelisted_and_clamped(): void
+    {
+        config([
+            'designify.defaultTheme' => 'dark',
+            'designify.disableAnimations' => true,
+            'designify.backgroundOverlayStyle' => 'gradient',
+            'designify.backgroundOverlayColorEnd' => '#abcdef',
+            'designify.backgroundOverlayDirection' => 'to top right',
+            'designify.backgroundSize' => 'contain',
+            'designify.backgroundPosition' => 'bottom left',
+            'designify.backgroundRepeat' => 'repeat-x',
+            'designify.backgroundAttachment' => 'scroll',
+            'designify.backgroundSurfaceOpacity' => 150,
+        ]);
+
+        $view = Mockery::mock(View::class);
+        $view->shouldReceive('with')->once()->withArgs(fn ($key, $settings) => $key === 'panelConfiguration'
+            && $settings['defaultTheme'] === 'dark'
+            && $settings['disableAnimations'] === true
+            && $settings['backgroundOverlayStyle'] === 'gradient'
+            && $settings['backgroundOverlayColorEnd'] === '#abcdef'
+            && $settings['backgroundOverlayDirection'] === 'to top right'
+            && $settings['backgroundSize'] === 'contain'
+            && $settings['backgroundPosition'] === 'bottom left'
+            && $settings['backgroundRepeat'] === 'repeat-x'
+            && $settings['backgroundAttachment'] === 'scroll'
+            && $settings['backgroundSurfaceOpacity'] === 100);
+        (new DesignifyComposer())->compose($view);
+
+        config([
+            'designify.defaultTheme' => 'sepia',
+            'designify.backgroundOverlayStyle' => 'invalid',
+            'designify.backgroundOverlayColorEnd' => 'url(javascript:alert(1))',
+            'designify.backgroundOverlayDirection' => 'to nowhere',
+            'designify.backgroundSize' => 'inherit',
+            'designify.backgroundPosition' => 'left 999px',
+            'designify.backgroundRepeat' => 'round',
+            'designify.backgroundAttachment' => 'local',
+            'designify.backgroundSurfaceOpacity' => -10,
+        ]);
+
+        $view = Mockery::mock(View::class);
+        $view->shouldReceive('with')->once()->withArgs(fn ($key, $settings) => $key === 'panelConfiguration'
+            && $settings['defaultTheme'] === 'system'
+            && $settings['backgroundOverlayStyle'] === 'solid'
+            && $settings['backgroundOverlayColorEnd'] === ''
+            && $settings['backgroundOverlayDirection'] === 'to bottom'
+            && $settings['backgroundSize'] === 'cover'
+            && $settings['backgroundPosition'] === 'center'
+            && $settings['backgroundRepeat'] === 'no-repeat'
+            && $settings['backgroundAttachment'] === 'fixed'
+            && $settings['backgroundSurfaceOpacity'] === 0);
+        (new DesignifyComposer())->compose($view);
+    }
+
     public function test_card_icon_defaults_and_saved_options_are_exported(): void
     {
         $this->assertSame('classic', config('designify.cardIconStyle'));

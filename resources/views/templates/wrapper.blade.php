@@ -113,11 +113,34 @@ SOFTWARE.
         <link rel="stylesheet" href="{{ $headerFontUrl }}">
         <link rel="stylesheet" href="{{ $designifyFontUrl }}">
     </noscript>
+    @php
+        $backgroundOverlayColor = $panelConfiguration['backgroundOverlayColor']
+            ? $toHex($panelConfiguration['backgroundOverlayColor'])
+            : 'var(--color-950)';
+        $backgroundOverlayColorEnd = $panelConfiguration['backgroundOverlayStyle'] === 'gradient'
+            && $panelConfiguration['backgroundOverlayColorEnd']
+                ? $toHex($panelConfiguration['backgroundOverlayColorEnd'])
+                : $backgroundOverlayColor;
+        $backgroundOverlayOpacity = $panelConfiguration['backgroundOverlay']
+            ? $panelConfiguration['backgroundOverlayOpacity'] / 100
+            : 0;
+    @endphp
     <style>
         :root {
             --background: {{ empty($panelConfiguration['background']) || $panelConfiguration['background'] === 'none' ? 'none' : 'url('.$panelConfiguration['background'].')' }};
-            --background-overlay-color: {{ $panelConfiguration['backgroundOverlayColor'] ? $toHex($panelConfiguration['backgroundOverlayColor']) : 'var(--color-950)' }};
-            --background-overlay-opacity: {{ $panelConfiguration['backgroundOverlay'] ? $panelConfiguration['backgroundOverlayOpacity'] / 100 : 0 }};
+            --background-overlay-color: {{ $backgroundOverlayColor }};
+            --background-overlay-color-end: {{ $backgroundOverlayColorEnd }};
+            --background-overlay-opacity: {{ $backgroundOverlayOpacity }};
+            --background-overlay-image: linear-gradient(
+                {{ $panelConfiguration['backgroundOverlayDirection'] }},
+                rgb({{ $backgroundOverlayColor }} / {{ $backgroundOverlayOpacity }}),
+                rgb({{ $backgroundOverlayColorEnd }} / {{ $backgroundOverlayOpacity }})
+            );
+            --background-size: {{ $panelConfiguration['backgroundSize'] }};
+            --background-position: {{ $panelConfiguration['backgroundPosition'] }};
+            --background-repeat: {{ $panelConfiguration['backgroundRepeat'] }};
+            --background-attachment: {{ $panelConfiguration['backgroundAttachment'] }};
+            --background-surface-strength: {{ $panelConfiguration['backgroundSurfaceOpacity'] / 100 }};
             --radius: {{ $panelConfiguration['radius'] }};
             --font-family: "{{ $fontFamily }}", sans-serif;
             --color-primary: {{ $toHex($panelConfiguration['colorPrimary']) }};
@@ -156,9 +179,13 @@ SOFTWARE.
 
     <script>
         (function () {
-            var t = localStorage.getItem('theme') || 'system';
-            var dark = t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
-            document.documentElement.classList.toggle('dark', dark);
+            var storedTheme = localStorage.getItem('theme');
+            var defaultTheme = @json($panelConfiguration['defaultTheme']);
+            var theme = ['light', 'dark', 'system'].includes(storedTheme) ? storedTheme : defaultTheme;
+            var dark = theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+            var root = document.documentElement;
+            root.classList.toggle('dark', dark);
+            root.toggleAttribute('data-reduced-motion', @json($panelConfiguration['disableAnimations']));
         })();
     </script>
 

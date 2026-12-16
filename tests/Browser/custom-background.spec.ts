@@ -77,6 +77,10 @@ test('Designify previews a continuous theme-aware wallpaper overlay without relo
         username.evaluate((input) => getComputedStyle(input.closest('.bg-gray-900')!).backgroundImage);
     for (const scope of ['all', 'page', 'all']) {
         await update({ backgroundScope: scope });
+        if (scope === 'all') {
+            await update({ backgroundAttachment: 'scroll' });
+            await expect.poll(() => frame.locator('body').evaluate((body) => getComputedStyle(body).backgroundAttachment)).toBe('fixed, fixed');
+        }
         await expect.poll(cardBackground).toContain(scope === 'all' ? '/reviactyl/logo.png' : 'none');
         await expect
             .poll(() => username.evaluate((input) => getComputedStyle(input).backgroundImage))
@@ -97,9 +101,30 @@ test('Designify previews a continuous theme-aware wallpaper overlay without relo
     await expect.poll(cardBackground).toBe('none');
     await update({ background: '/reviactyl/logo.png', backgroundScope: 'page' });
     await expect(frame.locator('html')).toHaveAttribute('data-wallpaper', '');
-    await update({ backgroundOverlay: true, backgroundOverlayOpacity: 60, backgroundOverlayColor: '#123456' });
+    await update({
+        backgroundOverlay: true,
+        backgroundOverlayOpacity: 60,
+        backgroundOverlayColor: '#123456',
+        backgroundOverlayStyle: 'gradient',
+        backgroundOverlayColorEnd: '#654321',
+        backgroundOverlayDirection: 'to right',
+        backgroundSize: 'contain',
+        backgroundPosition: 'top right',
+        backgroundRepeat: 'repeat',
+        backgroundAttachment: 'scroll',
+        backgroundSurfaceOpacity: 42,
+    });
     await expect.poll(backgroundImage).toContain('rgba(18, 52, 86, 0.6)');
+    await expect.poll(backgroundImage).toContain('rgba(101, 67, 33, 0.6)');
     await expect.poll(backgroundImage).toContain('/reviactyl/logo.png');
+    await expect.poll(() => frame.locator('html').evaluate((root) => root.style.getPropertyValue('--background-size'))).toBe('contain');
+    await expect.poll(() => frame.locator('html').evaluate((root) => root.style.getPropertyValue('--background-position'))).toBe('top right');
+    await expect.poll(() => frame.locator('html').evaluate((root) => root.style.getPropertyValue('--background-repeat'))).toBe('repeat');
+    await expect.poll(() => frame.locator('html').evaluate((root) => root.style.getPropertyValue('--background-attachment'))).toBe('scroll');
+    await expect.poll(() => frame.locator('html').evaluate((root) => root.style.getPropertyValue('--background-surface-strength'))).toBe('0.42');
+
+    await update({ backgroundOverlayStyle: 'solid' });
+    await expect.poll(() => frame.locator('html').evaluate((root) => root.style.getPropertyValue('--background-overlay-color-end'))).toBe('18 52 86');
     await update({ backgroundOverlayColor: '' });
     for (const theme of ['light', 'dark']) {
         await frame.evaluate((theme) => {

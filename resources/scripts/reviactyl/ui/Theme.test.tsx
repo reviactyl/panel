@@ -19,6 +19,10 @@ vi.mock('react-i18next', () => ({
     }),
 }));
 
+type TestWindow = Window & {
+    PanelConfiguration?: { defaultTheme?: string; disableAnimations?: boolean };
+};
+
 let container: HTMLDivElement;
 let root: Root;
 
@@ -55,6 +59,8 @@ afterEach(async () => {
     document.documentElement.classList.remove('light', 'dark');
     document.documentElement.removeAttribute('style');
     document.documentElement.removeAttribute('data-wallpaper');
+    document.documentElement.removeAttribute('data-reduced-motion');
+    delete (window as TestWindow).PanelConfiguration;
     vi.unstubAllGlobals();
 });
 
@@ -80,6 +86,22 @@ describe('theme choices', () => {
             });
             expect(document.documentElement.hasAttribute('data-wallpaper')).toBe(background.startsWith('url('));
         }
+    });
+
+    it('uses the configured default theme until the visitor saves a preference', async () => {
+        (window as TestWindow).PanelConfiguration = {
+            defaultTheme: 'light',
+            disableAnimations: true,
+        };
+        await render();
+        expectSelected('Light');
+        expect(document.documentElement.classList.contains('light')).toBe(true);
+        expect(document.documentElement.hasAttribute('data-reduced-motion')).toBe(true);
+
+        await act(async () => getByRole(container, 'button', { name: 'Dark' }).click());
+        expectSelected('Dark');
+        expect(localStorage.getItem('theme')).toBe('dark');
+        expect(document.documentElement.classList.contains('dark')).toBe(true);
     });
 
     it('names all three choices and updates the pressed state, applied theme, and storage', async () => {
