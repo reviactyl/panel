@@ -23,7 +23,7 @@ return [
     'time-offset-description' => 'Jumlah waktu menunggu setelah tugas sebelumnya dijalankan sebelum menjalankan tugas ini. Jika ini adalah tugas pertama dalam suatu jadwal, ini tidak akan diterapkan.',
     'payload' => 'Muatan',
     'ignored-files' => 'File yang Diabaikan',
-    'ignored-files-description' => 'Opsional. Sertakan file dan folder yang akan dikecualikan dalam cadangan ini. Secara default, konten file .ignore Anda akan digunakan. Jika Anda telah mencapai batas cadangan, cadangan terlama akan dirotasi.',
+    'ignored-files-description' => 'Optional. Include the files and folders to be excluded in this backup. By default, the contents of your .ignore file will be used. If you have reached your backup limit, the oldest backup will be rotated.',
     'continue-on-failure' => 'Lanjutkan pada Kegagalan',
     'continue-on-failure-description' => 'Tugas selanjutnya akan dijalankan ketika tugas ini gagal.',
     'save-changes' => 'Simpan Perubahan',
