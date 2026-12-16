@@ -108,7 +108,7 @@
         "tailwindcss": "4.3.3",
         "ts-essentials": "9.4.2",
         "typescript": "6.0.3",
-        "vite": "8.3.3",
+        "vite": "8.3.7",
         "vitest": "5.0.3"
     },
     "scripts": {
