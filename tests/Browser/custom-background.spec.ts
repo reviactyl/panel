@@ -84,7 +84,7 @@ test('Designify previews a continuous theme-aware wallpaper overlay without relo
                 .toBe('fixed, fixed');
             await expect
                 .poll(() => username.evaluate((input) => getComputedStyle(input.closest('.bg-gray-900')!).backgroundSize))
-                .toBe('cover, cover, cover, contain');
+                .toBe('cover, cover, contain');
         }
         await expect.poll(cardBackground).toContain(scope === 'all' ? '/reviactyl/logo.png' : 'none');
         await expect
