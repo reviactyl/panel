@@ -23,7 +23,7 @@ return [
     'time-offset-description' => 'A quantidade de tempo de espera após a execução da tarefa anterior antes de executar esta. Se esta for a primeira tarefa de um cronograma, isso não será aplicado.',
     'payload' => 'Carga útil',
     'ignored-files' => 'Arquivos ignorados',
-    'ignored-files-description' => 'Opcional. Inclua os arquivos e pastas a serem excluídos neste backup. Por padrão, o conteúdo do seu arquivo .ignore será usado. Se você atingiu o limite de backup, o backup mais antigo será alternado.',
+    'ignored-files-description' => 'Optional. Include the files and folders to be excluded in this backup. By default, the contents of your .ignore file will be used. If you have reached your backup limit, the oldest backup will be rotated.',
     'continue-on-failure' => 'Continuar em caso de falha',
     'continue-on-failure-description' => 'As tarefas futuras serão executadas quando esta tarefa falhar.',
     'save-changes' => 'Salvar alterações',
