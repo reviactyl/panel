@@ -23,7 +23,7 @@ return [
     'time-offset-description' => 'مقدار الوقت المستغرق للانتظار بعد تنفيذ المهمة السابقة قبل تشغيل هذه المهمة. إذا كانت هذه هي المهمة الأولى في الجدول الزمني، فلن يتم تطبيق ذلك.',
     'payload' => 'الحمولة',
     'ignored-files' => 'الملفات التي تم تجاهلها',
-    'ignored-files-description' => 'خياري. قم بتضمين الملفات والمجلدات التي سيتم استبعادها في هذه النسخة الاحتياطية. بشكل افتراضي، سيتم استخدام محتويات ملف .ignore الخاص بك. إذا وصلت إلى حد النسخ الاحتياطي، فسيتم تدوير النسخة الاحتياطية الأقدم.',
+    'ignored-files-description' => 'Optional. Include the files and folders to be excluded in this backup. By default, the contents of your .ignore file will be used. If you have reached your backup limit, the oldest backup will be rotated.',
     'continue-on-failure' => 'الاستمرار في الفشل',
     'continue-on-failure-description' => 'سيتم تشغيل المهام المستقبلية عند فشل هذه المهمة.',
     'save-changes' => 'حفظ التغييرات',
