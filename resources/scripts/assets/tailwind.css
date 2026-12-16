@@ -38,10 +38,10 @@
                 )
             ),
             var(--wallpaper-layers);
-        background-size: cover, cover, var(--background-size, cover);
-        background-position: center, center, var(--background-position, center);
-        background-repeat: no-repeat, no-repeat, var(--background-repeat, no-repeat);
-        background-attachment: fixed, fixed, fixed;
+        background-size: cover, cover, cover, var(--background-size, cover);
+        background-position: center, center, center, var(--background-position, center);
+        background-repeat: no-repeat, no-repeat, no-repeat, var(--background-repeat, no-repeat);
+        background-attachment: fixed, fixed, fixed, fixed;
     }
 }
 

@@ -78,8 +78,13 @@ test('Designify previews a continuous theme-aware wallpaper overlay without relo
     for (const scope of ['all', 'page', 'all']) {
         await update({ backgroundScope: scope });
         if (scope === 'all') {
-            await update({ backgroundAttachment: 'scroll' });
-            await expect.poll(() => frame.locator('body').evaluate((body) => getComputedStyle(body).backgroundAttachment)).toBe('fixed, fixed');
+            await update({ backgroundAttachment: 'scroll', backgroundSize: 'contain' });
+            await expect
+                .poll(() => frame.locator('body').evaluate((body) => getComputedStyle(body).backgroundAttachment))
+                .toBe('fixed, fixed');
+            await expect
+                .poll(() => username.evaluate((input) => getComputedStyle(input.closest('.bg-gray-900')!).backgroundSize))
+                .toBe('cover, cover, cover, contain');
         }
         await expect.poll(cardBackground).toContain(scope === 'all' ? '/reviactyl/logo.png' : 'none');
         await expect
