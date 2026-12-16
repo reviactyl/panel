@@ -43,7 +43,7 @@ return [
     'format' => 'Arşiv biçimi',
     'name-description' => 'Sağlanırsa, bu yedeğe başvurmak için kullanılacak isim.',
     'ignored' => 'Yoksayılan Dosyalar ve Dizinler',
-    'ignored-description' => 'Bu yedeği oluştururken yoksayılacak dosyaları veya klasörleri girin. Varsa, sunucu dizininin kökündeki .ignore dosyasının içeriğini kullanmak için boş bırakın. Dosyaların ve klasörlerin joker karakterle eşleşmesi desteklenir, ayrıca yolun başına bir ünlem işareti ekleyerek bir kuralı tersine çevirebilirsiniz.',
+    'ignored-description' => 'Enter the files or folders to ignore while generating this backup. Leave blank to use the contents of the .ignore file in the root of the server directory if present. Wildcard matching of files and folders is supported in addition to negating a rule by prefixing the path with an exclamation point.',
     'locked' => 'Kilitli',
     'locked-description' => 'Bu yedeğin açıkça kilidi açılana kadar silinmesini engeller.',
     'start-backup' => 'Yedeği başlat',
