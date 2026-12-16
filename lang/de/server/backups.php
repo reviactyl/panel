@@ -43,7 +43,7 @@ return [
     'format' => 'Archivformat',
     'name-description' => 'Wenn angegeben, der Name, der verwendet werden soll, um auf dieses Backup zu verweisen.',
     'ignored' => 'Ignorierte Dateien & Verzeichnisse',
-    'ignored-description' => 'Geben Sie die Dateien oder Ordner ein, die beim Erstellen dieses Backups ignoriert werden sollen. Lassen Sie dieses Feld leer, um den Inhalt der Datei .ignore im Stammverzeichnis des Servers zu verwenden, falls vorhanden. Die Platzhalterübereinstimmung von Dateien und Ordnern wird unterstützt, zusätzlich zur Negierung einer Regel, indem dem Pfad ein Ausrufezeichen vorangestellt wird.',
+    'ignored-description' => 'Enter the files or folders to ignore while generating this backup. Leave blank to use the contents of the .ignore file in the root of the server directory if present. Wildcard matching of files and folders is supported in addition to negating a rule by prefixing the path with an exclamation point.',
     'locked' => 'Gesperrt',
     'locked-description' => 'Verhindert, dass dieses Backup gelöscht wird, bis es explizit entsperrt wird.',
     'start-backup' => 'Backup starten',
