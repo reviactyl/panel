@@ -155,6 +155,15 @@ test('Designify previews a continuous theme-aware wallpaper overlay without relo
     await expect.poll(backgroundImage).toContain('rgba(9, 9, 11, 0)');
     await update({ backgroundOverlay: true });
     await expect.poll(backgroundImage).toContain('rgba(9, 9, 11, 0.85)');
+    await update({
+        backgroundOverlayStyle: 'solid',
+        backgroundOverlayDirection: 'to bottom',
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
+        backgroundRepeat: 'no-repeat',
+        backgroundAttachment: 'fixed',
+        backgroundSurfaceOpacity: 12,
+    });
     for (const width of [390, 1280]) {
         await page.locator('iframe').evaluate((frame, width) => {
             frame.style.width = `${width}px`;
