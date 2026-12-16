@@ -24,15 +24,7 @@ export interface DesignifySettings {
         | 'to top right'
         | 'to top left';
     backgroundSize?: 'cover' | 'contain' | 'auto';
-    backgroundPosition?:
-        | 'center'
-        | 'top'
-        | 'right'
-        | 'bottom'
-        | 'left'
-        | 'top right'
-        | 'top left'
-        | 'bottom right'
+    backgroundPosition?: 'center' | 'top' | 'right' | 'bottom' | 'left' | 'top right' | 'top left' | 'bottom right'
         | 'bottom left';
     backgroundAttachment?: 'fixed' | 'scroll';
     customCopyright: boolean;
