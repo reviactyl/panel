@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
+import usePanelReducedMotion from '@/reviactyl/ui/usePanelReducedMotion';
 import { FaBoxArchive, FaEllipsis, FaLock } from 'react-icons/fa6';
 import { format, formatDistanceToNow } from 'date-fns';
 import Spinner from '@/reviactyl/elements/Spinner';
@@ -18,7 +19,7 @@ interface Props {
 
 export default ({ backup, className }: Props) => {
     const { t } = useTranslation('server/backups');
-    const reduceMotion = useReducedMotion();
+    const reduceMotion = usePanelReducedMotion();
     const contextMenuRef = useRef<BackupContextMenuHandle>(null);
     const [wasPending, setWasPending] = useState(backup.completedAt === null);
     const [justCompleted, setJustCompleted] = useState(false);

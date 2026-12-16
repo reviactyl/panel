@@ -100,8 +100,8 @@ describe('theme choices', () => {
 
         (window as TestWindow).PanelConfiguration!.defaultTheme = 'dark';
         await act(async () => window.dispatchEvent(new Event('designifychange')));
-        expectSelected('Light');
-        expect(document.documentElement.classList.contains('light')).toBe(true);
+        expectSelected('Dark');
+        expect(document.documentElement.classList.contains('dark')).toBe(true);
 
         await act(async () => getByRole(container, 'button', { name: 'Dark' }).click());
         expectSelected('Dark');
