@@ -7,16 +7,20 @@ on:
 
 permissions: {}
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  ui:
-    name: UI
+  checks:
+    name: UI ${{ matrix.suite }}
     runs-on: ubuntu-24.04
     permissions:
       contents: read
     strategy:
       fail-fast: false
       matrix:
-        node-version: [ 22 ]
+        suite: [ checks, '1/3', '2/3', '3/3' ]
     steps:
       - name: Code Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -29,13 +33,22 @@ jobs:
           tools: composer:v2
           coverage: none
 
+      - id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: ${{ runner.os }}-composer-8.3-${{ hashFiles('**/composer.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-composer-8.3-
+
       - name: Install Composer dependencies
         run: composer install --no-interaction --no-progress --prefer-dist --no-scripts
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: ${{ matrix.node-version }}
+          node-version: '22'
 
       - name: Install pnpm
         uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
@@ -43,7 +56,7 @@ jobs:
       - name: Get pnpm store directory
         shell: bash
         run: |
-          echo "STORE_PATH=$(pnpm store path --silent)" >> $GITHUB_ENV
+          echo "STORE_PATH=$(pnpm store path --silent)" >> "$GITHUB_ENV"
 
       - name: Setup pnpm cache
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
@@ -55,14 +68,37 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
-      - run: pnpm tsc
-      - run: pnpm lint
-      - run: pnpm test
+      - name: Typecheck, lint and unit tests
+        if: matrix.suite == 'checks'
+        run: |
+          pnpm tsc
+          pnpm lint
+          pnpm test
+
       - run: pnpm build
+        if: matrix.suite != 'checks'
       - run: php artisan filament:assets
+        if: matrix.suite != 'checks'
         env:
           APP_KEY: SomeRandomString3232RandomString
           CACHE_STORE: array
           REDIS_CLIENT: predis
-      - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm test:browser
+      - name: Cache Chromium
+        if: matrix.suite != 'checks'
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-chromium-${{ hashFiles('pnpm-lock.yaml') }}
+      - name: Browser tests
+        if: matrix.suite != 'checks'
+        run: |
+          pnpm exec playwright install --with-deps --only-shell chromium
+          pnpm test:browser --shard=${{ matrix.suite }}
+
+  ui:
+    name: UI (22)
+    needs: checks
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - run: test "${{ needs.checks.result }}" = success

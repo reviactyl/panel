@@ -10,6 +10,10 @@ on:
 
 permissions: {}
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 env:
   APP_ENV: testing
   APP_DEBUG: "false"
@@ -42,6 +46,7 @@ jobs:
 
       - name: Install Skopeo
         run: |
+          if command -v skopeo; then exit 0; fi
           sudo apt-get update -qq
           sudo apt-get install --no-install-recommends -y skopeo
 
@@ -140,6 +145,7 @@ jobs:
         env:
           MYSQL_ALLOW_EMPTY_PASSWORD: yes
           MYSQL_DATABASE: testing
+        options: --tmpfs /var/lib/mysql:rw,size=2g
         ports:
           - 3306
     steps:
@@ -216,6 +222,7 @@ jobs:
         env:
           MYSQL_ALLOW_EMPTY_PASSWORD: yes
           MYSQL_DATABASE: testing
+        options: --tmpfs /var/lib/mysql:rw,size=2g
         ports:
           - 3306
     steps:
@@ -294,6 +301,8 @@ jobs:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: Testing123
           POSTGRES_HOST_AUTH_METHOD: trust
+          PGDATA: /pgdata/data
+        options: --tmpfs /pgdata:rw,size=2g
         ports:
           - 5432:5432
     steps:
