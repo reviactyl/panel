@@ -5,7 +5,7 @@ and PostgreSQL 17/18 images in `ghcr.io/reviactyl/panel-ci-databases`. The image
 are copied without rebuilding, including every platform, and the source and
 destination manifest digests must match. Each matrix job resolves its own public tag
 to an immutable digest and starts a fresh database while Composer installs
-dependencies. Migrations wait for a successful login on the loopback port.
+dependencies. Migrations wait for a successful login over Docker’s private bridge.
 
 The Database image mirror workflow refreshes the six upstream tags daily and
 can also run manually. It uses the existing `DOCKER_USER` variable and

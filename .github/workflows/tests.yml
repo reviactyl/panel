@@ -101,7 +101,6 @@ jobs:
           - { name: PostgreSQL, driver: pgsql, php: '8.5', database: 'postgres:18' }
     env:
       DB_CONNECTION: ${{ matrix.driver }}
-      DB_HOST: 127.0.0.1
       DB_DATABASE: testing
       DB_USERNAME: ${{ matrix.driver == 'pgsql' && 'postgres' || 'root' }}
       DB_PASSWORD: ${{ matrix.driver == 'pgsql' && 'Testing123' || '' }}
@@ -138,6 +137,18 @@ jobs:
           printf '%s' "$DOCKER_PAT" | docker login --username "$DOCKER_USER" --password-stdin
           docker pull "$DATABASE"
 
+      - name: Start database while PHP dependencies install
+        env:
+          IMAGE: ${{ steps.image.outputs.image }}
+        run: |
+          (
+            if bash .github/scripts/start-test-database.sh "$IMAGE" > "$RUNNER_TEMP/db-host"; then
+              mv "$RUNNER_TEMP/db-host" "$RUNNER_TEMP/db-ready"
+            else
+              touch "$RUNNER_TEMP/db-failed"
+            fi
+          ) </dev/null > "$RUNNER_TEMP/db-start.log" 2>&1 &
+
       - uses: ./.github/actions/setup-php
         with:
           php-version: ${{ matrix.php }}
@@ -152,14 +163,34 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-composer-${{ matrix.php }}-
 
-      - name: Start database and install dependencies
-        env:
-          IMAGE: ${{ steps.image.outputs.image }}
+      - run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Wait for database login
         run: |
-          bash .github/scripts/start-test-database.sh "$IMAGE" &
-          database_pid=$!
-          composer install --no-interaction --no-progress --prefer-dist
-          wait "$database_pid"
+          for _ in {1..120}; do
+            if [ -f "$RUNNER_TEMP/db-failed" ]; then break; fi
+            if [ -f "$RUNNER_TEMP/db-ready" ]; then
+              export DB_HOST
+              DB_HOST=$(cat "$RUNNER_TEMP/db-ready")
+              # shellcheck disable=SC2016 # PHP reads the connection settings from the environment.
+              if php -r '
+                $driver = getenv("DB_CONNECTION") === "pgsql" ? "pgsql" : "mysql";
+                $dsn = "$driver:host=".getenv("DB_HOST").";dbname=testing";
+                try {
+                    new PDO($dsn, getenv("DB_USERNAME"), getenv("DB_PASSWORD"));
+                } catch (PDOException) {
+                    exit(1);
+                }
+              '; then
+                echo "DB_HOST=$DB_HOST" >> "$GITHUB_ENV"
+                exit 0
+              fi
+            fi
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/db-start.log"
+          docker logs panel-test-db
+          exit 1
 
       - name: Migration Test
         run: php artisan migrate --force --seed

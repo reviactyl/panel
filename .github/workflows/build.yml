@@ -81,6 +81,14 @@ jobs:
         run: |
           pnpm exec playwright install --only-shell chromium &
           chromium=$!
+          (
+            export APP_KEY=SomeRandomString3232RandomString CACHE_STORE=array REDIS_CLIENT=predis
+            export DB_CONNECTION=sqlite DB_DATABASE="$RUNNER_TEMP/browser.sqlite"
+            php artisan filament:assets
+            touch "$DB_DATABASE"
+            php artisan migrate --force
+          ) &
+          fixtures=$!
           # Verify production compression once. The other browsers use the same raw assets.
           if [ "$SHARD" != 1 ]; then export CI_SKIP_PRECOMPRESSION=true; fi
           pnpm build &
@@ -92,17 +100,7 @@ jobs:
           esac
           wait "$build"
           wait "$chromium"
-      - name: Prepare browser fixtures
-        env:
-          APP_KEY: SomeRandomString3232RandomString
-          CACHE_STORE: array
-          REDIS_CLIENT: predis
-          DB_CONNECTION: sqlite
-          DB_DATABASE: ${{ runner.temp }}/browser.sqlite
-        run: |
-          php artisan filament:assets
-          touch "$DB_DATABASE"
-          php artisan migrate --force
+          wait "$fixtures"
       - run: pnpm test:browser --workers=3 --fully-parallel --shard=${{ matrix.shard }}/${{ strategy.job-total }}
         env:
           BROWSER_DATABASE_TEMPLATE: ${{ runner.temp }}/browser.sqlite
@@ -119,11 +117,3 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: ${{ steps.chromium-cache.outputs.cache-primary-key }}
-
-  ui:
-    name: UI (22)
-    needs: browser
-    if: always()
-    runs-on: ubuntu-slim
-    steps:
-      - run: test "${{ needs.browser.result }}" = success
