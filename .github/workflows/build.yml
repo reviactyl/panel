@@ -34,15 +34,12 @@ jobs:
 
       - id: composer-cache
         run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ${{ steps.composer-cache.outputs.dir }}
           key: ${{ runner.os }}-composer-8.3-${{ hashFiles('**/composer.lock') }}
           restore-keys: |
             ${{ runner.os }}-composer-8.3-
-
-      - name: Install Composer dependencies
-        run: composer install --no-interaction --no-progress --prefer-dist --no-scripts
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -57,8 +54,8 @@ jobs:
         run: |
           echo "STORE_PATH=$(pnpm store path --silent)" >> "$GITHUB_ENV"
 
-      - name: Setup pnpm cache
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      - id: pnpm-cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ${{ env.STORE_PATH }}
           key: ${{ runner.os }}-pnpm-store-${{ hashFiles('**/pnpm-lock.yaml') }}
@@ -66,9 +63,14 @@ jobs:
             ${{ runner.os }}-pnpm-store-
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-      - name: Cache Chromium
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        run: |
+          composer install --no-interaction --no-progress --prefer-dist --no-scripts &
+          composer_pid=$!
+          pnpm install --frozen-lockfile
+          wait "$composer_pid"
+
+      - id: chromium-cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/.cache/ms-playwright
           key: ${{ runner.os }}-${{ runner.arch }}-chromium-${{ hashFiles('pnpm-lock.yaml') }}
@@ -79,11 +81,13 @@ jobs:
         run: |
           pnpm exec playwright install --only-shell chromium &
           chromium=$!
+          # Verify production compression once. The other browsers use the same raw assets.
+          if [ "$SHARD" != 1 ]; then export CI_SKIP_PRECOMPRESSION=true; fi
           pnpm build &
           build=$!
           case "$SHARD" in
+            1) pnpm lint ;;
             2) pnpm test --pool=vmThreads ;;
-            3) pnpm lint ;;
             4) pnpm tsc ;;
           esac
           wait "$build"
@@ -102,6 +106,19 @@ jobs:
       - run: pnpm test:browser --workers=3 --fully-parallel --shard=${{ matrix.shard }}/${{ strategy.job-total }}
         env:
           BROWSER_DATABASE_TEMPLATE: ${{ runner.temp }}/browser.sqlite
+          BCRYPT_ROUNDS: "4" # Match the PHP test suite for fixture users.
+
+      # SQLite populates Composer. Only one browser writes each shared cache.
+      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        if: matrix.shard == 4 && steps.pnpm-cache.outputs.cache-hit != 'true'
+        with:
+          path: ${{ env.STORE_PATH }}
+          key: ${{ steps.pnpm-cache.outputs.cache-primary-key }}
+      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        if: matrix.shard == 4 && steps.chromium-cache.outputs.cache-hit != 'true'
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ steps.chromium-cache.outputs.cache-primary-key }}
 
   ui:
     name: UI (22)

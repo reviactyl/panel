@@ -55,7 +55,7 @@ const precompress = (): Plugin => {
     };
 };
 
-const plugins = [react(), tailwindcss(), precompress()];
+const plugins = [react(), tailwindcss(), process.env.CI_SKIP_PRECOMPRESSION !== 'true' && precompress()];
 
 if (process.env.VITEST === undefined) {
     plugins.push(

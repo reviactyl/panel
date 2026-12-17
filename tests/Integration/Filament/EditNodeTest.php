@@ -9,8 +9,11 @@ use App\Models\ApiKey;
 use App\Models\Location;
 use App\Models\Node;
 use App\Models\User;
+use App\Repositories\Agent\DaemonConfigurationRepository;
+use App\Repositories\Agent\DaemonMonitoringRepository;
 use App\Services\Acl\Api\AdminAcl;
 use App\Services\Api\KeyCreationService;
+use App\Services\Helpers\SoftwareVersionService;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Livewire\Livewire;
@@ -102,6 +105,10 @@ class EditNodeTest extends IntegrationTestCase
             ->handle(['user_id' => $user->id, 'memo' => 'Existing key'], ['r_nodes' => $permission]);
         $this->actingAs($user);
         Filament::setCurrentPanel(Filament::getPanel('admin'));
+
+        $this->mock(DaemonConfigurationRepository::class)->shouldReceive('setNode->getSystemInformation')->andReturn([]);
+        $this->mock(DaemonMonitoringRepository::class)->shouldReceive('setNode->getSystemMonitoring')->andReturn([]);
+        $this->mock(SoftwareVersionService::class)->shouldReceive('getDaemon')->andReturn('develop');
 
         $page = Livewire::test(EditNode::class, ['record' => $node->id])
             ->mountAction(TestAction::make('generateToken')->schemaComponent())

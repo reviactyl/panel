@@ -6,6 +6,7 @@ use App\Models\Allocation;
 use App\Models\Location;
 use App\Models\Node;
 use App\Models\ServerTransfer;
+use App\Repositories\Agent\DaemonServerRepository;
 use Tests\Integration\IntegrationTestCase;
 
 class ServerTransferControllerTest extends IntegrationTestCase
@@ -35,6 +36,10 @@ class ServerTransferControllerTest extends IntegrationTestCase
     {
         $server = $this->transfer->server;
         $newNode = $this->transfer->newNode;
+        $agent = $this->mock(DaemonServerRepository::class);
+        $agent->expects('setServer')->with(\Mockery::on(fn ($value) => $value->is($server)))->andReturnSelf();
+        $agent->expects('setNode')->with(\Mockery::on(fn ($node) => $node->is($this->transfer->oldNode)))->andReturnSelf();
+        $agent->expects('delete');
 
         $this
             ->withHeader('Authorization', "Bearer $newNode->daemon_token_id.".$newNode->getDecryptedKey())

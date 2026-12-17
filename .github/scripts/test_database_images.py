@@ -7,7 +7,6 @@ import tempfile
 import unittest
 from pathlib import Path
 from datetime import datetime, timedelta, timezone
-from threading import Barrier
 from unittest.mock import patch
 
 import database_images
@@ -87,24 +86,22 @@ class DatabaseImagesTest(unittest.TestCase):
                 database_images.mirror_tag(image), anonymous=True, timeout=30
             )
 
-    def test_optional_mirrors_are_checked_concurrently(self):
-        started = Barrier(2, timeout=5)
+    def test_matrix_job_resolves_only_its_selected_image(self):
+        with patch("database_images.manifest_digest", return_value="sha256:" + "a" * 64) as inspect:
+            images = database_images.resolve_images(image="postgres:18")
+        self.assertEqual(list(images), ["postgres:18"])
+        inspect.assert_called_once_with(
+            database_images.mirror_tag("postgres:18"), anonymous=True, timeout=30
+        )
 
-        def inspect(image, **kwargs):
-            started.wait()
-            return "sha256:" + hashlib.sha256(image.encode()).hexdigest()
-
-        images = ("mysql:8", "postgres:18")
-        with (
-            patch.object(database_images, "IMAGES", images),
-            patch("database_images.manifest_digest", side_effect=inspect),
-        ):
-            resolved = database_images.resolve_images()
-
-        for image in images:
-            tag = database_images.mirror_tag(image)
-            digest = hashlib.sha256(tag.encode()).hexdigest()
-            self.assertEqual(resolved[image], f"{database_images.MIRROR}@sha256:{digest}")
+    def test_selected_image_obeys_refresh_policy(self):
+        with patch("sys.stderr", new_callable=io.StringIO):
+            self.assertEqual(
+                database_images.resolve_images(image="mysql:9", use_mirror=False),
+                {"mysql:9": "mysql:9"},
+            )
+        with self.assertRaises(ValueError):
+            database_images.resolve_images(image="mysql:9", use_mirror=False, require_mirror=True)
 
     def test_bootstrap_falls_back_only_for_the_unavailable_image_and_warns(self):
         def inspect(image, anonymous, timeout):

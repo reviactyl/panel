@@ -5,6 +5,7 @@ namespace Tests\Integration\Api\Client\Server\Subuser;
 use App\Models\Permission;
 use App\Models\Subuser;
 use App\Models\User;
+use App\Repositories\Agent\DaemonRevocationRepository;
 use Tests\Integration\Api\Client\ClientApiIntegrationTestCase;
 
 class UpdateSubuserTest extends ClientApiIntegrationTestCase
@@ -23,6 +24,10 @@ class UpdateSubuserTest extends ClientApiIntegrationTestCase
             ->create([
                 'permissions' => ['control.start'],
             ]);
+
+        $revocation = $this->mock(DaemonRevocationRepository::class);
+        $revocation->expects('setNode')->with(\Mockery::on(fn ($node) => $node->is($server->node)))->andReturnSelf();
+        $revocation->expects('deauthorize')->with($subuser->user->uuid, [$server->uuid]);
 
         $this->postJson(
             $endpoint = "/api/client/servers/$server->uuid/users/{$subuser->user->uuid}",
@@ -64,6 +69,10 @@ class UpdateSubuserTest extends ClientApiIntegrationTestCase
             ->create([
                 'permissions' => ['control.restart', 'websocket.connect', 'foo.bar'],
             ]);
+
+        $revocation = $this->mock(DaemonRevocationRepository::class);
+        $revocation->expects('setNode')->with(\Mockery::on(fn ($node) => $node->is($server->node)))->andReturnSelf();
+        $revocation->expects('deauthorize')->with($subuser->user->uuid, [$server->uuid]);
 
         $this->actingAs($user)
             ->postJson("/api/client/servers/$server->uuid/users/{$subuser->user->uuid}", [
