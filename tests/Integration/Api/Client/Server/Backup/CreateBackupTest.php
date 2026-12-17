@@ -8,9 +8,12 @@ use GuzzleHttp\Psr7\Response;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Integration\Api\Client\ClientApiIntegrationTestCase;
+use Tests\Traits\Integration\UsesCommittedDatabase;
 
 class CreateBackupTest extends ClientApiIntegrationTestCase
 {
+    use UsesCommittedDatabase;
+
     #[DataProvider('backupNames')]
     public function test_backup_names_are_preserved_or_generated(array $payload, ?string $expectedName): void
     {

@@ -10,9 +10,12 @@ use App\Services\Servers\StartupModificationService;
 use Illuminate\Http\UploadedFile;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Integration\Api\Client\ClientApiIntegrationTestCase;
+use Tests\Traits\Integration\UsesCommittedDatabase;
 
 class DockerImageTest extends ClientApiIntegrationTestCase
 {
+    use UsesCommittedDatabase;
+
     #[DataProvider('eggUpdateModes')]
     public function test_retired_egg_image_can_be_replaced(bool $import): void
     {

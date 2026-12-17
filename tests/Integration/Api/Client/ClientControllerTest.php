@@ -15,9 +15,12 @@ use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Ramsey\Uuid\Uuid;
+use Tests\Traits\Integration\UsesCommittedDatabase;
 
 class ClientControllerTest extends ClientApiIntegrationTestCase
 {
+    use UsesCommittedDatabase;
+
     public function test_dashboard_loads_shared_egg_images_once_without_loading_image_bytes(): void
     {
         $user = User::factory()->create(['root_admin' => true]);

@@ -12,6 +12,7 @@ use App\Filament\Resources\Users\RelationManagers\ServersRelationManager as User
 use App\Models\Allocation;
 use App\Models\Node;
 use App\Models\User;
+use App\Repositories\Agent\DaemonServerStatusRepository;
 use App\Services\Servers\ServerConfigurationStructureService;
 use App\Transformers\Api\Application\AllocationTransformer as ApplicationAllocationTransformer;
 use App\Transformers\Api\Client\AllocationTransformer as ClientAllocationTransformer;
@@ -59,6 +60,10 @@ class AllocationLabelsTest extends IntegrationTestCase
         Livewire::test(EditServer::class, ['record' => $server->id])
             ->assertFormFieldExists('allocation_id', fn (Select $field): bool => $field->getOptions()[$allocation->id] === $host.':25565')
             ->assertFormFieldExists('allocation_additional', fn (Select $field): bool => $field->getOptions()[$available->id] === $host.':25566');
+
+        $statuses = $this->mock(DaemonServerStatusRepository::class);
+        $statuses->shouldReceive('setNode')->andReturnSelf();
+        $statuses->shouldReceive('getAllServerStatus')->andReturn([]);
 
         Livewire::test(ListServers::class)
             ->assertTableColumnFormattedStateSet('allocation', $host.':25565', $server)

@@ -15,8 +15,12 @@ env:
   XDEBUG_MODE: 'off'
 
 jobs:
-  ui:
-    name: UI (22)
+  browser:
+    name: Browser ${{ matrix.shard }}/${{ strategy.job-total }}
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -69,17 +73,21 @@ jobs:
           path: ~/.cache/ms-playwright
           key: ${{ runner.os }}-${{ runner.arch }}-chromium-${{ hashFiles('pnpm-lock.yaml') }}
 
-      - name: Typecheck, lint and install Chromium
+      - name: Build assets and run frontend checks
+        env:
+          SHARD: ${{ matrix.shard }}
         run: |
-          pnpm exec playwright install --with-deps --only-shell chromium &
+          pnpm exec playwright install --only-shell chromium &
           chromium=$!
-          pnpm tsc &
-          types=$!
-          pnpm lint
-          wait "$types"
+          pnpm build &
+          build=$!
+          case "$SHARD" in
+            2) pnpm test --pool=vmThreads ;;
+            3) pnpm lint ;;
+            4) pnpm tsc ;;
+          esac
+          wait "$build"
           wait "$chromium"
-      - run: pnpm test --pool=vmThreads
-      - run: pnpm build
       - name: Prepare browser fixtures
         env:
           APP_KEY: SomeRandomString3232RandomString
@@ -91,6 +99,14 @@ jobs:
           php artisan filament:assets
           touch "$DB_DATABASE"
           php artisan migrate --force
-      - run: pnpm test:browser --workers=3
+      - run: pnpm test:browser --workers=3 --fully-parallel --shard=${{ matrix.shard }}/${{ strategy.job-total }}
         env:
           BROWSER_DATABASE_TEMPLATE: ${{ runner.temp }}/browser.sqlite
+
+  ui:
+    name: UI (22)
+    needs: browser
+    if: always()
+    runs-on: ubuntu-slim
+    steps:
+      - run: test "${{ needs.browser.result }}" = success

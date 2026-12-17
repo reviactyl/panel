@@ -41,6 +41,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+          sparse-checkout: .github/scripts
 
       - name: Test image mirror tooling
         run: python3 -m unittest discover -s .github/scripts -p 'test_*.py'

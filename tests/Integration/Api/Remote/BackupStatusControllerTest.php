@@ -18,9 +18,12 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Integration\IntegrationTestCase;
+use Tests\Traits\Integration\UsesCommittedDatabase;
 
 class BackupStatusControllerTest extends IntegrationTestCase
 {
+    use UsesCommittedDatabase;
+
     protected function setUp(): void
     {
         parent::setUp();

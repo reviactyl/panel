@@ -6,7 +6,9 @@ use App\Events\ActivityLogged;
 use App\Transformers\Api\Application\BaseTransformer;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
-use Illuminate\Foundation\Testing\DatabaseTruncation;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Foundation\Testing\WithCachedConfig;
+use Illuminate\Foundation\Testing\WithCachedRoutes;
 use Illuminate\Support\Facades\Event;
 use Tests\Assertions\AssertsActivityLogged;
 use Tests\TestCase;
@@ -16,7 +18,9 @@ abstract class IntegrationTestCase extends TestCase
 {
     use AssertsActivityLogged;
     use CreatesTestModels;
-    use DatabaseTruncation;
+    use RefreshDatabase;
+    use WithCachedConfig;
+    use WithCachedRoutes;
 
     protected $defaultHeaders = [
         'Accept' => 'application/json',
@@ -39,15 +43,5 @@ abstract class IntegrationTestCase extends TestCase
         return CarbonImmutable::createFromFormat(CarbonInterface::DEFAULT_TO_STRING_FORMAT, $timestamp)
             ->setTimezone(BaseTransformer::RESPONSE_TIMEZONE)
             ->toAtomString();
-    }
-
-    /**
-     * Return the database connections that should be wrapped in a transaction for each test.
-     *
-     * @return array
-     */
-    protected function connectionsToTransact()
-    {
-        return [DB::getDriverName()];
     }
 }

@@ -26,3 +26,10 @@ runs:
         extensions: bcmath, curl, gd, intl, mbstring, pdo_mysql, pdo_pgsql, pdo_sqlite, xml, zip
         tools: composer:v2
         coverage: none
+    - name: Enable CLI OPcache for long-running PHP tests
+      if: github.workflow == 'Tests'
+      shell: bash
+      run: |
+        mkdir -p "$RUNNER_TEMP/php-cli"
+        echo 'opcache.enable_cli=1' > "$RUNNER_TEMP/php-cli/opcache.ini"
+        echo "PHP_INI_SCAN_DIR=${PHP_INI_SCAN_DIR:-}:$RUNNER_TEMP/php-cli" >> "$GITHUB_ENV"

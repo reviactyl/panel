@@ -10,9 +10,12 @@ use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Tests\Integration\Api\Client\ClientApiIntegrationTestCase;
+use Tests\Traits\Integration\UsesCommittedDatabase;
 
 class ConcurrentScheduleTaskTest extends ClientApiIntegrationTestCase
 {
+    use UsesCommittedDatabase;
+
     public function test_concurrent_appends_execute_both_commands_once(): void
     {
         if (! function_exists('pcntl_fork') || ! in_array(DB::getDriverName(), ['mysql', 'mariadb', 'pgsql'])) {

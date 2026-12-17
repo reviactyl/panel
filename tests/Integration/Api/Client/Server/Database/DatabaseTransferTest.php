@@ -20,9 +20,12 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Integration\Api\Client\ClientApiIntegrationTestCase;
+use Tests\Traits\Integration\UsesCommittedDatabase;
 
 class DatabaseTransferTest extends ClientApiIntegrationTestCase
 {
+    use UsesCommittedDatabase;
+
     public function test_uploaded_file_is_queued_for_import()
     {
         Queue::fake();

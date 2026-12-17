@@ -6,6 +6,7 @@ import json
 import os
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 
 
@@ -73,8 +74,8 @@ def resolve_images(require_mirror=False, use_mirror=True):
             file=sys.stderr,
         )
         return dict(zip(IMAGES, IMAGES))
-    images = {}
-    for image in IMAGES:
+
+    def resolve(image):
         try:
             digest = manifest_digest(mirror_tag(image), anonymous=True, timeout=30)
         except subprocess.SubprocessError:
@@ -85,10 +86,14 @@ def resolve_images(require_mirror=False, use_mirror=True):
                 "Run the Database image mirror workflow and make its GHCR package public.",
                 file=sys.stderr,
             )
-            images[image] = image
-        else:
-            images[image] = f"{MIRROR}@{digest}"
-    return images
+            return image
+        return f"{MIRROR}@{digest}"
+
+    if require_mirror:
+        return {image: resolve(image) for image in IMAGES}
+
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        return dict(zip(IMAGES, pool.map(resolve, IMAGES)))
 
 
 def mirror_images():
