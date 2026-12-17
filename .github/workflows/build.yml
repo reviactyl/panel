@@ -75,9 +75,10 @@ jobs:
           path: ~/.cache/ms-playwright
           key: ${{ runner.os }}-${{ runner.arch }}-chromium-${{ hashFiles('pnpm-lock.yaml') }}
 
-      - name: Build assets and run frontend checks
+      - name: Build assets and run frontend and browser tests
         env:
           SHARD: ${{ matrix.shard }}
+          SHARDS: ${{ strategy.job-total }}
         run: |
           pnpm exec playwright install --only-shell chromium &
           chromium=$!
@@ -89,22 +90,22 @@ jobs:
             php artisan migrate --force
           ) &
           fixtures=$!
-          # Verify production compression once. The other browsers use the same raw assets.
-          if [ "$SHARD" != 1 ]; then export CI_SKIP_PRECOMPRESSION=true; fi
-          pnpm build &
-          build=$!
+          # Only the lightest browser group needs to verify production compression.
+          if [ "$SHARD" != 4 ]; then export CI_SKIP_PRECOMPRESSION=true; fi
           case "$SHARD" in
             1) pnpm lint ;;
             2) pnpm test --pool=vmThreads ;;
             4) pnpm tsc ;;
-          esac
-          wait "$build"
+          esac &
+          checks=$!
+          pnpm build
           wait "$chromium"
           wait "$fixtures"
-      - run: pnpm test:browser --workers=3 --fully-parallel --shard=${{ matrix.shard }}/${{ strategy.job-total }}
-        env:
-          BROWSER_DATABASE_TEMPLATE: ${{ runner.temp }}/browser.sqlite
-          BCRYPT_ROUNDS: "4" # Match the PHP test suite for fixture users.
+
+          # Browsers depend on the built assets and fixtures, but not on the other checks.
+          BROWSER_DATABASE_TEMPLATE="$RUNNER_TEMP/browser.sqlite" BCRYPT_ROUNDS=4 \
+            pnpm test:browser --workers=3 --fully-parallel --shard="$SHARD/$SHARDS"
+          wait "$checks"
 
       # SQLite populates Composer. Only one browser writes each shared cache.
       - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
