@@ -23,7 +23,7 @@ return [
     'time-offset-description' => 'পূর্ববর্তী টাস্ক সম্পন্ন হওয়ার পর এই টাস্ক চালানোর আগে কতক্ষণ অপেক্ষা করবে। যদি এটি সিডিউলের প্রথম টাস্ক হয় তবে এটি প্রযোজ্য হবে না।',
     'payload' => 'পেলোড',
     'ignored-files' => 'উপেক্ষিত ফাইলসমূহ',
-    'ignored-files-description' => 'ঐচ্ছিক। এই ব্যাকআপে বাদ দেওয়ার জন্য ফাইল ও ফোল্ডার অন্তর্ভুক্ত করুন। ডিফল্টভাবে আপনার .ignore ফাইলের কনটেন্ট ব্যবহার করা হবে। যদি আপনার ব্যাকআপ সীমা পূর্ণ হয়, তবে সবচেয়ে পুরোনো ব্যাকআপটি প্রতিস্থাপিত হবে।',
+    'ignored-files-description' => 'Optional. Include the files and folders to be excluded in this backup. By default, the contents of your .ignore file will be used. If you have reached your backup limit, the oldest backup will be rotated.',
     'continue-on-failure' => 'ব্যর্থ হলেও চালিয়ে যান',
     'continue-on-failure-description' => 'এই টাস্ক ব্যর্থ হলেও পরবর্তী টাস্কগুলো চালানো হবে।',
     'save-changes' => 'পরিবর্তন সংরক্ষণ করুন',

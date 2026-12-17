@@ -23,7 +23,7 @@ return [
     'time-offset-description' => 'Die Zeit, die nach der Ausführung der vorherigen Aufgabe gewartet werden muss, bevor diese ausgeführt wird. Wenn dies die erste Aufgabe in einem Zeitplan ist, wird diese nicht angewendet.',
     'payload' => 'Nutzlast',
     'ignored-files' => 'Ignorierte Dateien',
-    'ignored-files-description' => 'Optional. Schließen Sie die Dateien und Ordner ein, die in dieses Backup ausgeschlossen werden sollen. Standardmäßig wird der Inhalt Ihrer .ignore-Datei verwendet. Wenn Sie Ihr Backup-Limit erreicht haben, wird das älteste Backup rotiert.',
+    'ignored-files-description' => 'Optional. Include the files and folders to be excluded in this backup. By default, the contents of your .ignore file will be used. If you have reached your backup limit, the oldest backup will be rotated.',
     'continue-on-failure' => 'Fahren Sie mit dem Fehler fort',
     'continue-on-failure-description' => 'Zukünftige Aufgaben werden ausgeführt, wenn diese Aufgabe fehlschlägt.',
     'save-changes' => 'Änderungen speichern',

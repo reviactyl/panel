@@ -43,7 +43,7 @@ return [
     'format' => 'আর্কাইভ ফরম্যাট',
     'name-description' => 'প্রদান করা হলে, এই ব্যাকআপ শনাক্ত করার জন্য ব্যবহৃত নাম।',
     'ignored' => 'উপেক্ষিত ফাইল ও ডিরেক্টরি',
-    'ignored-description' => 'এই ব্যাকআপ তৈরির সময় যেসব ফাইল বা ফোল্ডার উপেক্ষা করা হবে সেগুলো লিখুন। ফাঁকা রাখলে সার্ভার ডিরেক্টরির রুটে থাকা .ignore ফাইলের কনটেন্ট ব্যবহার করা হবে। ফাইল ও ফোল্ডারের জন্য ওয়াইল্ডকার্ড ম্যাচিং সমর্থিত এবং বিস্ময়চিহ্ন (!) দিয়ে পথ শুরু করে নিয়ম বাতিল করাও সমর্থিত।',
+    'ignored-description' => 'Enter the files or folders to ignore while generating this backup. Leave blank to use the contents of the .ignore file in the root of the server directory if present. Wildcard matching of files and folders is supported in addition to negating a rule by prefixing the path with an exclamation point.',
     'locked' => 'লক করা',
     'locked-description' => 'স্পষ্টভাবে আনলক না করা পর্যন্ত এই ব্যাকআপ মুছে ফেলা প্রতিরোধ করে।',
     'start-backup' => 'ব্যাকআপ শুরু করুন',

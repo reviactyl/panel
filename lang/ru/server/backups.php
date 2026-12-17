@@ -43,7 +43,7 @@ return [
     'format' => 'Формат архива',
     'name-description' => 'Если указано, это название будет использоваться для идентификации резервной копии.',
     'ignored' => 'Игнорируемые файлы и каталоги',
-    'ignored-description' => 'Укажите файлы или папки, которые следует игнорировать при создании резервной копии. Оставьте поле пустым, чтобы использовать содержимое файла .ignore в корневом каталоге сервера, если он существует. Поддерживаются шаблоны для сопоставления файлов и папок, а также отмена правила путём добавления восклицательного знака перед путём.',
+    'ignored-description' => 'Enter the files or folders to ignore while generating this backup. Leave blank to use the contents of the .ignore file in the root of the server directory if present. Wildcard matching of files and folders is supported in addition to negating a rule by prefixing the path with an exclamation point.',
     'locked' => 'Заблокировано',
     'locked-description' => 'Предотвращает удаление этой резервной копии до её явной разблокировки.',
     'start-backup' => 'Начать резервное копирование',

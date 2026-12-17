@@ -43,7 +43,7 @@ return [
     'format' => 'संग्रह प्रारूप',
     'name-description' => 'यदि प्रदान किया गया है, तो इस बैकअप को संदर्भित करने के लिए उपयोग किया जाने वाला नाम।',
     'ignored' => 'अनदेखी की गई फ़ाइलें और निर्देशिकाएँ',
-    'ignored-description' => 'बैकअप जनरेट करते समय अनदेखा करने के लिए फ़ाइलें या फ़ोल्डर दर्ज करें। यदि मौजूद हो तो सर्वर निर्देशिका की रूट में .ignore फ़ाइल की सामग्री का उपयोग करने के लिए खाली छोड़ दें। फ़ाइलों और फ़ोल्डरों के लिए वाइल्डकार्ड मिलान समर्थित है, साथ ही किसी नियम को नकारने के लिए पथ के आगे विस्मयादिबोधक चिह्न (!) जोड़ना भी समर्थित है।',
+    'ignored-description' => 'Enter the files or folders to ignore while generating this backup. Leave blank to use the contents of the .ignore file in the root of the server directory if present. Wildcard matching of files and folders is supported in addition to negating a rule by prefixing the path with an exclamation point.',
     'locked' => 'लॉक किया गया',
     'locked-description' => 'स्पष्ट रूप से अनलॉक किए जाने तक इस बैकअप को हटने से रोकता है।',
     'start-backup' => 'बैकअप शुरू करें',

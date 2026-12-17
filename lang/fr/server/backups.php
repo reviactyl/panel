@@ -43,7 +43,7 @@ return [
     'format' => 'Format d\'archivage',
     'name-description' => 'Si fourni, le nom qui doit être utilisé pour référencer cette sauvegarde.',
     'ignored' => 'Fichiers et répertoires ignorés',
-    'ignored-description' => 'Entrez les fichiers ou dossiers à ignorer lors de la génération de cette sauvegarde. Laissez ce champ vide pour utiliser le contenu du fichier .ignore situé à la racine du répertoire du serveur, s\'il existe. La correspondance par caractères génériques des fichiers et dossiers est prise en charge, en plus de la possibilité d\'annuler une règle en préfixant le chemin d\'accès par un point d\'exclamation.',
+    'ignored-description' => 'Enter the files or folders to ignore while generating this backup. Leave blank to use the contents of the .ignore file in the root of the server directory if present. Wildcard matching of files and folders is supported in addition to negating a rule by prefixing the path with an exclamation point.',
     'locked' => 'Verouillé',
     'locked-description' => 'Empêche la suppression de cette sauvegarde jusqu\'à ce qu\'elle soit explicitement déverrouillée.',
     'start-backup' => 'Lancer la sauvegarde',

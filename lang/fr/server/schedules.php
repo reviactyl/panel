@@ -23,7 +23,7 @@ return [
     'time-offset-description' => 'Le temps d\'attente après l\'exécution de la tâche précédente avant d\'exécuter celle-ci. S\'il s\'agit de la première tâche d\'un planning, cela ne sera pas appliqué.',
     'payload' => 'Charge utile',
     'ignored-files' => 'Fichiers ignorés',
-    'ignored-files-description' => 'Facultatif. Incluez les fichiers et dossiers à exclure dans cette sauvegarde. Par défaut, le contenu de votre fichier .ignore sera utilisé. Si vous avez atteint votre limite de sauvegarde, la sauvegarde la plus ancienne sera alternée.',
+    'ignored-files-description' => 'Optional. Include the files and folders to be excluded in this backup. By default, the contents of your .ignore file will be used. If you have reached your backup limit, the oldest backup will be rotated.',
     'continue-on-failure' => 'Continuer en cas d\'échec',
     'continue-on-failure-description' => 'Les tâches futures seront exécutées lorsque cette tâche échouera.',
     'save-changes' => 'Enregistrer les modifications',

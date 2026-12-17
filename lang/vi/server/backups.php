@@ -43,7 +43,7 @@ return [
     'format' => 'Định dạng lưu trữ',
     'name-description' => 'Nếu được cung cấp, tên sẽ được sử dụng để tham chiếu bản sao lưu này.',
     'ignored' => 'Tập tin và thư mục bị bỏ qua',
-    'ignored-description' => 'Nhập các tệp hoặc thư mục cần bỏ qua khi tạo bản sao lưu này. Để trống để sử dụng nội dung của tệp .ignore trong thư mục gốc của thư mục máy chủ nếu có. Hỗ trợ kết hợp ký tự đại diện của các tệp và thư mục ngoài việc phủ định quy tắc bằng cách đặt tiền tố vào đường dẫn bằng dấu chấm than.',
+    'ignored-description' => 'Enter the files or folders to ignore while generating this backup. Leave blank to use the contents of the .ignore file in the root of the server directory if present. Wildcard matching of files and folders is supported in addition to negating a rule by prefixing the path with an exclamation point.',
     'locked' => 'Đã khóa',
     'locked-description' => 'Ngăn chặn bản sao lưu này bị xóa cho đến khi được mở khóa rõ ràng.',
     'start-backup' => 'Bắt đầu sao lưu',

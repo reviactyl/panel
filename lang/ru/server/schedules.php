@@ -23,7 +23,7 @@ return [
     'time-offset-description' => 'Время ожидания после выполнения предыдущей задачи перед запуском этой. Если это первая задача в расписании, задержка применяться не будет.',
     'payload' => 'Полезная нагрузка',
     'ignored-files' => 'Игнорируемые файлы',
-    'ignored-files-description' => 'Необязательно. Укажите файлы и папки, которые следует исключить из этой резервной копии. По умолчанию будет использоваться содержимое файла .ignore. Если достигнут лимит резервных копий, самая старая резервная копия будет заменена.',
+    'ignored-files-description' => 'Optional. Include the files and folders to be excluded in this backup. By default, the contents of your .ignore file will be used. If you have reached your backup limit, the oldest backup will be rotated.',
     'continue-on-failure' => 'Продолжить при ошибке',
     'continue-on-failure-description' => 'Последующие задачи будут выполняться, даже если эта задача завершится с ошибкой.',
     'save-changes' => 'Сохранить изменения',
