@@ -15,6 +15,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
+  XDEBUG_MODE: 'off'
   APP_ENV: testing
   APP_DEBUG: "false"
   APP_KEY: SomeRandomString3232RandomString
@@ -61,7 +62,7 @@ jobs:
 
   sqlite:
     name: SQLite
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.php == '8.5' && 'ubuntu-latest' || 'ubuntu-24.04' }}
     permissions:
       contents: read
     env:
@@ -78,12 +79,9 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+      - uses: ./.github/actions/setup-php
         with:
           php-version: ${{ matrix.php }}
-          extensions: bcmath, cli, curl, gd, mbstring, openssl, pdo, tokenizer, xml, zip, intl
-          tools: composer:v2
-          coverage: none
 
       - id: composer-cache
         run: |
@@ -151,12 +149,9 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+      - uses: ./.github/actions/setup-php
         with:
           php-version: ${{ matrix.php }}
-          extensions: bcmath, cli, curl, gd, mbstring, mysql, openssl, pdo, tokenizer, xml, zip, intl
-          tools: composer:v2
-          coverage: none
 
       - id: composer-cache
         run: |
@@ -179,11 +174,6 @@ jobs:
         run: php artisan migrate:rollback --force
         env:
           DB_PORT: ${{ job.services.database.ports['3306'] }}
-
-      - name: Unit tests
-        run: vendor/bin/pest tests/Unit --parallel
-        env:
-          DB_HOST: UNIT_NO_DB
 
       - name: Integration tests
         run: vendor/bin/pest tests/Integration --parallel
@@ -228,12 +218,9 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+      - uses: ./.github/actions/setup-php
         with:
           php-version: ${{ matrix.php }}
-          extensions: bcmath, cli, curl, gd, mbstring, mysql, openssl, pdo, tokenizer, xml, zip, intl
-          tools: composer:v2
-          coverage: none
 
       - id: composer-cache
         run: |
@@ -256,11 +243,6 @@ jobs:
         run: php artisan migrate:rollback --force
         env:
           DB_PORT: ${{ job.services.database.ports['3306'] }}
-
-      - name: Unit tests
-        run: vendor/bin/pest tests/Unit --parallel
-        env:
-          DB_HOST: UNIT_NO_DB
 
       - name: Integration tests
         run: vendor/bin/pest tests/Integration --parallel
@@ -308,12 +290,9 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+      - uses: ./.github/actions/setup-php
         with:
           php-version: ${{ matrix.php }}
-          extensions: bcmath, cli, curl, gd, mbstring, mysql, openssl, pdo, tokenizer, xml, zip, intl
-          tools: composer:v2
-          coverage: none
 
       - id: composer-cache
         run: |
@@ -336,11 +315,6 @@ jobs:
         run: php artisan migrate:rollback --force
         env:
           DB_PORT: ${{ job.services.database.ports['5432'] }}
-
-      - name: Unit tests
-        run: vendor/bin/pest tests/Unit --parallel
-        env:
-          DB_HOST: UNIT_NO_DB
 
       - name: Integration tests
         run: vendor/bin/pest tests/Integration --parallel
