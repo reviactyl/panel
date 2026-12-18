@@ -167,19 +167,29 @@ SOFTWARE.
     @include('layouts.scripts')
     
     @viteReactRefresh
-    @vite('resources/scripts/index.tsx')
-    @foreach ($frontendPreloads['scripts'] ?? [] as $chunk)
-        <link rel="modulepreload" href="{{ asset('build/' . $chunk) }}" />
-    @endforeach
-    @foreach ($frontendPreloads['styles'] ?? [] as $chunk)
-        {{-- Vite loads chunk stylesheets in CORS mode; the hint has to match or it is downloaded twice. --}}
-        <link rel="preload" as="style" href="{{ asset('build/' . $chunk) }}" crossorigin />
-    @endforeach
+    @section('client-assets')
+        @vite('resources/scripts/index.tsx')
+        @foreach ($frontendPreloads['scripts'] ?? [] as $chunk)
+            <link rel="modulepreload" href="{{ asset('build/' . $chunk) }}" />
+        @endforeach
+        @foreach ($frontendPreloads['styles'] ?? [] as $chunk)
+            {{-- Vite loads chunk stylesheets in CORS mode; the hint has to match or it is downloaded twice. --}}
+            <link rel="preload" as="style" href="{{ asset('build/' . $chunk) }}" crossorigin />
+        @endforeach
+    @endsection
+    @sectionMissing('initial-page')
+        @yield('client-assets')
+    @endif
 </head>
 
 <body class="bg-gray-950 text-gray-100 {{ $css['body'] ?? '' }}">
     @section('content')
         @yield('above-container')
+        @hasSection('initial-page')
+            {{-- The browser can paint the native links above this stylesheet while the app loads. --}}
+            @yield('initial-page')
+            @yield('client-assets')
+        @endif
         @yield('container')
         @yield('below-container')
     @show

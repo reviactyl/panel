@@ -58,6 +58,7 @@
         // Register everything the page was sent with, so the app finds it under its own URLs.
         var embeddedToken = false;
         Object.keys(initial).forEach(function (url) {
+            if (location.hash && url.endsWith('/files/list?directory=%2F')) return;
             get(url);
             if (/\/websocket$/.test(url)) embeddedToken = true;
         });
@@ -78,9 +79,25 @@
             var id = encodeURIComponent(server[1]);
             get('/api/client/servers/' + id + '?include=allocations,variables,category')
                 .then(function (response) {
-                    var uuid = response.status === 200 && (JSON.parse(response.body).attributes || {}).uuid;
+                    var detail = response.status === 200 && JSON.parse(response.body);
+                    var uuid = detail && (detail.attributes || {}).uuid;
                     if (!uuid) return;
                     w.__REVIACTYL_PREFETCH_SERVER__ = { id: id, uuid: uuid };
+                    // Start the mounted screen's read while its JavaScript is downloading.
+                    var reads = {
+                        startup: ['startup.read', 'startup'],
+                        network: ['allocation.read', 'network/allocations'],
+                        schedules: ['schedule.read', 'schedules?include%5B%5D=tasks'],
+                        backups: ['backup.read', 'backups?page=1'],
+                        users: ['user.read', 'users'],
+                    };
+                    var read = segments.length === 4 && Object.prototype.hasOwnProperty.call(reads, segments[3]) && reads[segments[3]];
+                    var permissions = (detail.meta && detail.meta.user_permissions) || [];
+                    if (read && !detail.attributes.status && !detail.attributes.is_transferring &&
+                        !detail.attributes.is_node_under_maintenance && !(w.PanelConfiguration || {}).isUnderMaintenance &&
+                        (permissions.includes('*') || permissions.includes(read[0]))) {
+                        get('/api/client/servers/' + encodeURIComponent(uuid) + '/' + read[1]);
+                    }
                     get('/api/client/alerts?placement=server&server=' + encodeURIComponent(uuid));
                 })
                 .catch(function () {});
@@ -104,6 +121,11 @@
             return;
         }
         if (path !== '/') {
+            if (!(w.PanelConfiguration || {}).isUnderMaintenance) {
+                var account = { '/account/api': 'api-keys', '/account/ssh': 'ssh-keys', '/account/passkeys': 'passkeys' };
+                if (account[path]) get('/api/client/account/' + account[path]);
+                get('/api/client/alerts?placement=account');
+            }
             extras();
             return;
         }

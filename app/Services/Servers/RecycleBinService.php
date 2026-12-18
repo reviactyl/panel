@@ -96,11 +96,15 @@ class RecycleBinService
         $version = Cache::get('recycle-bin:listing-version:'.$server->id, 'initial');
 
         $listing = Cache::remember('recycle-bin:listing:'.$server->id.':'.$version, 60, function () use ($server) {
+            $entries = DB::table('recycled_files')->where('server_id', $server->id)->orderByDesc('created_at')->get();
+            if ($entries->isEmpty()) {
+                return ['data' => [], 'size' => 0];
+            }
+
             $this->files->setServer($server);
 
             $storage = collect($this->listDirectoryIfPresent('/'.self::DIRECTORY))->keyBy('name');
 
-            $entries = DB::table('recycled_files')->where('server_id', $server->id)->orderByDesc('created_at')->get();
             $data = [];
             foreach ($entries as $entry) {
                 $payload = null;

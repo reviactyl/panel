@@ -169,6 +169,20 @@ for (const [layout, Component] of [
             expect(getServerResourceUsage).toHaveBeenCalledTimes(1);
         });
 
+        it('does not let socket stats postpone a scheduled console preview refresh', async () => {
+            const scope = `preview-refresh-${layout}`;
+            cache = getServerResourceCache(scope);
+            vi.mocked(getServerResourceUsage).mockResolvedValue(stats);
+            await act(async () => render(<Component server={server} showCategory={false} />));
+            await act(async () => render(null));
+            await act(async () => vi.advanceTimersByTimeAsync(25000));
+            recordSocketStats(scope, server.uuid, { memory_bytes: 1 }, false);
+            await act(async () => render(<Component server={server} showCategory={false} />));
+            expect(getServerResourceUsage).toHaveBeenCalledTimes(1);
+            await act(async () => vi.advanceTimersByTimeAsync(5000));
+            expect(getServerResourceUsage).toHaveBeenCalledTimes(2);
+        });
+
         it('keeps a power state that arrives before the first stats frame', async () => {
             const scope = `status-first-${layout}`;
             recordSocketStatus(scope, server.uuid, 'running');

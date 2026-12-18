@@ -171,9 +171,10 @@ function DashboardRouter() {
     useEffect(
         () =>
             warmRoutes([
-                () => loadScreenNamespaces([routes.server.control[0], ...routes.account]),
+                () => loadScreenNamespaces([...routes.server.control.slice(0, 2), ...routes.account]),
                 () => import('@/routers/loadRouter').then((routers) => routers.loadServerRouter()),
                 routes.server.control[0]?.component.preload,
+                routes.server.control[1]?.component.preload,
                 ...routes.account.map((route) => route.component.preload),
             ]),
         [],

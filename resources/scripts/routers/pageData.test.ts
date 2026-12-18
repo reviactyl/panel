@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import http from '@/api/http';
 import { clearPrefetched } from '@/api/prefetch';
-import watchPageData, { requestPageData } from './pageData';
+import watchPageData, { prepareServerPage, requestPageData } from './pageData';
 
 const state = vi.hoisted(() => ({ user: { uuid: 'user' } as null | { uuid: string } }));
 vi.mock('@/api/http', () => ({ default: { get: vi.fn() } }));
@@ -26,6 +26,31 @@ describe('page data on navigation', () => {
     });
 
     afterEach(() => sessionStorage.clear());
+
+    it('shares the primary press with navigation and ignores modified presses and nested controls', () => {
+        const link = document.createElement('a');
+        link.href = '/server/speed';
+        const button = document.createElement('span');
+        button.setAttribute('role', 'button');
+        link.append(button);
+        const press = (overrides: Partial<Parameters<typeof prepareServerPage>[0]> = {}) =>
+            prepareServerPage({
+                currentTarget: link,
+                target: link,
+                button: 0,
+                ...overrides,
+            } as Parameters<typeof prepareServerPage>[0]);
+
+        press({ button: 1 });
+        press({ ctrlKey: true });
+        press({ target: button });
+        press({ defaultPrevented: true });
+        expect(http.get).not.toHaveBeenCalled();
+        press();
+        expect(http.get).toHaveBeenCalledOnce();
+        go('/server/speed');
+        expect(http.get).toHaveBeenCalledOnce();
+    });
 
     it('asks once when entering the dashboard or another server', () => {
         go('/?page=2');

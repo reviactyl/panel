@@ -227,3 +227,25 @@ test('the shared leave guard includes email edits', async ({ page }) => {
     await back.click();
     await expect(page).toHaveURL('http://panel.test/admin');
 });
+
+test('admin editors and picker load without booting the client app', async ({ page }) => {
+    const manifest = JSON.parse(readFileSync('public/build/manifest.json', 'utf8'));
+    const scripts = [
+        'admin/emailTemplateEditor.ts',
+        'admin/emailHtmlEditor.ts',
+        'admin/filePicker.ts',
+        'components/editors/CodemirrorEditor.tsx',
+        'components/editors/MonacoEditor.tsx',
+    ].map((name) => '/build/' + manifest[`resources/scripts/${name}`].file);
+    const client = '/build/' + manifest['resources/scripts/index.tsx'].file;
+    await page.evaluate(
+        async (urls) =>
+            Promise.all(
+                urls.map(async (url) => {
+                    await import(url);
+                }),
+            ),
+        scripts,
+    );
+    expect(await page.evaluate((path) => performance.getEntriesByName(location.origin + path).length, client)).toBe(0);
+});

@@ -2,7 +2,10 @@
 
 namespace App\Services\Http;
 
+use App\Http\Middleware\Api\Client\SubstituteClientBindings;
+use App\Http\Middleware\EnsureInstallationState;
 use App\Http\Middleware\EnsureStatefulRequests;
+use App\Models\Server;
 use Illuminate\Container\Container;
 use Illuminate\Http\Request;
 use Illuminate\Pipeline\Pipeline;
@@ -26,6 +29,11 @@ class InternalApiRequests
         }
         $request->setUserResolver($page->getUserResolver());
         $request->attributes->set('sanctum', true);
+        $request->attributes->set(self::class, $page->path());
+        // Internal reads run synchronously within this page's installation check.
+        $request->attributes->set(EnsureInstallationState::class, $page->attributes->get(EnsureInstallationState::class));
+
+        $request->attributes->set(SubstituteClientBindings::class, $page->attributes->get(SubstituteClientBindings::class));
 
         $original = $this->app->make('request');
         // The API's auth middleware switches the default guard to Sanctum's request guard, which
@@ -55,6 +63,15 @@ class InternalApiRequests
 
         if ($response->getStatusCode() !== 200 || ! str_contains((string) $response->headers->get('Content-Type'), 'json')) {
             return null;
+        }
+
+        // Reuse the resolved model within this page. Each read still runs its own authorization.
+        $server = $request->attributes->get('server');
+        if ($route->named('api:client:server.view') && $server instanceof Server) {
+            $page->attributes->set(SubstituteClientBindings::class, [
+                $route->originalParameter('server') => $server,
+                $server->uuid => $server,
+            ]);
         }
 
         return $response->getContent() ?: null;

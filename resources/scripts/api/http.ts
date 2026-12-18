@@ -76,7 +76,7 @@ http.interceptors.request.use((req) => {
                 (config.method ?? 'get') === 'get' &&
                 !config.headers?.has('X-Subuser-Preview') &&
                 config.url !== '/api/client/page-data';
-            if (reusable) await waitForPageData();
+            if (reusable) await waitForPageData(config.url);
             const prefetched = reusable ? await takePrefetched(http.getUri(config))?.catch(() => undefined) : undefined;
             if (prefetched && prefetched.status >= 200 && prefetched.status < 500) {
                 const response = {

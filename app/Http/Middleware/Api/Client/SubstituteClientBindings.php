@@ -18,6 +18,11 @@ class SubstituteClientBindings extends SubstituteBindings
         // Override default behavior of the model binding to use a specific table
         // column rather than the default 'id'.
         $this->router->bind('server', function ($value) {
+            $resolved = request()->attributes->get(self::class)[$value] ?? null;
+            if ($resolved instanceof Server) {
+                return $resolved;
+            }
+
             return Server::query()
                 ->when(
                     Str::startsWith($value, 'serv_'),

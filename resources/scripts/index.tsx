@@ -24,4 +24,8 @@ if (typeof window !== 'undefined') {
     (window as any).React = React;
 }
 
+const initial = document.getElementById('initial-page');
+// A custom extension layout or error boundary may never mount PageContentBlock.
+if (initial && !initial.hidden) setTimeout(() => initial.remove(), 1500);
+
 createRoot(document.getElementById('app')!).render(<App />);
