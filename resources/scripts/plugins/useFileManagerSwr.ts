@@ -8,7 +8,9 @@ import { ServerContext } from '@/state/server';
 
 export const getDirectorySwrKey = (uuid: string, directory: string): string => `${uuid}:files:${directory}`;
 
-let prepared: { uuid: string; session: AbortSignal; expires: number; request: Promise<FileObject[]> } | undefined;
+let prepared:
+    | { serverId: string; uuid: string; session: AbortSignal; expires: number; request: Promise<FileObject[]> }
+    | undefined;
 
 const matches = (uuid: string) =>
     prepared?.uuid === uuid &&
@@ -16,16 +18,22 @@ const matches = (uuid: string) =>
     prepared.expires > Date.now() &&
     !getPreviewToken();
 
-export const prepareRootDirectory = (uuid: string) => {
+export const prepareRootDirectory = (serverId: string, uuid: string) => {
     if (getPreviewToken() || matches(uuid)) return;
     const request = loadDirectory(uuid, '/');
-    prepared = { uuid, session: getHttpSessionSignal(), expires: Date.now() + 1500, request };
+    const candidate = { serverId, uuid, session: getHttpSessionSignal(), expires: Infinity, request };
+    prepared = candidate;
     const discard = () => {
-        if (prepared?.request === request) prepared = undefined;
+        if (prepared === candidate) prepared = undefined;
     };
-    setTimeout(discard, 1500);
-    void request.catch(discard);
+    void request.then(() => {
+        candidate.expires = Date.now() + 1500;
+        setTimeout(discard, 1500);
+    }, discard);
 };
+
+export const waitForPreparedRootDirectory = (serverId: string) =>
+    prepared?.serverId === serverId && matches(prepared.uuid) ? prepared.request : undefined;
 
 export const readDirectory = (uuid: string, directory: string) => {
     if (isRecyclePath(directory)) return Promise.resolve([]);

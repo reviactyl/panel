@@ -82,7 +82,14 @@
         }"
         x-on:designify-tab-changed="editorSurface = $event.detail.emails ? 'emails' : 'panel'"
         x-on:designify-preview-updated.window="sendPreview($event.detail.settings); updateDirty()"
-        x-on:designify-saved.window="draft = $event.detail.settings; savedFormData = JSON.parse(JSON.stringify($event.detail.formData)); updateDirty()"
+        x-on:designify-saved.window="
+            draft = $event.detail.settings;
+            if (draft.animationPreset) document.documentElement.dataset.panelMotion = draft.animationPreset;
+            if (draft.animationSpeed) document.documentElement.dataset.panelMotionSpeed = draft.animationSpeed;
+            document.documentElement.toggleAttribute('data-reduced-motion', draft.disableAnimations === true);
+            savedFormData = JSON.parse(JSON.stringify($event.detail.formData));
+            updateDirty();
+        "
         x-on:designify-reset.window="isDirty = false; window.__designifySkipBeforeUnload = true"
         x-on:email-state.window="emailDirty = $event.detail.dirty; emailBusy = $event.detail.busy"
         x-on:reload-iframe.window="refreshPreview()"

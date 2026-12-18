@@ -8,6 +8,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         return (
             <button
                 ref={ref}
+                data-panel-control
                 className={classNames(
                     styles.button,
                     styles.primary,

@@ -28,10 +28,10 @@ const ProviderIcon = ({ provider }: { provider: string }) => {
     }
 };
 
-export default () => {
+export default ({ initialLogins }: { initialLogins?: SocialLogin[] }) => {
     const { t } = useTranslation(['dashboard/account', 'notifications']);
-    const [logins, setLogins] = useState<SocialLogin[] | null>(null);
-    const [loading, setLoading] = useState(true);
+    const [logins, setLogins] = useState<SocialLogin[] | null>(initialLogins ?? null);
+    const [loading, setLoading] = useState(initialLogins === undefined);
     const [unlinkProvider, setUnlinkProvider] = useState<string | null>(null);
     const { addError, clearFlashes } = useFlash();
 
@@ -52,8 +52,8 @@ export default () => {
     }, [addError, clearFlashes]);
 
     useEffect(() => {
-        if (enabledProviders.length > 0) loadLogins();
-    }, [loadLogins, enabledProviders.length]);
+        if (enabledProviders.length > 0 && initialLogins === undefined) loadLogins();
+    }, [loadLogins, enabledProviders.length, initialLogins]);
 
     const onUnlink = () => {
         if (!unlinkProvider) return;

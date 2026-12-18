@@ -1,32 +1,21 @@
 import { action, Action } from 'easy-peasy';
 
 export interface ProgressStore {
-    continuous: boolean;
-    progress?: number;
+    pending: number;
 
     startContinuous: Action<ProgressStore>;
-    setProgress: Action<ProgressStore, number | undefined>;
     setComplete: Action<ProgressStore>;
 }
 
 const progress: ProgressStore = {
-    continuous: false,
-    progress: undefined,
+    pending: 0,
 
     startContinuous: action((state) => {
-        state.continuous = true;
-    }),
-
-    setProgress: action((state, payload) => {
-        state.progress = payload;
+        state.pending++;
     }),
 
     setComplete: action((state) => {
-        if (state.progress) {
-            state.progress = 100;
-        }
-
-        state.continuous = false;
+        state.pending = Math.max(0, state.pending - 1);
     }),
 };
 

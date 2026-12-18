@@ -1,7 +1,8 @@
-import { NavLink } from 'react-router-dom';
+import { NavLink, useMatch } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { FaBars, FaHouse, FaUser, FaXmark } from 'react-icons/fa6';
 import { useSubuserPreview } from '@/context/SubuserPreviewContext';
+import { transitionOnLinkClick } from '@/routers/navigation';
 
 interface Props {
     onShowSidebar: () => void;
@@ -16,6 +17,7 @@ const itemClass = ({ isActive }: { isActive: boolean }) =>
 const MobileBottomBar = ({ onShowSidebar, sidebarOpen }: Props) => {
     const { t } = useTranslation('dashboard/account');
     const { session } = useSubuserPreview();
+    const serverRoute = useMatch('/server/:id/*');
 
     return (
         <nav
@@ -24,7 +26,7 @@ const MobileBottomBar = ({ onShowSidebar, sidebarOpen }: Props) => {
             className='fixed inset-x-0 bottom-0 z-50 border-t border-gray-800 bg-gray-950/95 px-3 pt-2 pb-[max(env(safe-area-inset-bottom),0.5rem)] shadow-[0_-8px_24px_rgba(0,0,0,0.2)] backdrop-blur-lg lg:hidden'
         >
             <div className='mx-auto grid h-14 max-w-lg grid-cols-3 items-center'>
-                <NavLink to='/' end className={itemClass}>
+                <NavLink to='/' end className={itemClass} onClick={serverRoute ? transitionOnLinkClick : undefined}>
                     <FaHouse className='h-5 w-5' aria-hidden='true' />
                     <span>{t('mobile-navigation.home')}</span>
                 </NavLink>

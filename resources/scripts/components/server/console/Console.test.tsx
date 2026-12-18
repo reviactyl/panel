@@ -9,6 +9,10 @@ const mocks = vi.hoisted(() => ({
     terminals: [] as any[],
     connected: true,
     instance: null as any,
+    prepared: undefined as string[] | undefined,
+}));
+vi.mock('react-router-dom', () => ({
+    useRouteLoaderData: () => ({ serverEntry: { server: { id: 'test-server' }, consolePreview: mocks.prepared } }),
 }));
 
 vi.mock('@xterm/xterm', () => ({
@@ -81,6 +85,7 @@ beforeEach(() => {
     vi.useFakeTimers();
     mocks.terminals = [];
     mocks.connected = true;
+    mocks.prepared = undefined;
     socket = Object.assign(new EventEmitter(), { send: vi.fn() });
     mocks.instance = socket;
     localStorage.setItem('test-server:command_history', '[]');
@@ -98,6 +103,24 @@ afterEach(async () => {
 });
 
 describe('console terminal lifecycle', () => {
+    it('displays the navigation preview before a socket exists and does not write it twice', async () => {
+        mocks.prepared = ['initial snapshot'];
+        mocks.connected = false;
+        mocks.instance = null;
+        await act(async () => root.render(<Console />));
+        const terminal = mocks.terminals[0];
+        expect(terminal.writeln.mock.calls.flat()).toEqual(['initial snapshot\u001b[0m']);
+        expect(container.querySelector('input')?.disabled).toBe(true);
+
+        mocks.instance = Object.assign(socket, { consolePreview: ['initial snapshot'] });
+        await act(async () => root.render(<Console />));
+        await act(async () => {
+            socket.emit('auth success', SocketEvent.CONSOLE_HISTORY);
+            socket.emit(SocketEvent.CONSOLE_HISTORY, ['initial snapshot', 'live history']);
+        });
+        expect(terminal.writeln.mock.calls.flat()).toEqual(['initial snapshot\u001b[0m', 'live history\u001b[0m']);
+    });
+
     it('shows recent output until authenticated replay, and only requests logs on legacy connections', async () => {
         mocks.connected = false;
         Object.assign(socket, { consolePreview: ['snapshot'] });

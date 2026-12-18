@@ -1,9 +1,7 @@
-import { prepareServerPage } from '@/routers/pageData';
-import preloadServerConsole from '@/routers/preloadServerConsole';
 import React, { useState } from 'react';
 import { FaFloppyDisk, FaGlobe, FaMemory, FaMicrochip, FaTriangleExclamation } from 'react-icons/fa6';
-import { Link } from 'react-router-dom';
-import { prepareServer, type Server } from '@/api/server/getServer';
+import ServerLink from './ServerLink';
+import type { Server } from '@/api/server/getServer';
 import useServerResources from '@/plugins/useServerResources';
 import { bytesToString, ip, mbToBytes } from '@/lib/formatters';
 import Spinner from '@/reviactyl/elements/Spinner';
@@ -76,27 +74,7 @@ export default ({
                     }}
                 />
             )}
-            <Link
-                onClick={(event) => {
-                    if (
-                        !event.defaultPrevented &&
-                        event.button === 0 &&
-                        !event.metaKey &&
-                        !event.ctrlKey &&
-                        !event.shiftKey &&
-                        !event.altKey
-                    ) {
-                        prepareServer(server.id);
-                    }
-                }}
-                onMouseDown={prepareServerPage}
-                onPointerEnter={preloadServerConsole}
-                onFocus={preloadServerConsole}
-                onTouchStart={preloadServerConsole}
-                ref={ref}
-                to={`/server/${server.id}/`}
-                className={className}
-            >
+            <ServerLink ref={ref} to={`/server/${server.id}/`} className={className}>
                 <Card className='p-6! relative isolate overflow-hidden'>
                     <img
                         src={server.eggImage || '/reviactyl/icon.png'}
@@ -284,7 +262,7 @@ export default ({
                         )}
                     </div>
                 </Card>
-            </Link>
+            </ServerLink>
         </React.Fragment>
     );
 };

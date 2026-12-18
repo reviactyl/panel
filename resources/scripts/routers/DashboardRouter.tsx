@@ -225,6 +225,8 @@ function DashboardRouter() {
                             />
                         </motion.div>
                         <div
+                            data-panel-route-content={location.pathname === '/' ? 'dashboard' : ''}
+                            data-panel-route-transition={location.state?.panelRouteTransition ? '' : undefined}
                             className={`w-full min-w-0 flex-1 overflow-y-auto ${layoutType === 'modern' ? 'pb-24 lg:pb-0' : ''}`}
                         >
                             <Suspense fallback={<Spinner centered />}>

@@ -2,8 +2,9 @@ import React from 'react';
 import { useStoreState } from 'easy-peasy';
 import { ApplicationStore } from '@/state';
 import { LogoContainer } from '@/reviactyl/ui/LogoContainer';
-import { Link } from 'react-router-dom';
+import { Link, useMatch } from 'react-router-dom';
 import { loadDashboardRouter } from '@/routers/loadRouter';
+import { transitionOnLinkClick } from '@/routers/navigation';
 
 interface Props {
     nostyles?: boolean;
@@ -12,11 +13,13 @@ interface Props {
 const Logo: React.FC<Props> = ({ nostyles }) => {
     const logo = useStoreState((state: ApplicationStore) => state.settings.data!.logo);
     const name = useStoreState((state: ApplicationStore) => state.settings.data!.name);
+    const serverRoute = useMatch('/server/:id/*');
 
     const prepare = () => void loadDashboardRouter().catch(() => undefined);
     const image = (
         <Link
             to='/'
+            onClick={serverRoute ? transitionOnLinkClick : undefined}
             onPointerEnter={prepare}
             onFocus={prepare}
             onTouchStart={prepare}

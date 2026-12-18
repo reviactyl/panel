@@ -98,38 +98,46 @@ export interface ServerStore {
     clearServerState: Action<ServerStore>;
 }
 
-export const ServerContext: ReturnType<typeof createContextStore<ServerStore>> = createContextStore<ServerStore>(
-    {
-        server,
-        socket,
-        status,
-        databases,
-        files,
-        subusers,
-        schedules,
-        clearServerState: action((state) => {
-            state.server.requestId += 1;
-            state.server.data = undefined;
-            state.server.permissions = [];
-            state.databases.data = [];
-            state.subusers.data = [];
-            state.files.directory = '/';
-            state.files.selectedFiles = [];
-            state.schedules.data = [];
+export interface ServerEntry {
+    id: string;
+    server: Server;
+    permissions: string[];
+    consolePreview?: string[];
+}
 
-            if (state.socket.instance) {
-                state.socket.instance.removeAllListeners();
-                state.socket.instance.close();
-            }
+export const ServerContext: ReturnType<typeof createContextStore<ServerStore, Record<string, unknown>, ServerEntry>> =
+    createContextStore<ServerStore, Record<string, unknown>, ServerEntry>(
+        (entry) => ({
+            server: entry ? { ...server, data: entry.server, permissions: entry.permissions } : server,
+            socket,
+            status,
+            databases,
+            files,
+            subusers,
+            schedules,
+            clearServerState: action((state) => {
+                state.server.requestId += 1;
+                state.server.data = undefined;
+                state.server.permissions = [];
+                state.databases.data = [];
+                state.subusers.data = [];
+                state.files.directory = '/';
+                state.files.selectedFiles = [];
+                state.schedules.data = [];
 
-            state.socket.instance = null;
-            state.socket.connected = false;
+                if (state.socket.instance) {
+                    state.socket.instance.removeAllListeners();
+                    state.socket.instance.close();
+                }
+
+                state.socket.instance = null;
+                state.socket.connected = false;
+            }),
         }),
-    },
-    {
-        compose: composeWithDevTools({
-            name: 'ServerStore',
-            trace: true,
-        }) as typeof reduxCompose,
-    },
-);
+        {
+            compose: composeWithDevTools({
+                name: 'ServerStore',
+                trace: true,
+            }) as typeof reduxCompose,
+        },
+    );

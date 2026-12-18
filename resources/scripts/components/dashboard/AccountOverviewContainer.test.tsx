@@ -14,7 +14,11 @@ vi.mock('@/api/auth/completeLogout', () => ({
     default: async () => window.location.replace('/auth/login'),
     prepareLogout: vi.fn().mockResolvedValue(undefined),
 }));
-vi.mock('react-router-dom', () => ({ useLocation: () => ({ state: null }), useNavigate: () => vi.fn() }));
+vi.mock('react-router-dom', () => ({
+    useLocation: () => ({ state: null }),
+    useNavigate: () => vi.fn(),
+    useRouteLoaderData: () => undefined,
+}));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock('@/components/dashboard/AccountContentBlock', () => ({
     default: ({ children }: { children: ReactNode }) => <main>{children}</main>,

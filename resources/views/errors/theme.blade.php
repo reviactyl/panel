@@ -1,4 +1,6 @@
 <style>
+    {!! file_get_contents(resource_path('css/panel-motion.css')) !!}
+
     :root {
         color-scheme: light;
         --error-background: {{ config('designify.color950L', '#fafafa') }};
@@ -16,6 +18,9 @@
 <script>
     (() => {
         const root = document.documentElement;
+        root.dataset.panelMotion = @js($panelConfiguration['animationPreset']);
+        root.dataset.panelMotionSpeed = @js($panelConfiguration['animationSpeed']);
+        root.toggleAttribute('data-reduced-motion', @js($panelConfiguration['disableAnimations']));
         const media = matchMedia('(prefers-color-scheme: dark)');
         const update = () => {
             let theme = 'system';

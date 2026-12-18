@@ -1,6 +1,7 @@
 import React, { createRef } from 'react';
 import classNames from 'classnames';
 import Fade from '@/reviactyl/elements/Fade';
+import { getPanelMotion } from '@/reviactyl/elements/transitions/panelMotion';
 
 interface Props {
     children: React.ReactNode;
@@ -56,9 +57,11 @@ class DropdownMenu extends React.PureComponent<Props, State> {
                 }, 0);
             }
             const left = this.state.posX - menu.clientWidth;
+            delete menu.dataset.panelMenu;
             menu.style.left = `${Math.round(Math.max(8, Math.min(left, window.innerWidth - menu.clientWidth - 8)))}px`;
             menu.style.marginTop = '0px';
             menu.style.marginTop = `${Math.min(0, window.innerHeight - menu.getBoundingClientRect().bottom - 8)}px`;
+            menu.dataset.panelMenu = '';
         }
 
         if (!this.state.visible && prevState.visible) {
@@ -148,7 +151,11 @@ class DropdownMenu extends React.PureComponent<Props, State> {
                 }}
             >
                 {this.props.renderToggle(this.onClickHandler, this.state.visible)}
-                <Fade timeout={150} in={this.state.visible} unmountOnExit>
+                <Fade
+                    timeout={this.state.visible ? getPanelMotion().duration : 0}
+                    in={this.state.visible}
+                    unmountOnExit
+                >
                     <div
                         ref={this.menu}
                         id={this.props.id}

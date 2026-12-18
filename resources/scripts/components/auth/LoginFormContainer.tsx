@@ -34,7 +34,7 @@ export default forwardRef<HTMLFormElement, Props>(({ title, ...props }, ref) => 
                             className={`h-12 ${logo === '/reviactyl/logo.png' ? 'brightness-0 dark:brightness-100' : ''}`}
                         />
                     </LogoContainer>
-                    <Card>
+                    <Card data-panel-page>
                         {title && <Title className='text-3xl text-center pb-3'>{title}</Title>}
                         {props.children}
                     </Card>

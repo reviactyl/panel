@@ -18,6 +18,19 @@
                 const preview = event.data.settings;
                 if (!preview) return;
 
+                const root = document.documentElement;
+                if (typeof preview.disableAnimations === 'boolean') {
+                    root.toggleAttribute('data-reduced-motion', preview.disableAnimations);
+                }
+                const preset = preview.animationPreset ?? root.dataset.panelMotion;
+                const speed = preview.animationSpeed ?? root.dataset.panelMotionSpeed;
+                if (root.dataset.panelMotion !== preset || root.dataset.panelMotionSpeed !== speed) {
+                    root.dataset.panelMotion = 'off';
+                    root.getBoundingClientRect();
+                    root.dataset.panelMotionSpeed = speed;
+                    root.dataset.panelMotion = preset;
+                }
+
                 ['L', ''].forEach((suffix, index) => {
                     const style = palette.sheet.cssRules[index].style;
                     Object.entries({ 950: 'background', 100: 'text', 300: 'muted' }).forEach(([shade, name]) => {

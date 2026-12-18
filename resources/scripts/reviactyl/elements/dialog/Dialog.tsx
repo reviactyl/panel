@@ -5,33 +5,7 @@ import { XIcon } from '@heroicons/react/solid';
 import { AnimatePresence, motion } from 'framer-motion';
 import { DialogContext, IconPosition, RenderDialogProps, styles } from './';
 import { useTranslation } from 'react-i18next';
-
-const variants = {
-    open: {
-        scale: 1,
-        opacity: 1,
-        transition: {
-            type: 'spring',
-            damping: 15,
-            stiffness: 300,
-            duration: 0.15,
-            opacity: { type: 'tween', duration: 0.15, ease: 'easeOut' },
-        },
-    },
-    closed: {
-        scale: 0.75,
-        opacity: 0,
-        transition: {
-            type: 'easeIn',
-            duration: 0.15,
-        },
-    },
-    bounce: {
-        scale: 0.95,
-        opacity: 1,
-        transition: { type: 'linear', duration: 0.075 },
-    },
-};
+import { getPanelMotion } from '@/reviactyl/elements/transitions/panelMotion';
 
 export default ({
     open,
@@ -44,11 +18,17 @@ export default ({
 }: RenderDialogProps) => {
     const { t } = useTranslation('strings');
     const container = useRef<HTMLDivElement>(null);
-    const panel = useRef<HTMLDivElement>(null);
     const [icon, setIcon] = useState<React.ReactNode>();
     const [footer, setFooter] = useState<React.ReactNode>();
     const [iconPosition, setIconPosition] = useState<IconPosition>('title');
     const [down, setDown] = useState(false);
+    const motionSettings = open ? getPanelMotion() : { duration: 0, y: 0, scale: 1 };
+    const transition = { duration: motionSettings.duration / 1000, ease: 'easeOut' as const };
+    const variants = {
+        open: { y: 0, scale: 1, opacity: 1, transition },
+        closed: { y: motionSettings.y, scale: motionSettings.scale, opacity: 0, transition },
+        bounce: { y: 0, scale: motionSettings.scale, opacity: 1, transition },
+    };
 
     const onContainerClick = (down: boolean, e: React.MouseEvent<HTMLDivElement>): void => {
         if (e.target instanceof HTMLElement && container.current?.isSameNode(e.target)) {
@@ -70,8 +50,8 @@ export default ({
                         static
                         as={motion.div}
                         initial={false}
-                        animate={{ opacity: 1, transition: { duration: 0.15 } }}
-                        exit={{ opacity: 0, transition: { duration: 0.15 } }}
+                        animate={{ opacity: 1, transition }}
+                        exit={{ opacity: 0, transition }}
                         open={open}
                         onClose={onDialogClose}
                     >
@@ -84,15 +64,8 @@ export default ({
                                 onMouseUp={onContainerClick.bind(this, false)}
                             >
                                 <HDialog.Panel
-                                    ref={panel}
                                     as={motion.div as any}
-                                    onUpdate={(latest: { opacity?: number | string }) => {
-                                        // Keep opacity on the same frame clock as the spring to avoid a finishing flash.
-                                        if (panel.current && typeof latest.opacity === 'number') {
-                                            panel.current.style.opacity = String(latest.opacity);
-                                        }
-                                    }}
-                                    initial={'closed'}
+                                    initial={motionSettings.duration > 0 ? 'closed' : false}
                                     animate={down ? 'bounce' : 'open'}
                                     exit={'closed'}
                                     variants={variants}

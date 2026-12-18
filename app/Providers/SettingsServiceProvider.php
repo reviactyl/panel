@@ -106,6 +106,8 @@ class SettingsServiceProvider extends ServiceProvider
         'designify:radius',
         'designify:allocationBlur',
         'designify:fontFamily',
+        'designify:animationPreset',
+        'designify:animationSpeed',
         'designify:site_color',
         'designify:site_title',
         'designify:site_description',

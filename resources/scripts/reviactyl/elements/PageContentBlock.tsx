@@ -1,7 +1,6 @@
 import React, { useEffect } from 'react';
 import classNames from 'classnames';
 import ContentContainer from '@/reviactyl/elements/ContentContainer';
-import { motion } from 'framer-motion';
 import FlashMessageRender from '@/components/FlashMessageRender';
 import Footer from '@/reviactyl/ui/Footer';
 
@@ -17,7 +16,7 @@ export interface PageContentBlockProps {
 const PageContentBlock = ({
     title,
     inset = false,
-    animate = false,
+    animate = true,
     showFlashKey,
     className,
     children,
@@ -53,11 +52,7 @@ const PageContentBlock = ({
     const insetClass = inset ? 'mx-auto! my-2! w-[calc(100%-1rem)]' : undefined;
 
     return (
-        <motion.div
-            initial={animate ? { opacity: 0 } : false}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.15, ease: 'easeIn' }}
-        >
+        <div data-panel-page={animate ? '' : undefined}>
             <ContentContainer className={classNames(insetClass, className)}>
                 {showFlashKey && <FlashMessageRender byKey={showFlashKey} className='mb-4' />}
                 {children}
@@ -65,7 +60,7 @@ const PageContentBlock = ({
             <ContentContainer className={classNames(insetClass, 'mb-4')}>
                 <Footer />
             </ContentContainer>
-        </motion.div>
+        </div>
     );
 };
 

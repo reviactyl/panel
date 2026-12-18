@@ -1,7 +1,7 @@
-import useSWR, { SWRResponse } from 'swr';
+import useSWR, { mutate, SWRResponse } from 'swr';
 import http, { FractalResponseList } from '@/api/http';
 import { AxiosError } from 'axios';
-import { useUserSWRKey } from '@/plugins/useSWRKey';
+import { getUserSWRKey, useUserSWRKey } from '@/plugins/useSWRKey';
 import { useStoreState } from '@/state/hooks';
 
 export type AlertPlacement = 'dashboard' | 'server' | 'account' | 'auth';
@@ -44,25 +44,45 @@ const rawDataToAlert = (data: any): PanelAlert => ({
     dismissalsResetAt: data.dismissals_reset_at ? new Date(data.dismissals_reset_at) : null,
 });
 
-const getAlerts = async (placement: AlertPlacement, server?: string): Promise<PanelAlert[]> => {
+const alertKey = (placement: AlertPlacement, server?: string) => ['alerts', placement, server ?? null];
+
+const getAlerts = async (placement: AlertPlacement, server?: string, signal?: AbortSignal): Promise<PanelAlert[]> => {
     const { data } =
         placement === 'auth'
             ? await http.get('/auth/alerts')
-            : await http.get('/api/client/alerts', { params: { placement, server } });
+            : await http.get('/api/client/alerts', { params: { placement, server }, ...(signal && { signal }) });
 
     return (data as FractalResponseList).data.map((datum) => rawDataToAlert(datum.attributes));
 };
 
 const useAlerts = (placement: AlertPlacement, server?: string): SWRResponse<PanelAlert[], AxiosError> => {
-    const key = useUserSWRKey(['alerts', placement, server ?? null]);
+    const key = useUserSWRKey(alertKey(placement, server));
     const signedIn = useStoreState((state) => !!state.user.data?.uuid);
     const ready = placement === 'auth' ? !signedIn : placement !== 'server' || !!server;
 
     return useSWR(ready ? key : null, () => getAlerts(placement, server), {
         refreshInterval: 5 * 60 * 1000,
+        revalidateIfStale: placement !== 'account' && placement !== 'server',
         shouldRetryOnError: false,
     });
 };
+
+export async function prepareAlerts(
+    uuid: string,
+    placement: 'account' | 'server',
+    signal: AbortSignal,
+    server?: string,
+) {
+    await mutate(
+        getUserSWRKey(alertKey(placement, server), uuid),
+        async () => {
+            const alerts = await getAlerts(placement, server, signal);
+            signal.throwIfAborted();
+            return alerts;
+        },
+        { revalidate: false },
+    );
+}
 
 const dismissAlert = async (uuid: string, placement: AlertPlacement, server?: string): Promise<void> => {
     await http.post(`/api/client/alerts/${uuid}/dismiss`, { placement, server });

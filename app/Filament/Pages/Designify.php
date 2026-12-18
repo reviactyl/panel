@@ -113,6 +113,8 @@ class Designify extends Page implements HasSchemas
         'designify:radius',
         'designify:allocationBlur',
         'designify:fontFamily',
+        'designify:animationPreset',
+        'designify:animationSpeed',
         'designify:site_color',
         'designify:site_title',
         'designify:site_description',
@@ -333,6 +335,7 @@ class Designify extends Page implements HasSchemas
                     Toggle::make('designify:disableAnimations')
                         ->label(trans('admin/settings.designify.disable-animations'))
                         ->helperText(trans('admin/settings.designify.disable-animations-helper'))
+                        ->live()
                         ->inline(false)
                         ->columnSpan(1),
 
@@ -407,6 +410,32 @@ class Designify extends Page implements HasSchemas
     private function lookAndFeelSettings(): array
     {
         return [
+            Section::make(trans('admin/settings.designify.animations.title'))
+                ->description(trans('admin/settings.designify.animations.description'))
+                ->icon('tabler-sparkles')
+                ->columns(2)
+                ->schema([
+                    Select::make('designify:animationPreset')
+                        ->label(trans('admin/settings.designify.animations.preset'))
+                        ->options([
+                            'off' => trans('admin/settings.designify.animations.off'),
+                            'fade' => trans('admin/settings.designify.animations.fade'),
+                            'slide' => trans('admin/settings.designify.animations.slide'),
+                            'scale' => trans('admin/settings.designify.animations.scale'),
+                        ])
+                        ->required()
+                        ->live(),
+
+                    Select::make('designify:animationSpeed')
+                        ->label(trans('admin/settings.designify.animations.speed'))
+                        ->options([
+                            'fast' => trans('admin/settings.designify.animations.fast'),
+                            'normal' => trans('admin/settings.designify.animations.normal'),
+                            'slow' => trans('admin/settings.designify.animations.slow'),
+                        ])
+                        ->required()
+                        ->live(),
+                ]),
             Section::make(trans('admin/settings.designify.section-navigation'))
                 ->description(trans('admin/settings.designify.section-navigation-description'))
                 ->icon('tabler-layout-sidebar')

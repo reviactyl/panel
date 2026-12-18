@@ -1,8 +1,24 @@
-import { lazy, useEffect, type ReactNode } from 'react';
-import { DashboardRouter, ServerRouter, AuthenticationRouter, preloadAppRoute } from '@/routers/loadRouter';
+import { useEffect, type ReactNode } from 'react';
+import {
+    DashboardRouter,
+    ServerRouter,
+    AuthenticationRouter,
+    PublicServerStatus,
+    preloadAppRoute,
+    prepareNavigation,
+    type PanelRouteData,
+} from '@/routers/loadRouter';
 import type { PanelUser } from '@/state/user';
 import { rawUserToUserData } from '@/lib/user';
-import { createBrowserRouter, RouterProvider, Route, Routes } from 'react-router-dom';
+import {
+    createBrowserRouter,
+    RouterProvider,
+    Route,
+    Routes,
+    useLoaderData,
+    useMatch,
+    useNavigation,
+} from 'react-router-dom';
 import { StoreProvider, useStoreState } from 'easy-peasy';
 import { store, type ApplicationStore } from '@/state';
 import { MotionConfig } from 'framer-motion';
@@ -20,8 +36,6 @@ import { Theme } from '@/reviactyl/ui/Theme';
 import { LocaleLoader } from '@/reviactyl/ui/LanguageSwitcher';
 import { SubuserPreviewProvider } from '@/context/SubuserPreviewContext';
 import { SubuserPreviewFrame } from '@/components/subuser-preview/SubuserPreviewFrame';
-
-const PublicServerStatus = lazy(() => import('@/components/public/PublicServerStatus'));
 
 if (import.meta.env.PROD) void preloadAppRoute(window.location.pathname).catch(() => undefined);
 
@@ -73,6 +87,16 @@ const DesignifyPreviewBridge = () => {
             store.getActions().designify.setDesignify(nextSettings);
 
             const root = document.documentElement;
+            const preset = nextSettings.animationPreset ?? 'fade';
+            const speed = nextSettings.animationSpeed ?? 'normal';
+            if (root.dataset.panelMotion !== preset || root.dataset.panelMotionSpeed !== speed) {
+                // Restart the page animation so speed changes are visible without reloading the preview.
+                root.dataset.panelMotion = 'off';
+                root.getBoundingClientRect();
+                root.dataset.panelMotionSpeed = speed;
+                root.dataset.panelMotion = preset;
+            }
+
             previewColorKeys.forEach((key) => {
                 const value = nextSettings[key];
                 const channels = typeof value === 'string' ? toRgbChannels(value) : null;
@@ -225,10 +249,14 @@ const DesignifyPreviewBridge = () => {
     return null;
 };
 
-const router = createBrowserRouter([
-    {
-        path: '*',
-        element: (
+const PanelRoutes = () => {
+    const navigation = useNavigation();
+    const { serverEntry } = useLoaderData<PanelRouteData | null>() ?? {};
+    const serverId = useMatch('/server/:id/*')?.params.id;
+
+    return (
+        <>
+            <ProgressBar navigating={navigation.state !== 'idle'} />
             <SubuserPreviewProvider>
                 <SubuserPreviewFrame>
                     <Routes>
@@ -245,7 +273,10 @@ const router = createBrowserRouter([
                             element={
                                 <AuthenticatedRoute>
                                     <Spinner.Suspense>
-                                        <ServerContext.Provider>
+                                        <ServerContext.Provider
+                                            key={serverId}
+                                            runtimeModel={serverEntry?.id === serverId ? serverEntry : undefined}
+                                        >
                                             <ServerRouter />
                                         </ServerContext.Provider>
                                     </Spinner.Suspense>
@@ -274,9 +305,29 @@ const router = createBrowserRouter([
                     </Routes>
                 </SubuserPreviewFrame>
             </SubuserPreviewProvider>
-        ),
-    },
-]);
+        </>
+    );
+};
+
+const router = createBrowserRouter(
+    [
+        {
+            id: 'panel',
+            path: '*',
+            loader: ({ request }) =>
+                prepareNavigation(
+                    new URL(request.url),
+                    router.state.location.pathname,
+                    store.getState().user.data?.uuid,
+                    request.signal,
+                ),
+            shouldRevalidate: ({ currentUrl, nextUrl }) =>
+                !nextUrl.pathname.startsWith('/auth/') && currentUrl.pathname !== nextUrl.pathname,
+            element: <PanelRoutes />,
+        },
+    ],
+    { hydrationData: { loaderData: { panel: null } } },
+);
 registerRouter(router);
 watchPageData(router);
 
@@ -306,7 +357,6 @@ function App() {
                 <DesignifyMotionProvider>
                     <DesignifyPreviewBridge />
                     <LocaleLoader />
-                    <ProgressBar />
                     <div className='mx-auto w-auto'>
                         <RouterProvider router={router} />
                     </div>

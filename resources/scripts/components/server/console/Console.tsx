@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { SearchBarAddon } from '@/plugins/XtermSearchBarAddon';
 import { ITerminalAddon, ITerminalOptions, ITheme, Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
@@ -18,6 +18,8 @@ import '@xterm/xterm/css/xterm.css';
 import styles from './style.module.css';
 import { useTranslation } from 'react-i18next';
 import useTheme from '@/plugins/useTheme';
+import { useRouteLoaderData } from 'react-router-dom';
+import type { PanelRouteData } from '@/routers/loadRouter';
 
 const formatLine = (line: string) => line.replace(/(?:\r\n|\r|\n)$/im, '') + '\u001b[0m';
 
@@ -41,10 +43,12 @@ export default () => {
     const TERMINAL_PRELUDE = `\u001b[1m\u001b[33m${containerText} \u001b[0m`;
     const ref = useRef<HTMLDivElement>(null);
     const terminalRef = useRef<Terminal | null>(null);
+    const renderedPreview = useRef<string[]>([]);
     const { dark, revision } = useTheme();
     const { connected, instance } = ServerContext.useStoreState((state) => state.socket);
     const [canSendCommands] = usePermissions(['control.console']);
     const serverId = ServerContext.useStoreState((state) => state.server.data!.id);
+    const entry = useRouteLoaderData<PanelRouteData | null>('panel')?.serverEntry;
     const isTransferring = ServerContext.useStoreState((state) => state.server.data!.isTransferring);
     const [history, setHistory] = usePersistedState<string[]>(`${serverId}:command_history`, []);
     const [historyIndex, setHistoryIndex] = useState(-1);
@@ -111,7 +115,7 @@ export default () => {
         }
     };
 
-    useEffect(() => {
+    useLayoutEffect(() => {
         const container = ref.current;
         if (!container) return;
 
@@ -130,6 +134,10 @@ export default () => {
         terminal.open(container);
         terminal.unicode.activeVersion = '11';
         fitAddon.fit();
+        if (!connected && !isTransferring && entry?.server.id === serverId && entry.consolePreview) {
+            renderedPreview.current = entry.consolePreview;
+            renderedPreview.current.forEach((line) => handleConsoleOutput(line));
+        }
 
         terminal.attachCustomKeyEventHandler((e: KeyboardEvent) => {
             if (e.type !== 'keydown') {
@@ -173,6 +181,7 @@ export default () => {
             container.removeEventListener('touchstart', handleTouchStart);
             container.removeEventListener('touchmove', handleTouchMove);
             terminalRef.current = null;
+            renderedPreview.current = [];
             terminal.dispose();
         };
     }, []);
@@ -223,8 +232,11 @@ export default () => {
         let waiting = false;
         let disposed = false;
         let frame = 0;
-        let preview = (!connected && !isTransferring && instance.consolePreview) || [];
-        preview.forEach((line) => handleConsoleOutput(line));
+        let preview = renderedPreview.current;
+        if (!preview.length && !connected && !isTransferring) {
+            preview = instance.consolePreview ?? [];
+            preview.forEach((line) => handleConsoleOutput(line));
+        }
 
         const stopScroll = () => cancelAnimationFrame(frame);
         const scrollToLatest = (count: number) => {
@@ -266,6 +278,7 @@ export default () => {
             if (live) return;
             live = true;
             instance.consolePreview = [];
+            renderedPreview.current = [];
             waiting = replay === SocketEvent.CONSOLE_HISTORY;
             if (!isTransferring && (!waiting || !preview.length)) terminal.clear();
             if (!waiting) instance.send(SocketRequest.SEND_LOGS);

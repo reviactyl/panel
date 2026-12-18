@@ -139,6 +139,7 @@ function Modal({
                     }}
                 >
                     <DialogPanel
+                        data-panel-overlay
                         className={`relative m-auto mb-auto flex max-h-[calc(100vh-8rem)] w-full max-w-[95%] flex-col ${
                             sizes[size]
                         } ${top ? 'mt-[20%] md:mt-[10%]' : ''}`}

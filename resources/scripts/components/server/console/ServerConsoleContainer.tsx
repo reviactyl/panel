@@ -1,4 +1,4 @@
-import { lazy, memo } from 'react';
+import { lazy, memo, Suspense } from 'react';
 import { ServerContext } from '@/state/server';
 import ServerContentBlock from '@/reviactyl/elements/ServerContentBlock';
 import isEqual from 'react-fast-compare';
@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { ExtensionSlot } from '@/extensions/ExtensionSlot';
 import ServerDetailsBlock from './ServerDetailsBlock';
 import useStatsHistory from './useStatsHistory';
+import ChartBlock from './ChartBlock';
 
 const StatGraphs = lazy(() => import('@/components/server/console/StatGraphs'));
 
@@ -26,7 +27,7 @@ const ServerConsoleContainer = () => {
     const statsHistory = useStatsHistory();
 
     return (
-        <ServerContentBlock title={t('title')}>
+        <ServerContentBlock title={t('title')} animate={false}>
             {(isNodeUnderMaintenance || isInstalling || isTransferring) && (
                 <Alert type={'warning'} className={'mb-4'}>
                     {isNodeUnderMaintenance
@@ -46,9 +47,15 @@ const ServerConsoleContainer = () => {
                 <ServerDetailsBlock className={'col-span-4 lg:col-span-1 order-last lg:order-0'} />
             </div>
             <div className={'grid grid-cols-1 md:grid-cols-3 gap-2 sm:gap-4 mt-2'}>
-                <Spinner.Suspense>
+                <Suspense
+                    fallback={['cpu-load', 'memory', 'network'].map((chart) => (
+                        <ChartBlock key={chart} title={t(chart)}>
+                            <div className='aspect-2/1' />
+                        </ChartBlock>
+                    ))}
+                >
                     <StatGraphs history={statsHistory} />
-                </Spinner.Suspense>
+                </Suspense>
             </div>
             <ExtensionSlot name='server:console:below' context={{ eggId, nestId }} />
             <Features enabled={eggFeatures} />

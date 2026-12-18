@@ -145,10 +145,16 @@ let prepared:
 export const prepareServer = (uuid: string) => {
     const key = requestKey(uuid);
     const session = getHttpSessionSignal();
-    if (prepared?.key === key && prepared.session === session && prepared.expiresAt > Date.now()) return;
+    if (prepared?.key === key && prepared.session === session && prepared.expiresAt > Date.now()) {
+        return prepared.request;
+    }
     const request = requestServer(uuid);
-    prepared = { key, session, expiresAt: Date.now() + 3000, request };
-    void request.catch(() => undefined);
+    const candidate = { key, session, expiresAt: Date.now() + 3000, request };
+    prepared = candidate;
+    const expire = () => (candidate.expiresAt = Date.now() + 3000);
+    void request.then(expire, expire);
+
+    return request;
 };
 
 export default (uuid: string): Promise<[Server, string[]]> => {

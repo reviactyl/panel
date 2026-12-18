@@ -1,0 +1,193 @@
+:root[data-panel-motion] {
+    --panel-motion-duration: 180ms;
+    --panel-motion-offset: 0px;
+    --panel-motion-translate: none;
+    --panel-motion-scale: none;
+    --panel-motion-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+:root[data-panel-motion='slide'] {
+    --panel-motion-offset: 8px;
+    --panel-motion-translate: 0 var(--panel-motion-offset);
+}
+
+:root[data-panel-motion='scale'] {
+    --panel-motion-scale: 0.975;
+}
+
+:root[data-panel-motion-speed='fast'] {
+    --panel-motion-duration: 110ms;
+}
+
+:root[data-panel-motion-speed='slow'] {
+    --panel-motion-duration: 300ms;
+}
+
+:root[data-panel-motion='off'] {
+    --panel-motion-duration: 0ms;
+}
+
+:root[data-panel-motion][data-reduced-motion] {
+    --panel-motion-duration: 0ms;
+    --panel-motion-offset: 0px;
+    --panel-motion-translate: none;
+    --panel-motion-scale: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :root[data-panel-motion] {
+        --panel-motion-duration: 0ms;
+        --panel-motion-offset: 0px;
+        --panel-motion-translate: none;
+        --panel-motion-scale: none;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    :root[data-panel-motion]:not([data-panel-motion='off'], [data-reduced-motion])
+        :where(
+            [data-panel-page],
+            [data-panel-menu],
+            .fi-simple-main,
+            .fi-page-header-main-ctn:not(:has(.designify-editor))
+        ) {
+        animation: panel-page-enter var(--panel-motion-duration) var(--panel-motion-ease);
+    }
+}
+
+@keyframes panel-page-enter {
+    from {
+        opacity: 0.94;
+        translate: var(--panel-motion-translate);
+        scale: var(--panel-motion-scale);
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    :root:active-view-transition[data-panel-motion]:not([data-panel-motion='off'], [data-reduced-motion])
+        [data-panel-route-content] {
+        view-transition-name: panel-route-content;
+    }
+
+    :root:active-view-transition[data-panel-motion='slide']:has([data-panel-route-content='dashboard']) {
+        --panel-route-exit-translate: var(--panel-motion-translate);
+        --panel-route-enter-translate: none;
+    }
+
+    :root[data-panel-motion] [data-panel-route-transition] [data-panel-page] {
+        animation: none;
+    }
+
+    :root:active-view-transition[data-panel-motion] [data-panel-page] {
+        animation-duration: 0s;
+    }
+
+    :root:active-view-transition [data-panel-progress] {
+        visibility: hidden;
+    }
+}
+
+::view-transition {
+    pointer-events: none;
+}
+
+::view-transition-group(root) {
+    animation-duration: var(--panel-motion-duration, 0s);
+    animation-timing-function: ease-in-out;
+}
+
+::view-transition-group(panel-route-content) {
+    animation: none;
+}
+
+::view-transition-old(panel-route-content) {
+    animation: panel-route-exit var(--panel-motion-duration, 0s) ease-in-out both;
+    mix-blend-mode: plus-lighter;
+}
+
+::view-transition-new(panel-route-content) {
+    animation: panel-route-enter var(--panel-motion-duration, 0s) ease-in-out both;
+    mix-blend-mode: plus-lighter;
+}
+
+@keyframes panel-route-exit {
+    to {
+        opacity: 0;
+        translate: var(--panel-route-exit-translate, none);
+    }
+}
+
+@keyframes panel-route-enter {
+    from {
+        opacity: 0;
+        translate: var(--panel-route-enter-translate, var(--panel-motion-translate));
+        scale: var(--panel-motion-scale);
+    }
+}
+
+.panel-route-loading {
+    visibility: hidden;
+    animation-name: spin, panel-show-loading;
+    animation-duration: 1s, 0s;
+    animation-delay: 0s, 350ms;
+    animation-iteration-count: infinite, 1;
+    animation-fill-mode: none, forwards;
+}
+
+@keyframes panel-show-loading {
+    to {
+        visibility: visible;
+    }
+}
+
+.panel-progress-fill {
+    transform-origin: left;
+    transform: scaleX(0.22);
+}
+
+.panel-progress-delayed {
+    visibility: hidden;
+    animation: panel-show-loading 0s 350ms forwards;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    :root:not([data-panel-motion='off'], [data-reduced-motion]) .panel-progress-fill {
+        animation: panel-progress 3s ease-out forwards;
+    }
+}
+
+@keyframes panel-progress {
+    to {
+        transform: scaleX(0.88);
+    }
+}
+
+:root[data-panel-motion] :where([data-panel-overlay], .panel-motion-overlay, .fi-dropdown-panel, .fi-modal-window) {
+    transition-property: opacity, translate, scale;
+    transition-duration: var(--panel-motion-duration);
+    transition-timing-function: var(--panel-motion-ease);
+}
+
+:root[data-panel-motion] :where([data-panel-overlay][data-closed], .fi-dropdown-panel.fi-opacity-0) {
+    opacity: 0;
+    translate: var(--panel-motion-translate);
+    scale: var(--panel-motion-scale);
+}
+
+:root[data-panel-motion]
+    :where(
+        .panel-motion-overlay[data-closed] [data-panel-overlay],
+        .fi-modal:not(.fi-modal-slide-over) .fi-modal-window:is(.fi-transition-enter-start, .fi-transition-leave-end)
+    ) {
+    translate: var(--panel-motion-translate);
+    scale: var(--panel-motion-scale);
+}
+
+:root[data-panel-motion] :where([data-panel-control], .fi-btn, .fi-icon-btn, .fi-sidebar-item-btn, .fi-toggle),
+:root[data-panel-motion] :where([data-panel-control])::before {
+    transition-duration: var(--panel-motion-duration);
+}
+
+:root[data-panel-motion] .fi-modal-close-overlay {
+    transition-duration: var(--panel-motion-duration) !important;
+}

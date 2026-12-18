@@ -92,6 +92,8 @@ class DesignifyComposer
                 ],
             ],
             'alwaysShowKillButton' => config('designify.alwaysShowKillButton', false),
+            'animationPreset' => config('designify.animationPreset') ?? 'fade',
+            'animationSpeed' => config('designify.animationSpeed') ?? 'normal',
             'cardType' => config('designify.cardType') ?? 'grid',
             'cardIconStyle' => config('designify.cardIconStyle') ?? 'classic',
             'cardIconSize' => config('designify.cardIconSize') ?? 'standard',
