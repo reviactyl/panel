@@ -11,6 +11,7 @@ const Card = forwardRef<HTMLDivElement, CardProps & React.HTMLAttributes<HTMLDiv
         <div
             ref={ref}
             {...props}
+            data-panel-card
             className={classNames('rounded-ui border border-gray-800 bg-gray-900 p-5', className)}
         >
             {children}

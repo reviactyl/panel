@@ -15,6 +15,71 @@ use Tests\TestCase;
 
 class DesignifyTest extends TestCase
 {
+    public function test_new_theme_options_are_normalized_before_rendering(): void
+    {
+        config([
+            'designify.palettePreset' => 'violet',
+            'designify.headingFontFamily' => 'Manrope',
+            'designify.interfaceScale' => 110,
+            'designify.headingFontWeight' => 700,
+            'designify.bodyLineHeight' => 'relaxed',
+            'designify.letterSpacing' => 'wide',
+            'designify.surfaceStyle' => 'glass',
+            'designify.surfaceBlur' => 30,
+            'designify.cardStyle' => 'raised',
+            'designify.cardHoverEffect' => 'glow',
+            'designify.buttonStyle' => 'soft',
+            'designify.buttonShape' => 'pill',
+        ]);
+
+        $view = Mockery::mock(View::class);
+        $view->shouldReceive('with')->once()->withArgs(fn ($key, $settings) => $key === 'panelConfiguration'
+            && $settings['palettePreset'] === 'violet'
+            && $settings['headingFontFamily'] === 'Manrope'
+            && $settings['interfaceScale'] === 110
+            && $settings['headingFontWeight'] === 700
+            && $settings['bodyLineHeight'] === 'relaxed'
+            && $settings['letterSpacing'] === 'wide'
+            && $settings['surfaceStyle'] === 'glass'
+            && $settings['surfaceBlur'] === 24
+            && $settings['cardStyle'] === 'raised'
+            && $settings['cardHoverEffect'] === 'glow'
+            && $settings['buttonStyle'] === 'soft'
+            && $settings['buttonShape'] === 'pill');
+        (new DesignifyComposer())->compose($view);
+
+        config([
+            'designify.palettePreset' => 'unknown',
+            'designify.headingFontFamily' => 'url(javascript:alert(1))',
+            'designify.interfaceScale' => 125,
+            'designify.headingFontWeight' => 900,
+            'designify.bodyLineHeight' => 'inherit',
+            'designify.letterSpacing' => 'wide; color: red',
+            'designify.surfaceStyle' => 'transparent',
+            'designify.surfaceBlur' => -5,
+            'designify.cardStyle' => 'unknown',
+            'designify.cardHoverEffect' => 'unknown',
+            'designify.buttonStyle' => 'unknown',
+            'designify.buttonShape' => 'unknown',
+        ]);
+
+        $view = Mockery::mock(View::class);
+        $view->shouldReceive('with')->once()->withArgs(fn ($key, $settings) => $key === 'panelConfiguration'
+            && $settings['palettePreset'] === 'blue'
+            && $settings['headingFontFamily'] === 'IBM+Plex+Sans'
+            && $settings['interfaceScale'] === 100
+            && $settings['headingFontWeight'] === 500
+            && $settings['bodyLineHeight'] === 'normal'
+            && $settings['letterSpacing'] === 'normal'
+            && $settings['surfaceStyle'] === 'solid'
+            && $settings['surfaceBlur'] === 0
+            && $settings['cardStyle'] === 'standard'
+            && $settings['cardHoverEffect'] === 'none'
+            && $settings['buttonStyle'] === 'solid'
+            && $settings['buttonShape'] === 'inherit');
+        (new DesignifyComposer())->compose($view);
+    }
+
     public function test_background_scope_defaults_to_page_and_exports_all_surfaces(): void
     {
         foreach ([null => 'page', 'all' => 'all', 'invalid' => 'page'] as $configured => $expected) {

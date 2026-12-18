@@ -22,6 +22,39 @@
                 if (typeof preview.disableAnimations === 'boolean') {
                     root.toggleAttribute('data-reduced-motion', preview.disableAnimations);
                 }
+                if (['solid', 'soft', 'outline'].includes(preview.buttonStyle)) {
+                    root.dataset.buttonStyle = preview.buttonStyle;
+                }
+                if (['inherit', 'rounded', 'pill', 'square'].includes(preview.buttonShape)) {
+                    root.dataset.buttonShape = preview.buttonShape;
+                }
+                const scale = Number(preview.interfaceScale ?? 100);
+                root.style.setProperty('--designify-interface-scale', String([90, 95, 100, 105, 110].includes(scale) ? scale / 100 : 1));
+                const weight = Number(preview.headingFontWeight ?? 500);
+                root.style.setProperty('--designify-heading-font-weight', String([400, 500, 600, 700].includes(weight) ? weight : 500));
+                const lineHeights = { compact: '1.35', normal: '1.375', relaxed: '1.75' };
+                const letterSpacings = { tight: '-0.01em', normal: '0.015em', wide: '0.04em' };
+                root.style.setProperty('--designify-body-line-height', lineHeights[preview.bodyLineHeight] ?? '1.375');
+                root.style.setProperty('--designify-letter-spacing', letterSpacings[preview.letterSpacing] ?? '0.015em');
+
+                const bodyFonts = ['Poppins', 'Inter', 'Roboto', 'Cairo', 'Google+Sans', 'Playpen+Sans+Arabic', 'Noto+Sans'];
+                if (bodyFonts.includes(preview.fontFamily)) {
+                    const family = preview.fontFamily.replaceAll('+', ' ');
+                    const encoded = encodeURIComponent(family).replaceAll('%20', '+');
+                    const link = document.querySelector('link[data-designify-font]');
+                    if (link) link.href = `https://fonts.googleapis.com/css2?family=${encoded}:wght@400;500;600;700&display=swap`;
+                    root.style.setProperty('--designify-body-font-family', `"${family}", sans-serif`);
+                }
+
+                const headingFonts = ['IBM+Plex+Sans', 'Inter', 'Poppins', 'Roboto', 'Manrope', 'DM+Sans', 'Space+Grotesk', 'Nunito+Sans', 'Cairo', 'Noto+Sans'];
+                if (headingFonts.includes(preview.headingFontFamily)) {
+                    const family = preview.headingFontFamily.replaceAll('+', ' ');
+                    const encoded = encodeURIComponent(family).replaceAll('%20', '+');
+                    const link = document.querySelector('link[data-designify-heading-font]');
+                    if (link) link.href = `https://fonts.googleapis.com/css2?family=${encoded}:wght@400;500;600;700&display=swap`;
+                    root.style.setProperty('--designify-heading-font-family', `"${family}", sans-serif`);
+                }
+
                 const preset = preview.animationPreset ?? root.dataset.panelMotion;
                 const speed = preview.animationSpeed ?? root.dataset.panelMotionSpeed;
                 if (root.dataset.panelMotion !== preset || root.dataset.panelMotionSpeed !== speed) {

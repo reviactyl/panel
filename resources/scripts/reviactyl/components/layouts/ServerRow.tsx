@@ -66,6 +66,7 @@ export default ({
             <ServerLink
                 ref={ref}
                 to={`/server/${server.id}`}
+                data-panel-card
                 className={`group relative grid grid-cols-12 gap-4 overflow-hidden rounded-ui border border-gray-800 bg-gray-900 p-4 text-gray-200 no-underline ${
                     className || ''
                 }`}

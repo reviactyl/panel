@@ -128,6 +128,41 @@ test('Designify previews a continuous theme-aware wallpaper overlay without relo
     await expect.poll(() => frame.locator('html').evaluate((root) => root.style.getPropertyValue('--background-attachment'))).toBe('scroll');
     await expect.poll(() => frame.locator('html').evaluate((root) => root.style.getPropertyValue('--background-surface-strength'))).toBe('0.42');
 
+    await update({
+        headingFontFamily: 'Manrope',
+        interfaceScale: 110,
+        headingFontWeight: 700,
+        bodyLineHeight: 'relaxed',
+        letterSpacing: 'wide',
+        surfaceStyle: 'glass',
+        surfaceBlur: 16,
+        cardStyle: 'raised',
+        cardHoverEffect: 'lift',
+        buttonStyle: 'soft',
+        buttonShape: 'pill',
+    });
+    await expect.poll(() => frame.locator('html').evaluate((root) => root.dataset.surfaceStyle)).toBe('glass');
+    await expect.poll(() => frame.locator('html').evaluate((root) => root.dataset.cardStyle)).toBe('raised');
+    await expect.poll(() => frame.locator('html').evaluate((root) => root.dataset.cardHover)).toBe('lift');
+    await expect.poll(() => frame.locator('html').evaluate((root) => root.dataset.buttonStyle)).toBe('soft');
+    await expect.poll(() => frame.locator('html').evaluate((root) => root.dataset.buttonShape)).toBe('pill');
+    await expect.poll(() => frame.locator('html').evaluate((root) => root.style.getPropertyValue('--designify-interface-scale'))).toBe('1.1');
+    await expect.poll(() => frame.locator('html').evaluate((root) => root.style.getPropertyValue('--designify-heading-font-weight'))).toBe('700');
+    await expect.poll(() => frame.locator('html').evaluate((root) => root.style.getPropertyValue('--designify-body-line-height'))).toBe('1.75');
+    await expect.poll(() => frame.locator('html').evaluate((root) => root.style.getPropertyValue('--designify-letter-spacing'))).toBe('0.04em');
+    await expect.poll(() => frame.locator('html').evaluate((root) => root.style.getPropertyValue('--background-surface-blur'))).toBe('16px');
+
+    await frame.evaluate(() => {
+        const sample = document.createElement('div');
+        sample.innerHTML = `
+            <div id="designify-card" data-panel-card class="rounded-ui border border-gray-800 bg-gray-900 p-4">Card</div>
+            <button id="designify-button" data-panel-control data-button-color="primary" data-button-secondary="false" class="rounded-ui border bg-reviactyl px-4 py-2">Button</button>
+        `;
+        document.body.append(sample);
+    });
+    await expect(frame.locator('#designify-button')).toHaveCSS('border-radius', '9999px');
+    await expect.poll(() => frame.locator('#designify-card').evaluate((element) => getComputedStyle(element).boxShadow)).not.toBe('none');
+
     await update({ backgroundOverlayStyle: 'solid' });
     await expect.poll(() => frame.locator('html').evaluate((root) => root.style.getPropertyValue('--background-overlay-color-end'))).toBe('18 52 86');
     await update({ backgroundOverlayColor: '' });

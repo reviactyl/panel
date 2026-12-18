@@ -18,6 +18,82 @@ use Tests\Integration\IntegrationTestCase;
 
 class DesignifyTest extends IntegrationTestCase
 {
+    public function test_designify_theme_controls_are_saved_and_previewed(): void
+    {
+        $this->actingAs(User::factory()->create(['root_admin' => true]));
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+
+        $page = Livewire::test(Designify::class)
+            ->assertSet('data.designify:palettePreset', 'blue')
+            ->assertSet('data.designify:headingFontFamily', 'IBM+Plex+Sans')
+            ->assertSet('data.designify:interfaceScale', 100)
+            ->set('data.designify:palettePreset', 'violet')
+            ->assertSet('data.designify:colorPrimary', '#8b5cf6')
+            ->set('data.designify:headingFontFamily', 'Manrope')
+            ->set('data.designify:interfaceScale', 110)
+            ->set('data.designify:headingFontWeight', 700)
+            ->set('data.designify:bodyLineHeight', 'relaxed')
+            ->set('data.designify:letterSpacing', 'wide')
+            ->set('data.designify:surfaceStyle', 'glass')
+            ->set('data.designify:surfaceBlur', 18)
+            ->set('data.designify:cardStyle', 'raised')
+            ->set('data.designify:cardHoverEffect', 'glow')
+            ->set('data.designify:buttonStyle', 'soft')
+            ->set('data.designify:buttonShape', 'pill')
+            ->assertDispatched('designify-preview-updated', fn ($name, $params) => $params['settings']['headingFontFamily'] === 'Manrope'
+                && $params['settings']['interfaceScale'] === 110
+                && $params['settings']['surfaceStyle'] === 'glass'
+                && $params['settings']['buttonShape'] === 'pill')
+            ->call('save')->assertHasNoErrors();
+
+        foreach ([
+            'palettePreset' => 'violet',
+            'headingFontFamily' => 'Manrope',
+            'interfaceScale' => '110',
+            'headingFontWeight' => '700',
+            'bodyLineHeight' => 'relaxed',
+            'letterSpacing' => 'wide',
+            'surfaceStyle' => 'glass',
+            'surfaceBlur' => '18',
+            'cardStyle' => 'raised',
+            'cardHoverEffect' => 'glow',
+            'buttonStyle' => 'soft',
+            'buttonShape' => 'pill',
+        ] as $key => $value) {
+            $this->assertDatabaseHas('settings', ['key' => 'settings::designify:'.$key, 'value' => $value]);
+        }
+
+        Livewire::test(Designify::class)
+            ->assertSet('data.designify:palettePreset', 'violet')
+            ->assertSet('data.designify:colorPrimary', '#8b5cf6')
+            ->assertSet('data.designify:headingFontFamily', 'Manrope')
+            ->assertSet('data.designify:buttonShape', 'pill');
+    }
+
+    public function test_error_pages_use_the_saved_designify_type_and_button_options(): void
+    {
+        config([
+            'designify.fontFamily' => 'Inter',
+            'designify.headingFontFamily' => 'Manrope',
+            'designify.interfaceScale' => 110,
+            'designify.headingFontWeight' => 700,
+            'designify.bodyLineHeight' => 'relaxed',
+            'designify.letterSpacing' => 'wide',
+            'designify.buttonStyle' => 'outline',
+            'designify.buttonShape' => 'pill',
+        ]);
+        $html = view('errors.404')->render();
+
+        $this->assertStringContainsString('data-designify-font', $html);
+        $this->assertStringContainsString('data-designify-heading-font', $html);
+        $this->assertStringContainsString('--designify-interface-scale: 1.1;', $html);
+        $this->assertStringContainsString('--designify-heading-font-weight: 700;', $html);
+        $this->assertStringContainsString('--designify-body-font-family: "Inter", sans-serif;', $html);
+        $this->assertStringContainsString('--designify-heading-font-family: "Manrope", sans-serif;', $html);
+        $this->assertStringContainsString('data-button-style="outline"', $html);
+        $this->assertStringContainsString('data-button-shape="pill"', $html);
+    }
+
     public function test_animation_settings_are_validated_previewed_and_saved(): void
     {
         $this->actingAs(User::factory()->create(['root_admin' => true]));

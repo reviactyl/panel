@@ -36,8 +36,14 @@ const buttonClasses = ({ color, isSecondary, size }: Omit<Props, 'isLoading'>) =
             'hover:not-disabled:border-success hover:not-disabled:bg-success hover:not-disabled:text-on-success',
     );
 
-const ButtonStyle = ({ className, ...props }: ComponentProps) => (
-    <button data-panel-control className={classNames(buttonClasses(props), className)} {...props} />
+const ButtonStyle = ({ className, color, isSecondary, size, ...props }: ComponentProps) => (
+    <button
+        {...props}
+        data-panel-control
+        data-button-color={color ?? 'primary'}
+        data-button-secondary={isSecondary ? 'true' : 'false'}
+        className={classNames(buttonClasses({ color, isSecondary, size }), className)}
+    />
 );
 
 type ComponentProps = Omit<React.JSX.IntrinsicElements['button'], 'ref' | keyof Props> & Props;
@@ -55,8 +61,14 @@ const Button = ({ children, isLoading, ...props }: ComponentProps) => (
 
 type LinkProps = Omit<React.JSX.IntrinsicElements['a'], 'ref' | keyof Props> & Props;
 
-const LinkButton = ({ className, ...props }: LinkProps) => (
-    <a data-panel-control className={classNames(buttonClasses(props), className)} {...props} />
+const LinkButton = ({ className, color, isSecondary, size, ...props }: LinkProps) => (
+    <a
+        {...props}
+        data-panel-control
+        data-button-color={color ?? 'primary'}
+        data-button-secondary={isSecondary ? 'true' : 'false'}
+        className={classNames(buttonClasses({ color, isSecondary, size }), className)}
+    />
 );
 
 export { LinkButton, ButtonStyle };
