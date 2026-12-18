@@ -16,7 +16,7 @@ return [
     | change this value if you are not maintaining your own internal versions.
     */
 
-    'version' => '26.12.0',
+    'version' => 'canary',
 
     /*
     |--------------------------------------------------------------------------
