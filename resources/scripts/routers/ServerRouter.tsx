@@ -49,11 +49,12 @@ const NavItem = ({ route }: NavItemProps) => {
     const prepareFiles = (event: React.MouseEvent<HTMLAnchorElement>) => {
         if (
             uuid &&
+            params.id &&
             route.route === 'files/*' &&
             isNavigationPress(event) &&
             window.location.pathname !== event.currentTarget.pathname
         ) {
-            prepareRootDirectory(uuid);
+            prepareRootDirectory(params.id, uuid);
         }
     };
     const nestId = ServerContext.useStoreState((state) => state.server.data?.nestId);
@@ -388,6 +389,8 @@ export default function ServerRouter() {
                         </motion.div>
 
                         <div
+                            data-panel-route-content
+                            data-panel-route-transition={location.state?.panelRouteTransition ? '' : undefined}
                             className={`w-full flex-1 overflow-y-auto ${layoutType === 'modern' ? 'pb-24 lg:pb-0' : ''}`}
                         >
                             {!ready ? (
@@ -396,7 +399,7 @@ export default function ServerRouter() {
                                 ) : error ? (
                                     <ServerError message={error} />
                                 ) : (
-                                    <Spinner size='large' centered />
+                                    <Spinner size='large' centered className='panel-route-loading' />
                                 )
                             ) : (
                                 <>

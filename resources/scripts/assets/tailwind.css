@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import '../../css/panel-motion.css';
 
 @plugin "@tailwindcss/forms" {
     strategy: 'class';

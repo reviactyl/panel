@@ -54,6 +54,8 @@ return [
     'radius' => '15px',
     'allocationBlur' => true,
     'fontFamily' => 'Poppins',
+    'animationPreset' => 'fade',
+    'animationSpeed' => 'normal',
 
     'defaultTheme' => 'system',
     'disableAnimations' => false,

@@ -1,5 +1,5 @@
 import React, { ElementType, forwardRef, useMemo } from 'react';
-import { Menu, Transition } from '@headlessui/react';
+import { Menu } from '@headlessui/react';
 import styles from './style.module.css';
 import classNames from 'classnames';
 import DropdownItem from '@/reviactyl/elements/dropdown/DropdownItem';
@@ -35,18 +35,9 @@ const Dropdown = forwardRef<HTMLDivElement, Props>(({ as, children }, ref) => {
     return (
         <Menu as={as || 'div'} className={styles.menu} ref={ref}>
             {Button}
-            <Transition
-                enter={'transition duration-100 ease-out'}
-                enterFrom={'transition scale-95 opacity-0'}
-                enterTo={'transform scale-100 opacity-100'}
-                leave={'transition duration-75 ease-out'}
-                leaveFrom={'transform scale-100 opacity-100'}
-                leaveTo={'transform scale-95 opacity-0'}
-            >
-                <Menu.Items className={classNames(styles.items_container, 'w-56')}>
-                    <div className={'px-1 py-1'}>{items}</div>
-                </Menu.Items>
-            </Transition>
+            <Menu.Items transition data-panel-overlay className={classNames(styles.items_container, 'w-56')}>
+                <div className={'px-1 py-1'}>{items}</div>
+            </Menu.Items>
         </Menu>
     );
 });

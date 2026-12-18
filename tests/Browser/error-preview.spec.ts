@@ -52,6 +52,12 @@ for (const status of [403, 404, 500]) {
         };
         await send({ errors: { [status]: edits } });
         await expect(frame.locator('[data-designify-error-title]')).toHaveText(edits.title);
+        const content = frame.locator('[data-panel-page]');
+        await send({ animationPreset: 'slide', animationSpeed: 'slow' });
+        await expect(content).toHaveCSS('animation-duration', '0.3s');
+        await expect(root).toHaveAttribute('data-panel-motion', 'slide');
+        await send({ animationPreset: 'off' });
+        await expect(content).toHaveCSS('animation-name', 'none');
         await send({
             errors: { [status]: edits },
             color950L: '#f0e6d2',

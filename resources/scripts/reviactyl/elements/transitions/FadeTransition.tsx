@@ -23,10 +23,10 @@ function FadeTransition({ children, duration, ...props }: Props) {
     return (
         <Transition
             {...props}
-            enter={`ease-out ${enterDuration}`}
+            enter={`panel-motion-overlay ease-out ${enterDuration}`}
             enterFrom={'opacity-0'}
             enterTo={'opacity-100'}
-            leave={`ease-in ${exitDuration}`}
+            leave={`panel-motion-overlay ease-in ${exitDuration}`}
             leaveFrom={'opacity-100'}
             leaveTo={'opacity-0'}
         >

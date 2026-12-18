@@ -361,7 +361,7 @@ export default () => {
                 )}
             </ErrorBoundary>
             {!files ? (
-                <Spinner size={'large'} centered />
+                <Spinner size={'large'} centered className='panel-route-loading' />
             ) : (
                 <Card className='rounded-t-none! p-3!'>
                     {query && searchIncomplete && (

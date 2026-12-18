@@ -7,6 +7,8 @@ export interface DesignifySidebarButton {
 }
 
 export interface DesignifySettings {
+    animationPreset?: 'off' | 'fade' | 'slide' | 'scale';
+    animationSpeed?: 'fast' | 'normal' | 'slow';
     background?: string;
     backgroundScope?: 'page' | 'all';
     backgroundOverlay?: boolean;

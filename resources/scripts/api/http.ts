@@ -49,12 +49,16 @@ export const withHttpSessionTransition = async <T>(callback: () => Promise<T>): 
     }
 };
 
-const isBackgroundRequest = (url?: string): boolean =>
+const isBackgroundRequest = (url?: string, method?: string): boolean =>
     url?.endsWith('/resources') === true ||
     url?.endsWith('/resources/history') === true ||
     url?.endsWith('/subuser-preview/heartbeat') === true ||
     url?.endsWith('/alerts') === true ||
-    url?.includes('/api/client/alerts/') === true;
+    url?.includes('/api/client/alerts/') === true ||
+    (method === 'get' &&
+        (url === '/api/client/notifications' ||
+            url === '/api/client/extensions' ||
+            /^\/api\/client\/servers\/[^/]+\/websocket$/.test(url ?? '')));
 
 http.interceptors.request.use((req) => {
     const sessionSignal = sessionRequests.signal;
@@ -71,6 +75,8 @@ http.interceptors.request.use((req) => {
             finish = resolve;
         });
         activeRequests.add(done);
+        const progress = isBackgroundRequest(config.url, config.method) ? null : store.getActions().progress;
+        progress?.startContinuous();
         try {
             const reusable =
                 (config.method ?? 'get') === 'get' &&
@@ -101,6 +107,7 @@ http.interceptors.request.use((req) => {
             }
             return await adapter(config);
         } finally {
+            progress?.setComplete();
             activeRequests.delete(done);
             finish();
         }
@@ -110,26 +117,12 @@ http.interceptors.request.use((req) => {
         req.headers.set('X-Subuser-Preview', previewToken);
     }
 
-    if (!isBackgroundRequest(req.url)) {
-        store.getActions().progress.startContinuous();
-    }
-
     return req;
 });
 
 http.interceptors.response.use(
-    (resp) => {
-        if (!isBackgroundRequest(resp.config?.url ?? resp.request?.url)) {
-            store.getActions().progress.setComplete();
-        }
-
-        return resp;
-    },
+    (response) => response,
     (error) => {
-        if (!isBackgroundRequest(error.config?.url ?? error.request?.url)) {
-            store.getActions().progress.setComplete();
-        }
-
         if (error.response?.status === 401 && !window.location.pathname.startsWith('/auth')) {
             window.location.href = '/auth/login';
         }

@@ -21,7 +21,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 -->
 <!DOCTYPE html>
-<html>
+<html data-panel-motion="{{ $panelConfiguration['animationPreset'] }}" data-panel-motion-speed="{{ $panelConfiguration['animationSpeed'] }}">
 
 <head>
     <title>{{ config('app.name', 'Reviactyl') }}</title>

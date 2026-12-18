@@ -14,9 +14,9 @@ export const rawDataToSocialLogin = (data: any): SocialLogin => ({
     updatedAt: new Date(data.updated_at),
 });
 
-export default (): Promise<SocialLogin[]> => {
+export default (signal?: AbortSignal): Promise<SocialLogin[]> => {
     return new Promise((resolve, reject) => {
-        http.get('/api/client/account/social-logins')
+        http.get('/api/client/account/social-logins', signal ? { signal } : undefined)
             .then(({ data }) => resolve((data.data || []).map((d: any) => rawDataToSocialLogin(d.attributes))))
             .catch(reject);
     });

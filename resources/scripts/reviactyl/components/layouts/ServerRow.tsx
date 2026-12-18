@@ -1,8 +1,6 @@
-import { prepareServerPage } from '@/routers/pageData';
-import preloadServerConsole from '@/routers/preloadServerConsole';
 import React, { memo, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { prepareServer, type Server } from '@/api/server/getServer';
+import ServerLink from './ServerLink';
+import type { Server } from '@/api/server/getServer';
 import useServerResources from '@/plugins/useServerResources';
 import { bytesToString, ip, mbToBytes } from '@/lib/formatters';
 import Spinner from '@/reviactyl/elements/Spinner';
@@ -65,23 +63,7 @@ export default ({
                     }}
                 />
             )}
-            <Link
-                onClick={(event) => {
-                    if (
-                        !event.defaultPrevented &&
-                        event.button === 0 &&
-                        !event.metaKey &&
-                        !event.ctrlKey &&
-                        !event.shiftKey &&
-                        !event.altKey
-                    ) {
-                        prepareServer(server.id);
-                    }
-                }}
-                onMouseDown={prepareServerPage}
-                onPointerEnter={preloadServerConsole}
-                onFocus={preloadServerConsole}
-                onTouchStart={preloadServerConsole}
+            <ServerLink
                 ref={ref}
                 to={`/server/${server.id}`}
                 className={`group relative grid grid-cols-12 gap-4 overflow-hidden rounded-ui border border-gray-800 bg-gray-900 p-4 text-gray-200 no-underline ${
@@ -244,7 +226,7 @@ export default ({
                               : 'bg-yellow-500'
                     }`}
                 />
-            </Link>
+            </ServerLink>
         </React.Fragment>
     );
 };

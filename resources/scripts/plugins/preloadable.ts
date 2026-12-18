@@ -34,7 +34,9 @@ export default function preloadable(load: () => Promise<{ default: ComponentType
             };
         }, []);
         if (failure) throw failure.error;
-        return component ? createElement(component) : createElement(Spinner, { centered: true, size: 'large' });
+        return component
+            ? createElement(component)
+            : createElement(Spinner, { centered: true, size: 'large', className: 'panel-route-loading' });
     };
     return Object.assign(Prepared, { preload });
 }

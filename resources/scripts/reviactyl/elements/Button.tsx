@@ -37,7 +37,7 @@ const buttonClasses = ({ color, isSecondary, size }: Omit<Props, 'isLoading'>) =
     );
 
 const ButtonStyle = ({ className, ...props }: ComponentProps) => (
-    <button className={classNames(buttonClasses(props), className)} {...props} />
+    <button data-panel-control className={classNames(buttonClasses(props), className)} {...props} />
 );
 
 type ComponentProps = Omit<React.JSX.IntrinsicElements['button'], 'ref' | keyof Props> & Props;
@@ -56,7 +56,7 @@ const Button = ({ children, isLoading, ...props }: ComponentProps) => (
 type LinkProps = Omit<React.JSX.IntrinsicElements['a'], 'ref' | keyof Props> & Props;
 
 const LinkButton = ({ className, ...props }: LinkProps) => (
-    <a className={classNames(buttonClasses(props), className)} {...props} />
+    <a data-panel-control className={classNames(buttonClasses(props), className)} {...props} />
 );
 
 export { LinkButton, ButtonStyle };

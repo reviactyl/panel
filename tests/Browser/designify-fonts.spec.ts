@@ -94,6 +94,54 @@ for (const font of fonts) {
     });
 }
 
+test('preview replays the selected animation and honors reduced motion', async ({ page }) => {
+    await servePanel(page, 'Poppins');
+    await page.goto('http://panel.test/preview');
+    await page.waitForFunction(() => (window as unknown as { previewReady: boolean }).previewReady);
+    const preview = page.frameLocator('iframe[title="Panel preview"]');
+    const content = preview.locator('[data-panel-page]');
+    await expect(content).toHaveCSS('animation-name', 'panel-page-enter');
+    await content.evaluate((element) => {
+        element.addEventListener('animationstart', () => {
+            element.setAttribute('data-started-animation', getComputedStyle(element).animationDuration);
+        });
+    });
+
+    const changeMotion = (animationPreset: string, animationSpeed: string, disableAnimations = false) =>
+        page.evaluate(
+            (settings) => {
+                document
+                    .querySelector('iframe')!
+                    .contentWindow!.postMessage({ type: 'reviactyl:designify-preview', settings }, location.origin);
+            },
+            { animationPreset, animationSpeed, disableAnimations },
+        );
+
+    await changeMotion('slide', 'slow');
+    await expect(content).toHaveAttribute('data-started-animation', '0.3s');
+    await expect(content).toHaveCSS('--panel-motion-offset', '8px');
+    await changeMotion('slide', 'fast');
+    await expect(content).toHaveAttribute('data-started-animation', '0.11s');
+    await changeMotion('off', 'fast');
+    await expect(content).toHaveCSS('animation-name', 'none');
+
+    await changeMotion('slide', 'slow', true);
+    await expect(preview.locator('html')).toHaveAttribute('data-reduced-motion', '');
+    await expect(content).toHaveCSS('animation-name', 'none');
+    await changeMotion('slide', 'slow');
+    await expect(content).toHaveCSS('animation-name', 'panel-page-enter');
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await changeMotion('scale', 'slow');
+    await expect(preview.locator('html')).toHaveAttribute('data-panel-motion', 'scale');
+    await expect(content).toHaveCSS('animation-name', 'none');
+    expect(
+        await content.evaluate((element) =>
+            Number.parseFloat(getComputedStyle(element).getPropertyValue('--panel-motion-duration')),
+        ),
+    ).toBe(0);
+});
+
 test('live preview loads each selected family and reuses its stylesheet across switches', async ({ page }) => {
     const requests = await servePanel(page, 'Poppins');
     await page.goto('http://panel.test/preview');

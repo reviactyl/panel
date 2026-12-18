@@ -48,6 +48,153 @@ for (const path of ['/welcome.txt', '/nested/welcome.txt']) {
     });
 }
 
+test('dashboard opens the server with its notices in the first console frame', async ({ page }) => {
+    const url = process.env.FILE_EDITOR_DEMO_URL;
+    test.skip(!url, 'Requires an isolated Panel and Agent demo.');
+    await page.goto(`${url}/auth/login`);
+    await page.locator('input[name=username]').fill('demo-admin');
+    await page.locator('input[name=password]').fill('demo-admin');
+    await page.getByRole('button', { name: 'Login', exact: true }).click();
+    await page.waitForURL(`${url}/`);
+    const card = page.locator('#app a[href^="/server/"]').first();
+    await expect(card).toBeVisible();
+    const server = (await card.getAttribute('href'))!.replace(/\/$/, '').split('/').at(-1);
+    let release!: () => void;
+    let arrived!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    const request = new Promise<void>((resolve) => (arrived = resolve));
+    let directReads = 0;
+    await page.route(
+        (endpoint) =>
+            endpoint.pathname === '/api/client/page-data' &&
+            !!endpoint.searchParams.get('path')?.startsWith('/server/'),
+        async (route) => {
+            const response = await route.fetch();
+            arrived();
+            await held;
+            await route.fulfill({ response });
+        },
+    );
+    page.on('request', (request) => {
+        const path = new URL(request.url()).pathname;
+        if (path === `/api/client/servers/${server}`) directReads++;
+    });
+
+    const firstFrame = page.evaluate(
+        () =>
+            new Promise<boolean>((resolve) => {
+                const record = () => {
+                    if (!document.querySelector('.xterm')) {
+                        requestAnimationFrame(record);
+                        return;
+                    }
+                    resolve(
+                        [...document.querySelectorAll('[role=alert], [role=status]')].some((node) =>
+                            node.textContent.includes('Scheduled maintenance'),
+                        ),
+                    );
+                };
+                requestAnimationFrame(record);
+            }),
+    );
+    await card.click();
+    try {
+        await request;
+        await expect(page.getByRole('heading', { name: 'Your Servers' })).toBeVisible();
+        await expect(page.locator('[data-panel-progress]')).toBeVisible();
+        await expect(page).toHaveURL(`${url}/`);
+    } finally {
+        release();
+    }
+    await expect(page.locator('.xterm')).toBeVisible();
+    expect(await firstFrame).toBe(true);
+    await expect(page.locator('[data-panel-progress]')).toHaveCount(0);
+    expect(directReads).toBe(0);
+});
+
+test('the server sheet slides up and down over the dashboard while crossfading', async ({ page }) => {
+    const url = process.env.FILE_EDITOR_DEMO_URL;
+    test.skip(!url, 'Requires an isolated Panel and Agent demo.');
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.addInitScript(() => {
+        const start = document.startViewTransition.bind(document);
+        document.startViewTransition = (update) => {
+            const transition = start(update);
+            void transition.ready.then(
+                () => {
+                    const root = document.documentElement;
+                    const sample = () => {
+                        if (!root.matches(':active-view-transition')) return;
+                        const outgoing = getComputedStyle(root, '::view-transition-old(panel-route-content)');
+                        const incoming = getComputedStyle(root, '::view-transition-new(panel-route-content)');
+                        const outgoingOpacity = Number(outgoing.opacity);
+                        const incomingOpacity = Number(incoming.opacity);
+                        if (outgoingOpacity > 0 && outgoingOpacity < 1 && incomingOpacity > 0 && incomingOpacity < 1) {
+                            root.dataset.testCrossfade = 'running';
+                            const offset = (style: CSSStyleDeclaration) =>
+                                Number.parseFloat(style.translate.split(' ')[1] ?? '0');
+                            if (offset(incoming) > 0 && offset(outgoing) === 0) root.dataset.testSlide = 'up';
+                            if (offset(outgoing) > 0 && offset(incoming) === 0) root.dataset.testSlide = 'down';
+                            root.dataset.testHeadingAnimation = getComputedStyle(
+                                document.querySelector('[data-panel-page]')!,
+                            ).animationName;
+                        }
+                        requestAnimationFrame(sample);
+                    };
+                    sample();
+                },
+                () => undefined,
+            );
+            return transition;
+        };
+    });
+    await page.goto(`${url}/auth/login`);
+    await page.locator('input[name=username]').fill('demo-admin');
+    await page.locator('input[name=password]').fill('demo-admin');
+    await page.getByRole('button', { name: 'Login', exact: true }).click();
+    await page.waitForURL(`${url}/`);
+    await page.evaluate(() => {
+        document.documentElement.dataset.panelMotion = 'slide';
+    });
+    const card = page.locator('#app a[href^="/server/"]').first();
+    const logo = page
+        .locator('a[href="/"]:visible')
+        .filter({ has: page.locator('img') })
+        .first();
+    const home = page.locator('[data-mobile-bottom-bar] a[href="/"]');
+    const expectCrossfade = async (direction: 'up' | 'down') => {
+        await expect(page.locator('html')).toHaveAttribute('data-test-crossfade', 'running');
+        await expect(page.locator('html')).toHaveAttribute('data-test-slide', direction);
+        await expect(page.locator('html')).toHaveAttribute('data-test-heading-animation', 'none');
+        await expect(page.locator('html:active-view-transition')).toHaveCount(0);
+        await expect(page.locator('[data-panel-route-content] [data-panel-page]').first()).toHaveCSS(
+            'animation-name',
+            'none',
+        );
+        await page.evaluate(() => {
+            delete document.documentElement.dataset.testCrossfade;
+            delete document.documentElement.dataset.testSlide;
+            delete document.documentElement.dataset.testHeadingAnimation;
+        });
+    };
+
+    await card.click();
+    await expectCrossfade('up');
+    await expect(page.locator('.xterm')).toBeVisible();
+    await logo.click();
+    await expectCrossfade('down');
+    await expect(page).toHaveURL(`${url}/`);
+    await expect(card).toBeVisible();
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await card.click();
+    await expectCrossfade('up');
+    await home.click();
+    await expectCrossfade('down');
+    await expect(page).toHaveURL(`${url}/`);
+    await expect(card).toBeVisible();
+});
+
 test('opening and closing a file keeps the file pages visible', async ({ page }) => {
     const url = process.env.FILE_EDITOR_DEMO_URL;
     test.skip(!url, 'Requires an isolated Panel and Agent demo.');
@@ -205,9 +352,11 @@ for (const editor of ['cm', 'mo']) {
         await page.locator(`a[href="/server/${server.attributes.identifier}/startup"]`).first().click();
         await expect(text()).toContainText(draft);
         await expect.poll(() => dialogs.length).toBe(2);
-        await page.goBack();
-        await expect(text()).toContainText(draft);
+        const editorUrl = page.url();
+        await page.evaluate(() => window.history.back());
         await expect.poll(() => dialogs.length).toBe(3);
+        await expect(page).toHaveURL(editorUrl);
+        await expect(text()).toContainText(draft);
         await page.evaluate(() => window.location.reload());
         await expect(text()).toContainText(draft);
         await expect.poll(() => dialogs).toEqual(['confirm', 'confirm', 'confirm', 'beforeunload']);

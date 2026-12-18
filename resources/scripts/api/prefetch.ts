@@ -20,6 +20,7 @@ declare global {
 export const PREFETCH_MAX_AGE = 20_000;
 
 let pendingPageData: Promise<void> | undefined;
+let trackedPageData: Promise<Record<string, string> | undefined> | undefined;
 const PAGE_DATA_WAIT = 4_000;
 
 export const prefetchKey = (url: string): string | null => {
@@ -63,6 +64,7 @@ export const clearPrefetched = () => {
     delete window.__REVIACTYL_PREFETCH__;
     delete window.__REVIACTYL_PREFETCH_SERVER__;
     pendingPageData = undefined;
+    trackedPageData = undefined;
 };
 
 export const takePrefetchedCovering = (
@@ -131,6 +133,8 @@ export const seedPrefetched = (responses: Record<string, string>) => {
  * reuse its answers instead of each asking the panel separately.
  */
 export const trackPageData = (request: Promise<Record<string, string> | undefined>) => {
+    if (trackedPageData === request) return;
+    trackedPageData = request;
     const pending: Promise<void> = request
         .then((responses) => {
             if (responses && pendingPageData === pending) seedPrefetched(responses);

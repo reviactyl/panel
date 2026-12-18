@@ -2,28 +2,19 @@ import { useRef, useState } from 'react';
 import useSWR from 'swr';
 import { useTranslation } from 'react-i18next';
 import http from '@/api/http';
-
-interface NotificationCategory {
-    category: string;
-    database: boolean;
-    email: boolean;
-    emailAvailable: boolean;
-}
-
-interface NotificationSettings {
-    categories: NotificationCategory[];
-}
-
-const endpoint = '/api/client/account/notifications';
-
-const fetcher = async (): Promise<NotificationSettings> => (await http.get(endpoint)).data;
+import getNotificationSettings, {
+    notificationSettingsEndpoint,
+    type NotificationCategory,
+} from '@/api/account/getNotificationSettings';
 
 const inputClassName =
     'h-4 w-4 rounded border-gray-600 bg-gray-800 text-reviactyl focus:ring-2 focus:ring-reviactyl/60 focus:ring-offset-2 focus:ring-offset-gray-900';
 
-const AccountNotificationSettings = () => {
+const AccountNotificationSettings = ({ preloaded = false }: { preloaded?: boolean }) => {
     const { t } = useTranslation('notifications');
-    const { data, error, mutate } = useSWR<NotificationSettings>(endpoint, fetcher);
+    const { data, error, mutate } = useSWR(notificationSettingsEndpoint, () => getNotificationSettings(), {
+        revalidateOnMount: !preloaded,
+    });
     const saving = useRef(false);
     const [busy, setBusy] = useState(false);
     const [failedChange, setFailedChange] = useState<NotificationCategory | null>(null);
@@ -41,7 +32,7 @@ const AccountNotificationSettings = () => {
         try {
             await mutate(
                 async () => {
-                    const { data: saved } = await http.put(endpoint, {
+                    const { data: saved } = await http.put(notificationSettingsEndpoint, {
                         category: category.category,
                         database: category.database,
                         email: category.email,

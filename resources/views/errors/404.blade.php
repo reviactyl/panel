@@ -20,7 +20,7 @@
         <img data-designify-error-image @if($panelConfiguration['errors'][404]['image']) src="{{ $panelConfiguration['errors'][404]['image'] }}" @endif alt="404" class="mx-auto max-h-64 object-contain mb-8 {{ $panelConfiguration['errors'][404]['image'] ? '' : 'hidden' }}">
         <div data-designify-error-code class="text-9xl font-bold opacity-10 absolute inset-0 items-center justify-center pointer-events-none select-none {{ $panelConfiguration['errors'][404]['image'] ? 'hidden' : 'flex' }}">404</div>
 
-        <div class="relative z-10 space-y-4">
+        <div data-panel-page class="relative z-10 space-y-4">
             <h1 data-designify-error-title class="text-4xl md:text-5xl font-bold tracking-tight">
                 {{ config('designify.errors.404.title') ?? 'Page Not Found' }}
             </h1>
@@ -30,7 +30,7 @@
         </div>
 
         <div class="pt-4">
-            <a data-designify-error-button href="/" class="inline-flex items-center px-8 py-3 rounded-xl font-semibold text-[var(--error-on-accent)] accent-bg hover:opacity-90 transition-all focus:ring-4 accent-ring outline-none">
+            <a data-panel-control data-designify-error-button href="/" class="inline-flex items-center px-8 py-3 rounded-xl font-semibold text-[var(--error-on-accent)] accent-bg hover:opacity-90 transition-all focus:ring-4 accent-ring outline-none">
                 {{ config('designify.errors.404.button') ?? 'Back to Dashboard' }}
             </a>
         </div>

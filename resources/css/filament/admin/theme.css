@@ -1,5 +1,6 @@
 @import '../../../../vendor/filament/filament/resources/css/theme.css';
 @import './designify.css';
+@import '../../panel-motion.css';
 
 @source '../../../../app/Filament/**/*';
 @source '../../../../resources/views/**/*';

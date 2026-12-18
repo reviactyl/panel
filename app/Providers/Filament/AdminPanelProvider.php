@@ -32,6 +32,7 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->spa(fn (): bool => ! request()->routeIs('filament.admin.pages.designify'))
             ->spaUrlExceptions(fn (): array => [route('filament.admin.pages.designify')])
+            ->bootUsing(fn () => config(['livewire.navigate.show_progress_bar' => false]))
             ->viteTheme('resources/css/filament/admin/theme.css')
             ->homeUrl('/admin')
             ->brandLogo(config('app.logo', '/reviactyl/logo.png'))
@@ -47,6 +48,7 @@ class AdminPanelProvider extends PanelProvider
                 Js::make('admin-session-expired', resource_path('js/filament/admin-session-expired.js')),
             ])
             ->breadcrumbs(false)
+            ->renderHook(PanelsRenderHook::BODY_START, fn () => view('filament.components.panel-motion'))
             ->renderHook(
                 PanelsRenderHook::BODY_END,
                 fn () => Blade::render('

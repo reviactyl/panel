@@ -82,6 +82,17 @@ describe('historical metrics background requests', () => {
         expect(progress.startContinuous).toHaveBeenCalledOnce();
         expect(progress.setComplete).toHaveBeenCalledOnce();
     });
+
+    it.each(['/api/client/notifications', '/api/client/extensions', '/api/client/servers/example/websocket'])(
+        'keeps asynchronous reads to %s out of the progress bar',
+        async (url) => {
+            await http.get(url, {
+                adapter: async (config) => ({ config, status: 200, statusText: 'OK', headers: {}, data: {} }),
+            });
+            expect(progress.startContinuous).not.toHaveBeenCalled();
+            expect(progress.setComplete).not.toHaveBeenCalled();
+        },
+    );
 });
 
 describe('HTTP session transition', () => {
@@ -378,6 +389,18 @@ describe('page data loaded for a navigation', () => {
     it('discards page data that arrives after a session change', async () => {
         trackPageData(Promise.resolve({ '/api/client/eggs': '{"source":"old"}' }));
         resetHttpSession();
+        await expect(http.get('/api/client/eggs', { adapter: network })).resolves.toMatchObject({
+            data: { source: 'network' },
+        });
+    });
+
+    it('does not refill consumed page data when navigation observes the same request again', async () => {
+        const page = Promise.resolve({ '/api/client/eggs': '{"source":"page-data"}' });
+        trackPageData(page);
+        await expect(http.get('/api/client/eggs', { adapter: network })).resolves.toMatchObject({
+            data: { source: 'page-data' },
+        });
+        trackPageData(page);
         await expect(http.get('/api/client/eggs', { adapter: network })).resolves.toMatchObject({
             data: { source: 'network' },
         });

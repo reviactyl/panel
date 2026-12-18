@@ -18,6 +18,35 @@ use Tests\Integration\IntegrationTestCase;
 
 class DesignifyTest extends IntegrationTestCase
 {
+    public function test_animation_settings_are_validated_previewed_and_saved(): void
+    {
+        $this->actingAs(User::factory()->create(['root_admin' => true]));
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+
+        $page = Livewire::test(Designify::class)
+            ->assertSet('data.designify:animationPreset', 'fade')
+            ->assertSet('data.designify:animationSpeed', 'normal')
+            ->set('data.designify:animationPreset', 'slide')
+            ->set('data.designify:animationSpeed', 'slow')
+            ->assertDispatched('designify-preview-updated', fn ($name, $params) => $params['settings']['animationPreset'] === 'slide'
+                && $params['settings']['animationSpeed'] === 'slow')
+            ->call('save')->assertHasNoErrors();
+
+        $page->set('data.designify:animationPreset', 'off')
+            ->set('data.designify:animationSpeed', 'invalid')
+            ->call('save')->assertHasErrors(['data.designify:animationSpeed']);
+
+        Livewire::test(Designify::class)
+            ->assertSet('data.designify:animationPreset', 'slide')
+            ->assertSet('data.designify:animationSpeed', 'slow');
+
+        config(['designify.animationPreset' => 'slide', 'designify.animationSpeed' => 'slow']);
+        app()->forgetInstance(DesignifyComposer::class);
+        $this->get('/')->assertOk()
+            ->assertSee('data-panel-motion="slide"', false)
+            ->assertSee('data-panel-motion-speed="slow"', false);
+    }
+
     public function test_legacy_image_paths_preview_and_render_after_saving(): void
     {
         $this->actingAs(User::factory()->create(['root_admin' => true]));

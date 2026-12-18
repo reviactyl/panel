@@ -3,7 +3,8 @@ import UpdatePasswordForm from '@/components/dashboard/forms/UpdatePasswordForm'
 import UpdateEmailAddressForm from '@/components/dashboard/forms/UpdateEmailAddressForm';
 import ConfigureTwoFactorForm from '@/components/dashboard/forms/ConfigureTwoFactorForm';
 import MessageBox from '@/components/MessageBox';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useRouteLoaderData } from 'react-router-dom';
+import type { PanelRouteData } from '@/routers/loadRouter';
 import AccountContentBlock from '@/components/dashboard/AccountContentBlock';
 import Card from '@/reviactyl/ui/Card';
 import Gravatar from '@/reviactyl/ui/Avatar';
@@ -32,6 +33,7 @@ import { FaBell, FaBrush, FaEnvelope, FaLock, FaShield } from 'react-icons/fa6';
 export default () => {
     const { t } = useTranslation('dashboard/account');
     const { state } = useLocation();
+    const overview = useRouteLoaderData<PanelRouteData | null>('panel')?.accountOverview;
     const nameFirst = useStoreState((state) => state.user.data?.name_first);
     const nameLast = useStoreState((state) => state.user.data?.name_last);
     const adminAccess = useStoreState((state) => state.user.data!.adminAccess);
@@ -125,16 +127,16 @@ export default () => {
                 </div>
                 <div className={'flex flex-col gap-4'}>
                     <ExtensionSlot name='account:overview:column2:start' />
-                    <SocialLoginsContainer />
+                    <SocialLoginsContainer initialLogins={overview?.socialLogins} />
                     <TitledGreyBox icon={FaBell} title={t('notifications:title', 'Notifications')}>
-                        <AccountNotificationSettings />
+                        <AccountNotificationSettings preloaded={overview?.notificationsPreloaded} />
                     </TitledGreyBox>
                     <ExtensionSlot name='account:overview:column2:middle' />
                     <TitledGreyBox icon={FaEnvelope} title={t('overview.update-email')} showFlashes={'account:email'}>
                         <UpdateEmailAddressForm />
                     </TitledGreyBox>
                     <TitledGreyBox icon={FaBrush} title={t('overview.customization')}>
-                        <LanguageSwitcher />
+                        <LanguageSwitcher initialLanguages={overview?.languages} />
                         <ThemeToggle />
                         <FileEditorSwitcher />
                         <ArchiveFormatSwitcher />

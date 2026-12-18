@@ -8,24 +8,25 @@ import { ApplicationStore } from '@/state';
 import getLanguageList, { type LanguageInfo } from '@/api/getLanguageList';
 import { applyDocumentDirection } from '@/lib/rtl';
 
-const LanguageSwitcher = () => {
+const LanguageSwitcher = ({ initialLanguages }: { initialLanguages?: Record<string, LanguageInfo> }) => {
     const id = useId();
     const { t } = useTranslation('dashboard/account');
     const user = useStoreState((state: ApplicationStore) => state.user.data);
     const serverLocale = useStoreState((state: any) => state.settings.data?.locale || 'en');
     const savePreference = useAccountPreference();
-    const [languages, setLanguages] = useState<Record<string, LanguageInfo>>({});
+    const [languages, setLanguages] = useState<Record<string, LanguageInfo>>(initialLanguages ?? {});
     const [pendingLang, setPendingLang] = useState<string | null>(null);
     const requestGeneration = useRef(0);
     const currentLang = pendingLang ?? (user?.language && user.language !== 'geo' ? user.language : serverLocale);
 
     useEffect(() => {
+        if (initialLanguages) return;
         let active = true;
         void getLanguageList().then((langs) => active && setLanguages(langs));
         return () => {
             active = false;
         };
-    }, []);
+    }, [initialLanguages]);
 
     const handleChange = async (e: React.ChangeEvent<HTMLSelectElement>) => {
         const newLang = e.target.value;

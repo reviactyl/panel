@@ -52,15 +52,14 @@ describe('page data on navigation', () => {
         expect(http.get).toHaveBeenCalledOnce();
     });
 
-    it('asks once when entering the dashboard or another server', () => {
+    it('asks once when entering a server and leaves dashboard fetching to the loader', () => {
         go('/?page=2');
         go('/');
         go('/server/abc');
         go('/server/abc/files');
         go('/server/def/files');
 
-        expect(vi.mocked(http.get).mock.calls.map(([, config]) => (config as any).params)).toEqual([
-            { path: '/', page: 2 },
+        expect(vi.mocked(http.get).mock.calls.map(([, config]) => config?.params)).toEqual([
             { path: '/server/abc' },
             { path: '/server/def/files' },
         ]);
@@ -69,7 +68,7 @@ describe('page data on navigation', () => {
     it('does nothing for other pages, signed out, or during a subuser preview', () => {
         go('/account/api');
         state.user = null;
-        go('/');
+        go('/server/signed-out');
         state.user = { uuid: 'user' };
         go('/account');
         sessionStorage.setItem('reviactyl:subuser-preview-token', 'token');
@@ -80,10 +79,10 @@ describe('page data on navigation', () => {
 
     it('asks again after a failed request instead of reusing it', async () => {
         vi.mocked(http.get).mockRejectedValueOnce(new Error('cancelled'));
-        go('/');
+        go('/server/retry');
         await new Promise((done) => setTimeout(done, 0));
         go('/account');
-        go('/');
+        go('/server/retry');
 
         expect(http.get).toHaveBeenCalledTimes(2);
     });
