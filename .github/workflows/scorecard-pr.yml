@@ -3,7 +3,7 @@ name: OpenSSF Scorecard PR report
 on:
   pull_request:
     branches:
-      - develop
+      - 26.0-develop
 
 permissions: {}
 

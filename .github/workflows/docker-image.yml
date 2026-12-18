@@ -3,7 +3,7 @@ name: Docker
 on:
   push:
     branches:
-      - develop
+      - 26.0-develop
   release:
     types:
       - published

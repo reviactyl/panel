@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - develop
+      - 26.0-develop
     paths:
       - .github/workflows/database-image-mirror.yml
       - .github/scripts/database_images.py
@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   mirror:
-    if: github.repository == 'reviactyl/panel' && github.ref == 'refs/heads/develop'
+    if: github.repository == 'reviactyl/panel' && github.ref == 'refs/heads/26.0-develop'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:

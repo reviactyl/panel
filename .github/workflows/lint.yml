@@ -3,7 +3,7 @@ name: Lint
 on:
   pull_request:
     branches:
-      - "develop"
+      - "26.0-develop"
 
 permissions: {}
 
