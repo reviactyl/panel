@@ -9,6 +9,7 @@ use App\Http\Requests\Api\Client\ClientApiRequest;
 use App\Models\Permission;
 use App\Models\Server;
 use App\Services\Helpers\ServerResourceUsageService;
+use App\Services\Http\InternalApiRequests;
 use App\Services\Nodes\NodeJWTService;
 use App\Services\Servers\GetUserPermissionsService;
 use App\Services\Subusers\SubuserPreviewContext;
@@ -71,12 +72,18 @@ class WebsocketController extends ClientApiController
 
         $socket = Str::replace(['https://', 'http://'], ['wss://', 'ws://'], $node->getConnectionAddress());
 
+        $preview = [];
+        if ($server->status === null && ! $server->transfer && ! $request->attributes->has(SubuserPreviewContext::class)) {
+            $page = $request->attributes->get(InternalApiRequests::class);
+            $preview = is_string($page) && preg_match('#^server/[^/]+$#', $page)
+                ? $this->usage->initialConsolePreview($server)
+                : $this->usage->cachedConsolePreview($server);
+        }
+
         return new JsonResponse([
             'data' => [
                 'token' => $token->toString(),
-                'console_preview' => $server->status === null && ! $server->transfer && ! $request->attributes->has(SubuserPreviewContext::class)
-                    ? $this->usage->cachedConsolePreview($server)
-                    : [],
+                'console_preview' => $preview,
                 'socket' => $socket.sprintf('/api/servers/%s/ws', $server->uuid),
             ],
         ]);

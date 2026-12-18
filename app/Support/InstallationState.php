@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use Illuminate\Database\Migrations\DatabaseMigrationRepository;
 use Illuminate\Database\Migrations\Migrator;
 
 class InstallationState
@@ -20,6 +21,11 @@ class InstallationState
             return false;
         }
 
-        return count($this->migrator->getRepository()->getRan()) > 0;
+        // An empty migration table has no batch. Avoid sorting and loading the full history.
+        $repository = $this->migrator->getRepository();
+
+        return $repository instanceof DatabaseMigrationRepository
+            ? $repository->getLastBatchNumber() !== null
+            : $repository->getRan() !== [];
     }
 }

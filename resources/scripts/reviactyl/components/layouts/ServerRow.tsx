@@ -1,3 +1,4 @@
+import { prepareServerPage } from '@/routers/pageData';
 import preloadServerConsole from '@/routers/preloadServerConsole';
 import React, { memo, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -77,6 +78,7 @@ export default ({
                         prepareServer(server.id);
                     }
                 }}
+                onMouseDown={prepareServerPage}
                 onPointerEnter={preloadServerConsole}
                 onFocus={preloadServerConsole}
                 onTouchStart={preloadServerConsole}

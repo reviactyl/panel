@@ -6,7 +6,6 @@ import { useStoreState } from 'easy-peasy';
 import useAccountPreference from '@/plugins/useAccountPreference';
 import { ApplicationStore } from '@/state';
 import getLanguageList, { type LanguageInfo } from '@/api/getLanguageList';
-import 'flag-icons/css/flag-icons.min.css';
 
 const NavbarLanguageSwitcher = () => {
     const { t } = useTranslation('dashboard/account');

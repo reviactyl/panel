@@ -2,9 +2,16 @@
 
 namespace Tests\Integration\Http;
 
+use App\Models\Permission;
 use App\Models\User;
+use App\Repositories\Agent\DaemonFileRepository;
+use App\Repositories\Agent\DaemonServerRepository;
 use App\Services\Helpers\GeoIPService;
+use GuzzleHttp\Exception\TransferException;
+use GuzzleHttp\Promise\Create;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\TestWith;
 
 class InitialApiResponsesTest extends HttpTestCase
 {
@@ -33,6 +40,20 @@ class InitialApiResponsesTest extends HttpTestCase
         }
     }
 
+    public function test_embedded_requests_share_only_the_current_pages_installation_check(): void
+    {
+        [$user] = $this->generateTestAccount();
+        $this->actingAs($user);
+        DB::enableQueryLog();
+        foreach (['/', '/account'] as $path) {
+            DB::flushQueryLog();
+            $this->get($path)->assertOk();
+            $checks = array_filter(DB::getQueryLog(), fn ($query) => preg_match('/from [`"]?migrations[`"]?/i', $query['query']));
+            $this->assertCount(1, $checks);
+        }
+        DB::disableQueryLog();
+    }
+
     public function test_dashboard_embeds_its_api_responses_exactly_as_the_api_returns_them(): void
     {
         [$user, $server] = $this->generateTestAccount();
@@ -51,10 +72,108 @@ class InitialApiResponsesTest extends HttpTestCase
         $this->assertMatchesApi($user, $embedded);
     }
 
-    public function test_server_pages_embed_the_server_and_its_alerts(): void
+    public function test_direct_console_fetches_authorized_history_once_and_reuses_it(): void
+    {
+        [$user, $server] = $this->generateTestAccount();
+        $repository = $this->mock(DaemonServerRepository::class);
+        $repository->shouldReceive('setServer')->andReturnSelf();
+        $repository->shouldReceive('getDetailsAsync')->once()->with(null, 0.035)
+            ->andReturn(Create::promiseFor(['state' => 'running', 'console_preview' => ['first line']]));
+
+        $uri = "/api/client/servers/{$server->uuid}/websocket";
+        $embedded = $this->embedded($this->actingAs($user)->get("/server/{$server->uuidShort}"));
+        $this->assertSame(['first line'], json_decode($embedded[$uri], true)['data']['console_preview']);
+        $this->getJson($uri)->assertOk()->assertJsonPath('data.console_preview', ['first line']);
+    }
+
+    public function test_missing_preview_does_not_prevent_a_socket_connection(): void
+    {
+        [$user, $server] = $this->generateTestAccount();
+        $repository = $this->mock(DaemonServerRepository::class);
+        $repository->shouldReceive('setServer')->andReturnSelf();
+        $repository->shouldReceive('getDetailsAsync')->once()->with(null, 0.035)
+            ->andReturn(Create::rejectionFor(new TransferException('timeout')));
+
+        $embedded = $this->embedded($this->actingAs($user)->get("/server/{$server->uuidShort}"));
+        $data = json_decode($embedded["/api/client/servers/{$server->uuid}/websocket"], true)['data'];
+        $this->assertSame([], $data['console_preview']);
+        $this->assertNotEmpty($data['token']);
+    }
+
+    public function test_direct_console_requires_socket_permission_before_reading_history(): void
+    {
+        [$user, $server] = $this->generateTestAccount([Permission::ACTION_FILE_READ]);
+        $this->mock(DaemonServerRepository::class)->shouldNotReceive('getDetailsAsync');
+        $embedded = $this->embedded($this->actingAs($user)->get("/server/{$server->uuidShort}"));
+        $this->assertArrayNotHasKey("/api/client/servers/{$server->uuid}/websocket", $embedded);
+    }
+
+    #[TestWith(['schedules', 'schedules?include%5B%5D=tasks', Permission::ACTION_SCHEDULE_READ])]
+    #[TestWith(['backups', 'backups?page=1', Permission::ACTION_BACKUP_READ])]
+    #[TestWith(['schedules', 'schedules?include%5B%5D=tasks', null])]
+    #[TestWith(['backups', 'backups?page=1', null])]
+    public function test_embedded_server_lists_respect_the_screen_and_permission(string $screen, string $endpoint, ?string $permission): void
+    {
+        [$user, $server] = $this->generateTestAccount([$permission ?? Permission::ACTION_FILE_READ]);
+        $uri = "/api/client/servers/{$server->uuid}/{$endpoint}";
+        $embedded = $this->embedded($this->actingAs($user)->get("/server/{$server->uuidShort}/{$screen}"));
+        if ($permission === null) {
+            $this->assertArrayNotHasKey($uri, $embedded);
+
+            return;
+        }
+
+        $this->assertArrayHasKey($uri, $embedded);
+        $this->assertMatchesApi($user, [$uri => $embedded[$uri]]);
+    }
+
+    public function test_files_page_embeds_a_small_authorized_listing_and_filters_the_recycle_bin(): void
+    {
+        [$user, $server] = $this->generateTestAccount([Permission::ACTION_FILE_READ]);
+        $repository = $this->mock(DaemonFileRepository::class);
+        $repository->shouldReceive('setServer')->andReturnSelf();
+        $repository->shouldReceive('getDirectory')->once()->with('/', 0.035)
+            ->andReturn([['name' => 'welcome.txt'], ['name' => '.recycle-bin']]);
+
+        DB::enableQueryLog();
+        $embedded = $this->embedded($this->actingAs($user)->get("/server/{$server->uuidShort}/files"));
+        $bindings = array_filter(DB::getQueryLog(), fn ($query) => preg_match('/from [`"]?servers[`"]? where [`"]?uuid(Short)?[`"]? =/i', $query['query']));
+        DB::disableQueryLog();
+        $this->assertCount(1, $bindings);
+        $listing = json_decode($embedded["/api/client/servers/{$server->uuidShort}/files/list?directory=%2F"], true);
+        $this->assertCount(1, $listing['data']);
+        $this->assertSame('welcome.txt', $listing['data'][0]['attributes']['name']);
+    }
+
+    public function test_files_page_skips_agent_without_list_permission(): void
+    {
+        [$user, $server] = $this->generateTestAccount([Permission::ACTION_WEBSOCKET_CONNECT]);
+        $this->mock(DaemonFileRepository::class)->shouldNotReceive('getDirectory');
+        $embedded = $this->embedded($this->actingAs($user)->get("/server/{$server->uuidShort}/files"));
+        $this->assertArrayNotHasKey("/api/client/servers/{$server->uuidShort}/files/list?directory=%2F", $embedded);
+    }
+
+    public function test_large_directories_are_left_to_the_regular_api(): void
+    {
+        [$user, $server] = $this->generateTestAccount();
+        $repository = $this->mock(DaemonFileRepository::class);
+        $repository->shouldReceive('setServer')->andReturnSelf();
+        $items = array_fill(0, 101, ['name' => 'file.txt']);
+        $repository->shouldReceive('getDirectory')->once()->with('/', 0.035)->andReturn($items);
+        $repository->shouldReceive('getDirectory')->once()->with('/')->andReturn($items);
+        $uri = "/api/client/servers/{$server->uuidShort}/files/list?directory=%2F";
+        $embedded = $this->embedded($this->actingAs($user)->get("/server/{$server->uuidShort}/files"));
+        $this->assertArrayNotHasKey($uri, $embedded);
+        $this->getJson($uri)->assertOk()->assertJsonCount(101, 'data');
+    }
+
+    public function test_files_page_still_embeds_server_and_alerts_when_agent_times_out(): void
     {
         [$user, $server] = $this->generateTestAccount();
 
+        $repository = $this->mock(DaemonFileRepository::class);
+        $repository->shouldReceive('setServer')->andReturnSelf();
+        $repository->shouldReceive('getDirectory')->once()->with('/', 0.035)->andThrow(new \RuntimeException('timeout'));
         $embedded = $this->apiOnly($this->embedded($this->actingAs($user)->get("/server/{$server->uuidShort}/files")));
 
         $websocket = "/api/client/servers/{$server->uuid}/websocket";

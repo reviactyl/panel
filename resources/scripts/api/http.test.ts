@@ -363,6 +363,26 @@ describe('page data loaded for a navigation', () => {
         expect(network).not.toHaveBeenCalled();
     });
 
+    it('starts independent reads while page data is still in flight', async () => {
+        let finish!: () => void;
+        trackPageData(new Promise((resolve) => (finish = () => resolve({}))));
+        try {
+            const request = http.get('/api/client/servers/abc/files/list', { adapter: network });
+            await vi.waitFor(() => expect(network).toHaveBeenCalledOnce(), { timeout: 300 });
+            await request;
+        } finally {
+            finish();
+        }
+    });
+
+    it('discards page data that arrives after a session change', async () => {
+        trackPageData(Promise.resolve({ '/api/client/eggs': '{"source":"old"}' }));
+        resetHttpSession();
+        await expect(http.get('/api/client/eggs', { adapter: network })).resolves.toMatchObject({
+            data: { source: 'network' },
+        });
+    });
+
     it('falls back to the network for anything it did not include, or when it fails', async () => {
         trackPageData(Promise.resolve({ '/api/client/eggs': '{}' }));
         await expect(http.get('/api/client/extensions', { adapter: network })).resolves.toMatchObject({

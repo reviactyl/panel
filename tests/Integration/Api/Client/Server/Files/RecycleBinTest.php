@@ -525,7 +525,8 @@ class RecycleBinTest extends ClientApiIntegrationTestCase
     {
         [$user, $server] = $this->generateTestAccount();
         $url = $this->link($server, '/files/recycle-bin');
-        $this->actingAs($user)->getJson($url)->assertJsonPath('data', []);
+        $this->actingAs($user)->getJson($url)->assertJsonPath('data', [])->assertJsonPath('size', 0);
+        $this->assertSame([], $this->directoryReads);
         $this->postJson($this->link($server, '/files/delete'), ['root' => '/', 'files' => ['folder']])->assertNoContent();
         $id = $this->getJson($url)->assertJsonPath('size', null)->json('data.0.id');
         $this->postJson($url.'/restore', ['id' => $id, 'path' => 'file.txt'])->assertNoContent();

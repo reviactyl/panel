@@ -1,3 +1,4 @@
+import { prepareServerPage } from '@/routers/pageData';
 import preloadServerConsole from '@/routers/preloadServerConsole';
 import React, { useState } from 'react';
 import { FaFloppyDisk, FaGlobe, FaMemory, FaMicrochip, FaTriangleExclamation } from 'react-icons/fa6';
@@ -88,6 +89,7 @@ export default ({
                         prepareServer(server.id);
                     }
                 }}
+                onMouseDown={prepareServerPage}
                 onPointerEnter={preloadServerConsole}
                 onFocus={preloadServerConsole}
                 onTouchStart={preloadServerConsole}

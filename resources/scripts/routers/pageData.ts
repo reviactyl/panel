@@ -1,3 +1,4 @@
+import type { MouseEvent } from 'react';
 import type { createBrowserRouter } from 'react-router-dom';
 import http from '@/api/http';
 import { prefetchGeneration, trackPageData } from '@/api/prefetch';
@@ -43,6 +44,19 @@ export const requestPageData = (
     last = { key, at: Date.now(), request };
 
     return request;
+};
+
+export const isNavigationPress = (event: MouseEvent<HTMLAnchorElement>) =>
+    event.button === 0 &&
+    !event.defaultPrevented &&
+    !event.metaKey &&
+    !event.ctrlKey &&
+    !event.altKey &&
+    !event.shiftKey &&
+    !(event.target instanceof Element && event.target.closest('button, [role="button"], input'));
+
+export const prepareServerPage = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (isNavigationPress(event)) void requestPageData(event.currentTarget.pathname)?.catch(() => undefined);
 };
 
 /**

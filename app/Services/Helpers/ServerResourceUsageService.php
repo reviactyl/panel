@@ -2,8 +2,10 @@
 
 namespace App\Services\Helpers;
 
+use App\Exceptions\Http\Connection\DaemonConnectionException;
 use App\Models\Server;
 use App\Repositories\Agent\DaemonServerRepository;
+use GuzzleHttp\Exception\TransferException;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Promise\Utils;
 use Illuminate\Cache\Lock;
@@ -21,6 +23,26 @@ class ServerResourceUsageService
     public function cachedConsolePreview(Server $server): array
     {
         return $this->cache->get($this->previewKey($server), []);
+    }
+
+    /**
+     * Direct console visits have no preceding dashboard poll. Give a nearby Agent
+     * a short opportunity to return history without holding up socket startup.
+     */
+    public function initialConsolePreview(Server $server): array
+    {
+        if ($lines = $this->cachedConsolePreview($server)) {
+            return $lines;
+        }
+
+        try {
+            $details = $this->repository->setServer($server)->getDetailsAsync(null, 0.035)->wait();
+            $this->cacheConsolePreview($this->previewKey($server), $details);
+
+            return $this->cachedConsolePreview($server);
+        } catch (TransferException|DaemonConnectionException) {
+            return [];
+        }
     }
 
     public function get(Server $server): array

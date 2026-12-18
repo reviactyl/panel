@@ -91,7 +91,7 @@ class DaemonFileRepository extends DaemonRepository
      *
      * @throws DaemonConnectionException
      */
-    public function getDirectory(string $path): array
+    public function getDirectory(string $path, ?float $timeout = null): array
     {
         Assert::isInstanceOf($this->server, Server::class);
 
@@ -100,6 +100,7 @@ class DaemonFileRepository extends DaemonRepository
                 sprintf('/api/servers/%s/files/list-directory', $this->server->uuid),
                 [
                     'query' => ['directory' => $path],
+                    ...($timeout === null ? [] : ['timeout' => $timeout, 'connect_timeout' => $timeout]),
                 ]
             );
         } catch (TransferException $exception) {

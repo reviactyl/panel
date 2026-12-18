@@ -9,7 +9,7 @@ class InitialApiResponses
 {
     public function __construct(private InternalApiRequests $api, private LocaleController $locales) {}
 
-    public function forPage(Request $request, string $path, int $page = 1, bool $websocket = false): array
+    public function forPage(Request $request, string $path, int $page = 1, bool $websocket = false, bool $includeScreen = false): array
     {
         $path = '/'.trim($path, '/');
         $responses = $this->translations($request, $path);
@@ -17,23 +17,34 @@ class InitialApiResponses
             return $responses;
         }
 
-        $add = function (string $uri) use (&$responses, $request): ?array {
+        $add = function (string $uri, ?int $maxBytes = null) use (&$responses, $request): ?string {
             $body = $this->api->get($request, $uri);
-            if ($body === null) {
+            if ($body === null || ($maxBytes !== null && strlen($body) > $maxBytes)) {
                 return null;
             }
             $responses[$uri] = $body;
 
-            return json_decode($body, true) ?: null;
+            return $body;
         };
 
         if (preg_match('#^/server/([^/]+)#', $path, $matches)) {
             $id = rawurlencode($matches[1]);
             $server = $add("/api/client/servers/{$id}?include=allocations,variables,category");
-            if ($uuid = $server['attributes']['uuid'] ?? null) {
+            if ($uuid = json_decode($server ?? 'null', true)['attributes']['uuid'] ?? null) {
                 $add('/api/client/alerts?placement=server&server='.rawurlencode($uuid));
                 if ($websocket) {
                     $add("/api/client/servers/{$uuid}/websocket");
+                }
+                if ($includeScreen) {
+                    $uri = match ($path) {
+                        "/server/{$id}/files" => "/api/client/servers/{$id}/files/list?directory=%2F",
+                        "/server/{$id}/backups" => "/api/client/servers/{$uuid}/backups?page=1",
+                        "/server/{$id}/schedules" => "/api/client/servers/{$uuid}/schedules?include%5B%5D=tasks",
+                        default => null,
+                    };
+                    if ($uri !== null) {
+                        $add($uri, maxBytes: 64 * 1024);
+                    }
                 }
             }
         } elseif ($path === '/') {

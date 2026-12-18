@@ -1,3 +1,4 @@
+import 'flag-icons/css/flag-icons.min.css';
 import { Route, Routes, useNavigate } from 'react-router-dom';
 import LoginContainer from '@/components/auth/LoginContainer';
 import ForgotPasswordContainer from '@/components/auth/ForgotPasswordContainer';

@@ -96,6 +96,44 @@ export default defineConfig({
         chunkSizeWarningLimit: 2000,
         rollupOptions: {
             preserveEntrySignatures: 'exports-only',
+            output: {
+                codeSplitting: {
+                    groups: [
+                        // Admin pages share the picker and editor runtime. Neither may import the client entry.
+                        { name: 'picker', test: /lib\/filePicker\.ts$/, priority: 60 },
+                        {
+                            name: 'shared',
+                            test: /(vite\/preload-helper|react-dom\/client\.js$|elements\/Spinner\.tsx$|plugins\/useTheme\.ts$)/,
+                            priority: 50,
+                        },
+                        { name: 'app', test: /resources\/scripts\/index\.tsx$/, priority: 40 },
+                        {
+                            name: 'forms',
+                            test: /resources\/scripts\/(components\/auth\/|reviactyl\/ui\/Announcement\.|routers\/warmRoutes\.)/,
+                            priority: 30,
+                        },
+                        {
+                            name: 'ui',
+                            // Common navigation, dialogs and form controls otherwise arrive in
+                            // separate requests on almost every authenticated screen.
+                            test: (id) =>
+                                /\/(MenuIcon|ChevronDoubleRightIcon|FolderOpenIcon)\.js$/.test(id) ||
+                                (id.includes('/resources/scripts/') &&
+                                    [
+                                        /\/(DashboardContainer|Layout|TopServerDetails|WebsocketHandler|MobileBottomBar|ServerContentBlock|routes|useFileManagerSwr)\.tsx?$/,
+                                        /\/(RouterContainer|PermissionRoute|Maintenance|ContentContainer|objects|Navigate|iconResolver|MaintenanceAlert|useExtensionRoutes)\.tsx?$/,
+                                        /\/(AccountContentBlock|ContentBlock|TitledGreyBox|FileEditorSwitcher|asDialog|Code|SpinnerOverlay|CopyOnClick|Dialog|useWebsocketEvent|inputs|alert\/index|FormikSwitch|GreyRowBox)\.tsx?$/,
+                                    ].some((pattern) => pattern.test(id))),
+                            priority: 20,
+                        },
+                        {
+                            name: 'files',
+                            test: /resources\/scripts\/components\/server\/files\/(FileObjectRow|FileManagerBreadcrumbs|RecycleBin|FileManagerStatus|MassActionsBar|NewDirectoryButton|UrlDownloadButton)\.tsx?$/,
+                            priority: 10,
+                        },
+                    ],
+                },
+            },
             treeshake: {
                 // Each heroicons module wraps its icon in React.forwardRef() at the top level without
                 // a pure annotation, so without this every icon in the set is kept in the bundle.

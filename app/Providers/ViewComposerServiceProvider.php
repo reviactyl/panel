@@ -12,6 +12,7 @@ class ViewComposerServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->scoped(AssetComposer::class);
         $this->app->scoped(DesignifyComposer::class);
     }
 

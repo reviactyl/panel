@@ -19,7 +19,8 @@ class EnsureInstallationState
      */
     public function handle(Request $request, Closure $next): mixed
     {
-        $installed = $this->installationState->isInstalled();
+        $installed = $request->attributes->get(self::class) ?? $this->installationState->isInstalled();
+        $request->attributes->set(self::class, $installed);
         $routeName = (string) ($request->route()?->getName() ?? '');
         $isInstallerRoute = $routeName === 'installer' || Str::startsWith($routeName, 'installer.');
 

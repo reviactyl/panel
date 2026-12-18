@@ -13,7 +13,7 @@ class InitialApiResponsesComposer
     public function compose(View $view): void
     {
         $view->with('initialApiResponses', $this->request->method() === 'GET'
-            ? $this->responses->forPage($this->request, $this->request->path(), (int) $this->request->query('page', 1), websocket: true)
+            ? $this->responses->forPage($this->request, $this->request->path(), (int) $this->request->query('page', 1), websocket: true, includeScreen: true)
             : []);
     }
 }
