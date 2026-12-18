@@ -2,6 +2,7 @@
 
 namespace Tests\Integration\Filament;
 
+use App\Exceptions\Http\Connection\DaemonConnectionException;
 use App\Filament\Resources\Nodes\Pages\EditNode;
 use App\Filament\Resources\Nodes\RelationManagers\AllocationRelationManager;
 use App\Models\Allocation;
@@ -16,6 +17,8 @@ use App\Services\Api\KeyCreationService;
 use App\Services\Helpers\SoftwareVersionService;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
+use GuzzleHttp\Exception\ConnectException;
+use GuzzleHttp\Psr7\Request;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Integration\IntegrationTestCase;
@@ -106,11 +109,16 @@ class EditNodeTest extends IntegrationTestCase
         $this->actingAs($user);
         Filament::setCurrentPanel(Filament::getPanel('admin'));
 
-        $this->mock(DaemonConfigurationRepository::class)->shouldReceive('setNode->getSystemInformation')->andReturn([]);
-        $this->mock(DaemonMonitoringRepository::class)->shouldReceive('setNode->getSystemMonitoring')->andReturn([]);
+        $this->mock(DaemonConfigurationRepository::class)->shouldReceive('setNode->getSystemInformation')
+            ->atLeast()->once()->andThrow(new DaemonConnectionException(
+                new ConnectException('Connection refused', new Request('GET', '/api/system'))
+            ));
+        $this->mock(DaemonMonitoringRepository::class)->shouldReceive('setNode->getSystemMonitoring')
+            ->atLeast()->once()->andThrow(new ConnectException('Connection refused', new Request('GET', '/api/system/monitoring')));
         $this->mock(SoftwareVersionService::class)->shouldReceive('getDaemon')->andReturn('develop');
 
         $page = Livewire::test(EditNode::class, ['record' => $node->id])
+            ->assertSee(trans('admin/node.general.na'))
             ->mountAction(TestAction::make('generateToken')->schemaComponent())
             ->assertActionMounted(TestAction::make('generateToken')->schemaComponent());
         $command = $page->get('mountedActions')[0]['data']['command'];
