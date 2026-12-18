@@ -1,10 +1,11 @@
-import { lazy, useEffect } from 'react';
+import { lazy, useEffect, type ReactNode } from 'react';
 import { DashboardRouter, ServerRouter, AuthenticationRouter, preloadAppRoute } from '@/routers/loadRouter';
 import type { PanelUser } from '@/state/user';
 import { rawUserToUserData } from '@/lib/user';
 import { createBrowserRouter, RouterProvider, Route, Routes } from 'react-router-dom';
-import { StoreProvider } from 'easy-peasy';
-import { store } from '@/state';
+import { StoreProvider, useStoreState } from 'easy-peasy';
+import { store, type ApplicationStore } from '@/state';
+import { MotionConfig } from 'framer-motion';
 import { SiteSettings } from '@/state/settings';
 import { DesignifySettings } from '@/state/designify';
 import ProgressBar from '@/reviactyl/elements/ProgressBar';
@@ -45,6 +46,14 @@ const toRgbChannels = (hex: string): string | null => {
     const number = Number.parseInt(value, 16);
 
     return `${(number >> 16) & 255} ${(number >> 8) & 255} ${number & 255}`;
+};
+
+const DesignifyMotionProvider = ({ children }: { children: ReactNode }) => {
+    const disableAnimations = useStoreState(
+        (state: ApplicationStore) => state.designify.data?.disableAnimations === true,
+    );
+
+    return <MotionConfig reducedMotion={disableAnimations ? 'always' : 'user'}>{children}</MotionConfig>;
 };
 
 const DesignifyPreviewBridge = () => {
@@ -101,17 +110,85 @@ const DesignifyPreviewBridge = () => {
                 background && background !== 'none' ? `url(${JSON.stringify(background)})` : 'none',
             );
             const opacity = Number(nextSettings.backgroundOverlayOpacity ?? 85);
+            const overlayOpacity =
+                nextSettings.backgroundOverlay === false
+                    ? 0
+                    : (Number.isFinite(opacity) ? Math.max(0, Math.min(100, opacity)) : 85) / 100;
+            const overlayColor = toRgbChannels(nextSettings.backgroundOverlayColor ?? '') ?? 'var(--color-950)';
+            const gradientEnabled = nextSettings.backgroundOverlayStyle === 'gradient';
+            const overlayColorEnd = gradientEnabled
+                ? (toRgbChannels(nextSettings.backgroundOverlayColorEnd ?? '') ?? overlayColor)
+                : overlayColor;
+            const directions = [
+                'to bottom',
+                'to top',
+                'to right',
+                'to left',
+                'to bottom right',
+                'to bottom left',
+                'to top right',
+                'to top left',
+            ];
+            const direction =
+                typeof nextSettings.backgroundOverlayDirection === 'string' &&
+                directions.includes(nextSettings.backgroundOverlayDirection)
+                    ? nextSettings.backgroundOverlayDirection
+                    : 'to bottom';
+
+            root.style.setProperty('--background-overlay-opacity', String(overlayOpacity));
+            root.style.setProperty('--background-overlay-color', overlayColor);
+            root.style.setProperty('--background-overlay-color-end', overlayColorEnd);
             root.style.setProperty(
-                '--background-overlay-opacity',
-                String(
-                    nextSettings.backgroundOverlay === false
-                        ? 0
-                        : (Number.isFinite(opacity) ? Math.max(0, Math.min(100, opacity)) : 85) / 100,
-                ),
+                '--background-overlay-image',
+                `linear-gradient(
+                    ${direction},
+                    rgb(${overlayColor} / ${overlayOpacity}),
+                    rgb(${overlayColorEnd} / ${overlayOpacity})
+                )`,
+            );
+
+            const backgroundSizes = ['cover', 'contain', 'auto'];
+            const backgroundPositions = [
+                'center',
+                'top',
+                'right',
+                'bottom',
+                'left',
+                'top right',
+                'top left',
+                'bottom right',
+                'bottom left',
+            ];
+            const backgroundRepeats = ['no-repeat', 'repeat', 'repeat-x', 'repeat-y'];
+            const backgroundAttachments = ['fixed', 'scroll'];
+            const surfaceOpacity = Number(nextSettings.backgroundSurfaceOpacity ?? 12);
+            root.style.setProperty(
+                '--background-size',
+                backgroundSizes.includes(String(nextSettings.backgroundSize))
+                    ? String(nextSettings.backgroundSize)
+                    : 'cover',
             );
             root.style.setProperty(
-                '--background-overlay-color',
-                toRgbChannels(nextSettings.backgroundOverlayColor ?? '') ?? 'var(--color-950)',
+                '--background-position',
+                backgroundPositions.includes(String(nextSettings.backgroundPosition))
+                    ? String(nextSettings.backgroundPosition)
+                    : 'center',
+            );
+            root.style.setProperty(
+                '--background-repeat',
+                backgroundRepeats.includes(String(nextSettings.backgroundRepeat))
+                    ? String(nextSettings.backgroundRepeat)
+                    : 'no-repeat',
+            );
+            root.style.setProperty(
+                '--background-attachment',
+                backgroundAttachments.includes(String(nextSettings.backgroundAttachment))
+                    ? String(nextSettings.backgroundAttachment)
+                    : 'fixed',
+            );
+            root.style.setProperty(
+                '--background-surface-strength',
+                String((Number.isFinite(surfaceOpacity) ? Math.max(0, Math.min(100, surfaceOpacity)) : 12) / 100),
             );
             if (typeof nextSettings.radius === 'string' && CSS.supports('border-radius', nextSettings.radius)) {
                 root.style.setProperty('--radius', nextSettings.radius);
@@ -226,12 +303,14 @@ function App() {
     return (
         <Theme>
             <StoreProvider store={store}>
-                <DesignifyPreviewBridge />
-                <LocaleLoader />
-                <ProgressBar />
-                <div className='mx-auto w-auto'>
-                    <RouterProvider router={router} />
-                </div>
+                <DesignifyMotionProvider>
+                    <DesignifyPreviewBridge />
+                    <LocaleLoader />
+                    <ProgressBar />
+                    <div className='mx-auto w-auto'>
+                        <RouterProvider router={router} />
+                    </div>
+                </DesignifyMotionProvider>
             </StoreProvider>
         </Theme>
     );

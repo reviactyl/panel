@@ -14,6 +14,7 @@
 
     :root[data-wallpaper][data-wallpaper-surfaces]
         &:not(
+            body,
             input[type='checkbox'],
             input[type='radio'],
             select,
@@ -24,20 +25,24 @@
             linear-gradient(
                 color-mix(
                     in srgb,
-                    var(--wallpaper-surface-color) calc(var(--wallpaper-surface-opacity) * 0.12%),
+                    var(--wallpaper-surface-color) calc(
+                    var(--wallpaper-surface-opacity) * var(--background-surface-strength, 0.12) * 1%
+                ),
                     transparent
                 ),
                 color-mix(
                     in srgb,
-                    var(--wallpaper-surface-color) calc(var(--wallpaper-surface-opacity) * 0.12%),
+                    var(--wallpaper-surface-color) calc(
+                    var(--wallpaper-surface-opacity) * var(--background-surface-strength, 0.12) * 1%
+                ),
                     transparent
                 )
             ),
             var(--wallpaper-layers);
-        background-size: cover;
-        background-position: center;
-        background-repeat: no-repeat;
-        background-attachment: fixed;
+        background-size: cover, cover, var(--background-size, cover);
+        background-position: center, center, var(--background-position, center);
+        background-repeat: no-repeat, no-repeat, var(--background-repeat, no-repeat);
+        background-attachment: fixed, fixed, fixed;
     }
 }
 
@@ -133,19 +138,32 @@
 
     :root[data-wallpaper] {
         --wallpaper-layers:
-            linear-gradient(
+            var(--background-overlay-image, linear-gradient(
                 rgb(var(--background-overlay-color, var(--color-950)) / var(--background-overlay-opacity, 0.85)),
                 rgb(var(--background-overlay-color, var(--color-950)) / var(--background-overlay-opacity, 0.85))
-            ),
+            )),
             var(--background);
     }
 
     :root[data-wallpaper] body {
         background-image: var(--wallpaper-layers);
-        background-size: cover;
-        background-position: center;
-        background-repeat: no-repeat;
-        background-attachment: fixed;
+        background-size: cover, var(--background-size, cover);
+        background-position: center, var(--background-position, center);
+        background-repeat: no-repeat, var(--background-repeat, no-repeat);
+        background-attachment: fixed, var(--background-attachment, fixed);
+    }
+
+    :root[data-wallpaper-surfaces] body {
+        background-attachment: fixed, fixed;
+    }
+
+    :root[data-reduced-motion] *,
+    :root[data-reduced-motion] *::before,
+    :root[data-reduced-motion] *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
     }
 
     h1,

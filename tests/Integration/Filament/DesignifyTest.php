@@ -149,6 +149,67 @@ class DesignifyTest extends IntegrationTestCase
             ->call('save')->assertHasErrors(['data.designify:backgroundOverlayColor']);
     }
 
+    public function test_background_and_global_presentation_settings_save_and_reload(): void
+    {
+        $this->actingAs(User::factory()->create(['root_admin' => true]));
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+
+        Livewire::test(Designify::class)
+            ->assertSet('data.designify:defaultTheme', 'system')
+            ->assertSet('data.designify:disableAnimations', false)
+            ->assertSet('data.designify:backgroundOverlayStyle', 'solid')
+            ->assertSet('data.designify:backgroundSize', 'cover')
+            ->assertSet('data.designify:backgroundPosition', 'center')
+            ->assertSet('data.designify:backgroundRepeat', 'no-repeat')
+            ->assertSet('data.designify:backgroundAttachment', 'fixed')
+            ->assertSet('data.designify:backgroundSurfaceOpacity', 12)
+            ->set('data.designify:defaultTheme', 'dark')
+            ->set('data.designify:disableAnimations', true)
+            ->set('data.designify:backgroundScope', 'all')
+            ->set('data.designify:backgroundOverlayStyle', 'gradient')
+            ->set('data.designify:backgroundOverlayColor', '#123456')
+            ->set('data.designify:backgroundOverlayColorEnd', '#654321')
+            ->set('data.designify:backgroundOverlayDirection', 'to right')
+            ->set('data.designify:backgroundSize', 'contain')
+            ->set('data.designify:backgroundPosition', 'top right')
+            ->set('data.designify:backgroundRepeat', 'repeat')
+            ->set('data.designify:backgroundAttachment', 'scroll')
+            ->set('data.designify:backgroundSurfaceOpacity', 42)
+            ->call('save')->assertHasNoErrors();
+
+        foreach ([
+            'defaultTheme' => 'dark',
+            'disableAnimations' => 'true',
+            'backgroundScope' => 'all',
+            'backgroundOverlayStyle' => 'gradient',
+            'backgroundOverlayColor' => '#123456',
+            'backgroundOverlayColorEnd' => '#654321',
+            'backgroundOverlayDirection' => 'to right',
+            'backgroundSize' => 'contain',
+            'backgroundPosition' => 'top right',
+            'backgroundRepeat' => 'repeat',
+            'backgroundAttachment' => 'scroll',
+            'backgroundSurfaceOpacity' => '42',
+        ] as $key => $value) {
+            $this->assertDatabaseHas('settings', [
+                'key' => 'settings::designify:'.$key,
+                'value' => $value,
+            ]);
+        }
+
+        Livewire::test(Designify::class)
+            ->assertSet('data.designify:defaultTheme', 'dark')
+            ->assertSet('data.designify:disableAnimations', true)
+            ->assertSet('data.designify:backgroundOverlayStyle', 'gradient')
+            ->assertSet('data.designify:backgroundOverlayColorEnd', '#654321')
+            ->assertSet('data.designify:backgroundOverlayDirection', 'to right')
+            ->assertSet('data.designify:backgroundSize', 'contain')
+            ->assertSet('data.designify:backgroundPosition', 'top right')
+            ->assertSet('data.designify:backgroundRepeat', 'repeat')
+            ->assertSet('data.designify:backgroundAttachment', 'scroll')
+            ->assertSet('data.designify:backgroundSurfaceOpacity', '42');
+    }
+
     public function test_classic_is_default_and_the_first_background_selection_is_centered(): void
     {
         $this->actingAs(User::factory()->create(['root_admin' => true]));

@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
+import usePanelReducedMotion from '@/reviactyl/ui/usePanelReducedMotion';
 import Spinner from '@/reviactyl/elements/Spinner';
 import BackupCompletedCheck from '@/components/server/backups/BackupCompletedCheck';
 import type { RunRequestState } from './RunScheduleButton';
@@ -16,7 +17,7 @@ export default function ScheduleStatus({
 }) {
     const { t } = useTranslation('server/schedules');
     const phase = useScheduleAnimation(processing, requestState);
-    const reduceMotion = useReducedMotion();
+    const reduceMotion = usePanelReducedMotion();
 
     const status = requestState === 'unknown' ? requestState : phase;
 

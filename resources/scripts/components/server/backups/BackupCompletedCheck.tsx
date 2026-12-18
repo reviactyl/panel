@@ -1,9 +1,10 @@
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion } from 'framer-motion';
+import usePanelReducedMotion from '@/reviactyl/ui/usePanelReducedMotion';
 
 const ease = [0.65, 0, 0.35, 1] as const;
 
 export default () => {
-    const reduceMotion = useReducedMotion();
+    const reduceMotion = usePanelReducedMotion();
 
     return (
         <svg viewBox='0 0 24 24' className='h-4 w-4 text-success-text' fill='none' aria-hidden>

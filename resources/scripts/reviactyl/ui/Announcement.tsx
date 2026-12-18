@@ -1,5 +1,6 @@
 import { CSSProperties, Suspense, lazy, useCallback, useMemo, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
+import usePanelReducedMotion from '@/reviactyl/ui/usePanelReducedMotion';
 import { useTranslation } from 'react-i18next';
 import { useSWRConfig } from 'swr';
 import {
@@ -96,7 +97,7 @@ const isAlertsKey = (key: unknown): boolean => typeof key === 'string' && key.in
 
 const Announcement = ({ placement = 'dashboard', server }: Props) => {
     const { t } = useTranslation('strings');
-    const reduceMotion = useReducedMotion();
+    const reduceMotion = usePanelReducedMotion();
     const { data } = useAlerts(placement, server);
     const { mutate } = useSWRConfig();
     const [guestRevision, setGuestRevision] = useState(0);

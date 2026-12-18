@@ -107,6 +107,44 @@ class SettingsServiceProviderTest extends IntegrationTestCase
         $this->assertSame('10.0.0.0/8, 192.168.1.1', config('trustedproxy.proxies'));
     }
 
+    public function test_it_loads_designify_appearance_settings_from_database(): void
+    {
+        config()->set('panel.load_environment_only', false);
+        $settings = $this->app->make(SettingsRepositoryInterface::class);
+
+        foreach ([
+            'defaultTheme' => 'dark',
+            'disableAnimations' => 'true',
+            'backgroundOverlayStyle' => 'gradient',
+            'backgroundOverlayColorEnd' => '#654321',
+            'backgroundOverlayDirection' => 'to right',
+            'backgroundSize' => 'contain',
+            'backgroundPosition' => 'top right',
+            'backgroundRepeat' => 'repeat-x',
+            'backgroundAttachment' => 'scroll',
+            'backgroundSurfaceOpacity' => '42',
+        ] as $key => $value) {
+            $settings->set('settings::designify:'.$key, $value);
+        }
+
+        (new SettingsServiceProvider($this->app))->boot(
+            config(),
+            $this->app->make(InstallationState::class),
+            $settings,
+        );
+
+        $this->assertSame('dark', config('designify.defaultTheme'));
+        $this->assertTrue(config('designify.disableAnimations'));
+        $this->assertSame('gradient', config('designify.backgroundOverlayStyle'));
+        $this->assertSame('#654321', config('designify.backgroundOverlayColorEnd'));
+        $this->assertSame('to right', config('designify.backgroundOverlayDirection'));
+        $this->assertSame('contain', config('designify.backgroundSize'));
+        $this->assertSame('top right', config('designify.backgroundPosition'));
+        $this->assertSame('repeat-x', config('designify.backgroundRepeat'));
+        $this->assertSame('scroll', config('designify.backgroundAttachment'));
+        $this->assertSame('42', config('designify.backgroundSurfaceOpacity'));
+    }
+
     public function test_it_loads_admin_recycle_bin_retention(): void
     {
         config()->set('panel.load_environment_only', false);
