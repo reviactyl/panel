@@ -9,6 +9,7 @@ import { store } from '@/state';
 export interface AccountOverviewData {
     languages?: Record<string, LanguageInfo>;
     socialLogins?: SocialLogin[];
+    notificationsPreloaded: boolean;
 }
 
 export async function prepareAccountOverview(signal: AbortSignal): Promise<AccountOverviewData> {
@@ -20,19 +21,19 @@ export async function prepareAccountOverview(signal: AbortSignal): Promise<Accou
         if (loading.aborted) resolve(undefined);
         else loading.addEventListener('abort', () => resolve(undefined), { once: true });
     });
-    const [languages, socialLogins] = await Promise.all([
+    const [languages, socialLogins, notificationsPreloaded] = await Promise.all([
         Promise.race([getLanguageList(), languageDeadline]),
         providersEnabled ? getSocialLogins(loading).catch(() => undefined) : undefined,
-        uuid ? prepareAlerts(uuid, 'account', loading).catch(() => undefined) : undefined,
         getNotificationSettings(loading).then(
             async (settings) => {
-                if (!loading.aborted) {
-                    await mutate(notificationSettingsEndpoint, settings, { revalidate: false });
-                }
+                if (loading.aborted) return false;
+                await mutate(notificationSettingsEndpoint, settings, { revalidate: false });
+                return true;
             },
-            () => undefined,
+            () => false,
         ),
+        uuid ? prepareAlerts(uuid, 'account', loading).catch(() => undefined) : undefined,
     ]);
 
-    return { languages, socialLogins };
+    return { languages, socialLogins, notificationsPreloaded };
 }

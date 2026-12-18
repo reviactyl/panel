@@ -98,6 +98,7 @@ export async function prepareNavigation(
     const screen = server || account ? loadScreenForPath(server, account) : undefined;
     const info = server?.[1] ? prepareServerPage(server[1], url, previousPath, user, signal) : undefined;
     const dashboard = path === '/' ? requestPageData(path, url.search) : undefined;
+    if (dashboard) trackPageData(dashboard);
     const overview =
         account && !account[1] && !getPreviewToken()
             ? import('./accountOverview').then(({ prepareAccountOverview }) => prepareAccountOverview(signal))

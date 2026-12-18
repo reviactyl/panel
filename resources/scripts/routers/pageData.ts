@@ -17,6 +17,7 @@ const pageOf = (pathname: string): string | null => {
 };
 
 let last: { key: string; at: number; request: Promise<Record<string, string> | undefined> } | undefined;
+const DASHBOARD_PAGE_DATA_TIMEOUT = 800;
 
 /**
  * Requests everything a dashboard or server page is about to ask for, in one request (see
@@ -34,7 +35,10 @@ export const requestPageData = (
     if (last && last.key === key && Date.now() - last.at < 3_000) return last.request;
 
     const request: Promise<Record<string, string> | undefined> = http
-        .get('/api/client/page-data', { params: { path: pathname, ...(number > 1 ? { page: number } : {}) } })
+        .get('/api/client/page-data', {
+            params: { path: pathname, ...(number > 1 ? { page: number } : {}) },
+            timeout: page === 'dashboard' ? DASHBOARD_PAGE_DATA_TIMEOUT : undefined,
+        })
         .then(({ data }) => data?.data as Record<string, string> | undefined)
         .catch((error) => {
             // A failed or cancelled request must not be reused by the next navigation.
@@ -60,16 +64,15 @@ export const prepareServerPage = (event: MouseEvent<HTMLAnchorElement>) => {
 };
 
 /**
- * When the app moves to the dashboard or into another server, asks for that page's data up
- * front. Router subscribers run before the new page renders, so its own requests find this one
- * in flight and reuse its answers.
+ * Track server page data before the new screen renders. The dashboard loader tracks its own
+ * batch so individual reads can start immediately if that batch times out.
  */
 export default function watchPageData(router: Router): () => void {
     let current = pageOf(window.location.pathname);
 
     return router.subscribe((state) => {
         const next = pageOf(state.location.pathname);
-        const entered = next !== null && next !== current;
+        const entered = next !== null && next !== 'dashboard' && next !== current;
         current = next;
         if (!entered || !store.getState().user.data) return;
 

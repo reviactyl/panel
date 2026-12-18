@@ -10,10 +10,10 @@ import getNotificationSettings, {
 const inputClassName =
     'h-4 w-4 rounded border-gray-600 bg-gray-800 text-reviactyl focus:ring-2 focus:ring-reviactyl/60 focus:ring-offset-2 focus:ring-offset-gray-900';
 
-const AccountNotificationSettings = () => {
+const AccountNotificationSettings = ({ preloaded = false }: { preloaded?: boolean }) => {
     const { t } = useTranslation('notifications');
     const { data, error, mutate } = useSWR(notificationSettingsEndpoint, () => getNotificationSettings(), {
-        revalidateIfStale: false,
+        revalidateOnMount: !preloaded,
     });
     const saving = useRef(false);
     const [busy, setBusy] = useState(false);

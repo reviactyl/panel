@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { resolve, sep } from 'node:path';
 import { expect, test } from '@playwright/test';
 
-test('shows the account banner and settings together on the first navigation', async ({ page }) => {
+test('preloads account settings and falls back when navigation reads time out', async ({ page }) => {
     const origin = 'http://panel.test';
     const publicPath = resolve('public');
     let release!: () => void;
@@ -13,8 +13,11 @@ test('shows the account banner and settings together on the first navigation', a
     let bannerStarted!: () => void;
     const bannerResponse = new Promise<void>((resolve) => (releaseBanner = resolve));
     const bannerRequest = new Promise<void>((resolve) => (bannerStarted = resolve));
+    let releaseSlowRequests!: () => void;
+    const slowRequests = new Promise<void>((resolve) => (releaseSlowRequests = resolve));
     let notificationRequests = 0;
     let bannerRequests = 0;
+    let dashboardBatches = 0;
 
     await page.route('**/*', async (route) => {
         const url = new URL(route.request().url());
@@ -39,11 +42,17 @@ test('shows the account banner and settings together on the first navigation', a
             return route.fulfill({ json: { en: { name: 'English', flag: 'us' } } });
         }
         if (url.pathname === '/api/client/account/notifications') {
-            notificationRequests++;
-            started();
-            await response;
+            const attempt = ++notificationRequests;
+            if (attempt === 1) {
+                started();
+                await response;
+            } else if (attempt === 2) {
+                await slowRequests;
+            }
             return route.fulfill({
-                json: { categories: [{ category: 'backups', database: true, email: false, emailAvailable: true }] },
+                json: {
+                    categories: [{ category: 'backups', database: attempt < 3, email: false, emailAvailable: true }],
+                },
             });
         }
         if (url.pathname === '/api/client/alerts' && url.searchParams.get('placement') === 'account') {
@@ -62,6 +71,19 @@ test('shows the account banner and settings together on the first navigation', a
                             },
                         },
                     ],
+                },
+            });
+        }
+        if (url.pathname === '/api/client/page-data' && url.searchParams.get('path') === '/') {
+            dashboardBatches++;
+            await slowRequests;
+            return route.fulfill({ json: { data: {} } });
+        }
+        if (url.pathname === '/api/client') {
+            return route.fulfill({
+                json: {
+                    data: [],
+                    meta: { pagination: { total: 0, count: 0, per_page: 50, current_page: 1, total_pages: 1 } },
                 },
             });
         }
@@ -119,4 +141,20 @@ test('shows the account banner and settings together on the first navigation', a
     await expect(page.getByText('Loading notification settings…')).toHaveCount(0);
     expect(notificationRequests).toBe(1);
     expect(bannerRequests).toBe(1);
+
+    try {
+        const preference = page.getByRole('checkbox', { name: 'Backups Panel' });
+        await expect(preference).toBeChecked();
+        await page.getByRole('link', { name: 'Dashboard', exact: true }).click();
+        await expect(page).toHaveURL(`${origin}/`, { timeout: 2000 });
+        await expect(page.getByText('There are no servers associated with your account.')).toBeVisible();
+        expect(dashboardBatches).toBe(1);
+
+        await accountLink.click();
+        await expect(page).toHaveURL(`${origin}/account/`);
+        await expect.poll(() => notificationRequests).toBe(3);
+        await expect(preference).not.toBeChecked();
+    } finally {
+        releaseSlowRequests();
+    }
 });

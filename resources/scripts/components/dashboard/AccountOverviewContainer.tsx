@@ -129,7 +129,7 @@ export default () => {
                     <ExtensionSlot name='account:overview:column2:start' />
                     <SocialLoginsContainer initialLogins={overview?.socialLogins} />
                     <TitledGreyBox icon={FaBell} title={t('notifications:title', 'Notifications')}>
-                        <AccountNotificationSettings />
+                        <AccountNotificationSettings preloaded={overview?.notificationsPreloaded} />
                     </TitledGreyBox>
                     <ExtensionSlot name='account:overview:column2:middle' />
                     <TitledGreyBox icon={FaEnvelope} title={t('overview.update-email')} showFlashes={'account:email'}>
