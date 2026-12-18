@@ -1,0 +1,35 @@
+name: Set up PHP
+description: Use the runner's PHP and Composer when they match the test matrix.
+inputs:
+  php-version:
+    required: true
+    description: PHP major and minor version
+runs:
+  using: composite
+  steps:
+    - id: installed
+      shell: bash
+      env:
+        PHP_TARGET: ${{ inputs.php-version }}
+      run: |
+        if php -r '
+          $version = PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;
+          $required = ["bcmath", "curl", "gd", "intl", "mbstring", "pdo_mysql", "pdo_pgsql", "pdo_sqlite", "xml", "zip"];
+          exit($version !== getenv("PHP_TARGET") || array_diff($required, get_loaded_extensions()) ? 1 : 0);
+        ' && composer --version --no-ansi | grep -q '^Composer version 2\.'; then
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+        fi
+    - if: steps.installed.outputs.ready != 'true'
+      uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+      with:
+        php-version: ${{ inputs.php-version }}
+        extensions: bcmath, curl, gd, intl, mbstring, pdo_mysql, pdo_pgsql, pdo_sqlite, xml, zip
+        tools: composer:v2
+        coverage: none
+    - name: Enable CLI OPcache for long-running PHP tests
+      if: github.workflow == 'Tests'
+      shell: bash
+      run: |
+        mkdir -p "$RUNNER_TEMP/php-cli"
+        echo 'opcache.enable_cli=1' > "$RUNNER_TEMP/php-cli/opcache.ini"
+        echo "PHP_INI_SCAN_DIR=${PHP_INI_SCAN_DIR:-}:$RUNNER_TEMP/php-cli" >> "$GITHUB_ENV"

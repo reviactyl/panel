@@ -12,12 +12,15 @@ use App\Filament\Resources\Users\RelationManagers\ServersRelationManager as User
 use App\Models\Allocation;
 use App\Models\Node;
 use App\Models\User;
+use App\Repositories\Agent\DaemonServerStatusRepository;
 use App\Services\Servers\ServerConfigurationStructureService;
 use App\Transformers\Api\Application\AllocationTransformer as ApplicationAllocationTransformer;
 use App\Transformers\Api\Client\AllocationTransformer as ClientAllocationTransformer;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Select;
+use GuzzleHttp\Exception\ConnectException;
+use GuzzleHttp\Psr7\Request;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Integration\IntegrationTestCase;
@@ -60,7 +63,13 @@ class AllocationLabelsTest extends IntegrationTestCase
             ->assertFormFieldExists('allocation_id', fn (Select $field): bool => $field->getOptions()[$allocation->id] === $host.':25565')
             ->assertFormFieldExists('allocation_additional', fn (Select $field): bool => $field->getOptions()[$available->id] === $host.':25566');
 
+        $statuses = $this->mock(DaemonServerStatusRepository::class);
+        $statuses->shouldReceive('setNode')->andReturnSelf();
+        $statuses->shouldReceive('getAllServerStatus')
+            ->andThrow(new ConnectException('Connection refused', new Request('GET', '/api/servers')));
+
         Livewire::test(ListServers::class)
+            ->assertTableColumnFormattedStateSet('status', trans('admin/server.status.offline'), $server)
             ->assertTableColumnFormattedStateSet('allocation', $host.':25565', $server)
             ->assertSee($host.':25565');
         Livewire::test(NodeServersRelationManager::class, ['ownerRecord' => $server->node, 'pageClass' => EditNode::class])

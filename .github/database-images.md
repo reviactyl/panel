@@ -3,9 +3,9 @@
 The Tests workflow uses public copies of the official MariaDB 10/11, MySQL 8/9,
 and PostgreSQL 17/18 images in `ghcr.io/reviactyl/panel-ci-databases`. The images
 are copied without rebuilding, including every platform, and the source and
-destination manifest digests must match. Each test run resolves the public tags
-to immutable digests before starting its service containers. All eight database
-test combinations still run against fresh containers.
+destination manifest digests must match. Each matrix job resolves its own public tag
+to an immutable digest and starts a fresh database while Composer installs
+dependencies. Migrations wait for a successful login over Docker’s private bridge.
 
 The Database image mirror workflow refreshes the six upstream tags daily and
 can also run manually. It uses the existing `DOCKER_USER` variable and
@@ -31,8 +31,7 @@ fallback during bootstrap, or fail preflight when mirrors are required.
 Before mirrors are ready, preflight warns and uses the original Docker Hub
 tags and credentials for unavailable images. This keeps the initial
 rollout and standalone forks working; it is still subject to Docker Hub limits.
-Each preflight image lookup has a 30-second timeout, so even six stalled
-mirrors return their fallbacks within three minutes of registry checks.
+Each job checks only its selected image with a 30-second lookup timeout.
 When `CI_DATABASE_MIRROR_REQUIRED=true`, no Docker Hub fallback is allowed,
 including when the latest successful refresh is over 48 hours old.
 

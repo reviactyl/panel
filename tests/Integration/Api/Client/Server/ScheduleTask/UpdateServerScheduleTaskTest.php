@@ -11,9 +11,12 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Integration\Api\Client\ClientApiIntegrationTestCase;
+use Tests\Traits\Integration\UsesCommittedDatabase;
 
 class UpdateServerScheduleTaskTest extends ClientApiIntegrationTestCase
 {
+    use UsesCommittedDatabase;
+
     public function test_task_can_be_updated()
     {
         [$user, $server] = $this->generateTestAccount([

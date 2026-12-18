@@ -16,9 +16,12 @@ use Illuminate\Support\Str;
 use Mockery\MockInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Integration\IntegrationTestCase;
+use Tests\Traits\Integration\UsesCommittedDatabase;
 
 class DatabaseManagementServiceTest extends IntegrationTestCase
 {
+    use UsesCommittedDatabase;
+
     private MockInterface $repository;
 
     /**

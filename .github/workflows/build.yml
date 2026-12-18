@@ -7,35 +7,44 @@ on:
 
 permissions: {}
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  XDEBUG_MODE: 'off'
+
 jobs:
-  ui:
-    name: UI
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: read
+  browser:
+    name: Browser ${{ matrix.shard }}/${{ strategy.job-total }}
     strategy:
       fail-fast: false
       matrix:
-        node-version: [ 22 ]
+        shard: [1, 2, 3, 4]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
     steps:
       - name: Code Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - name: Setup PHP
-        uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # v2
+      - uses: ./.github/actions/setup-php
         with:
           php-version: '8.3'
-          extensions: intl, mbstring, pdo, pdo_sqlite, zip
-          tools: composer:v2
-          coverage: none
 
-      - name: Install Composer dependencies
-        run: composer install --no-interaction --no-progress --prefer-dist --no-scripts
+      - id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: ${{ runner.os }}-composer-8.3-${{ hashFiles('**/composer.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-composer-8.3-
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: ${{ matrix.node-version }}
+          node-version: '22'
 
       - name: Install pnpm
         uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
@@ -43,10 +52,10 @@ jobs:
       - name: Get pnpm store directory
         shell: bash
         run: |
-          echo "STORE_PATH=$(pnpm store path --silent)" >> $GITHUB_ENV
+          echo "STORE_PATH=$(pnpm store path --silent)" >> "$GITHUB_ENV"
 
-      - name: Setup pnpm cache
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      - id: pnpm-cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ${{ env.STORE_PATH }}
           key: ${{ runner.os }}-pnpm-store-${{ hashFiles('**/pnpm-lock.yaml') }}
@@ -54,15 +63,58 @@ jobs:
             ${{ runner.os }}-pnpm-store-
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-      - run: pnpm tsc
-      - run: pnpm lint
-      - run: pnpm test
-      - run: pnpm build
-      - run: php artisan filament:assets
+        run: |
+          composer install --no-interaction --no-progress --prefer-dist --no-scripts &
+          composer_pid=$!
+          pnpm install --frozen-lockfile
+          wait "$composer_pid"
+
+      - id: chromium-cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-chromium-${{ hashFiles('pnpm-lock.yaml') }}
+
+      - name: Build assets and run frontend and browser tests
         env:
-          APP_KEY: SomeRandomString3232RandomString
-          CACHE_STORE: array
-          REDIS_CLIENT: predis
-      - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm test:browser
+          SHARD: ${{ matrix.shard }}
+          SHARDS: ${{ strategy.job-total }}
+        run: |
+          pnpm exec playwright install --only-shell chromium &
+          chromium=$!
+          (
+            export APP_KEY=SomeRandomString3232RandomString CACHE_STORE=array REDIS_CLIENT=predis
+            export DB_CONNECTION=sqlite DB_DATABASE="$RUNNER_TEMP/browser.sqlite"
+            php artisan filament:assets
+            touch "$DB_DATABASE"
+            php artisan migrate --force
+          ) &
+          fixtures=$!
+          # Only the lightest browser group needs to verify production compression.
+          if [ "$SHARD" != 4 ]; then export CI_SKIP_PRECOMPRESSION=true; fi
+          case "$SHARD" in
+            1) pnpm lint ;;
+            2) pnpm test --pool=vmThreads ;;
+            4) pnpm tsc ;;
+          esac &
+          checks=$!
+          pnpm build
+          wait "$chromium"
+          wait "$fixtures"
+
+          # Browsers depend on the built assets and fixtures, but not on the other checks.
+          BROWSER_DATABASE_TEMPLATE="$RUNNER_TEMP/browser.sqlite" BCRYPT_ROUNDS=4 \
+            pnpm test:browser --workers=3 --fully-parallel --shard="$SHARD/$SHARDS"
+          wait "$checks"
+
+      # SQLite populates Composer. Only one browser writes each shared cache.
+      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        if: matrix.shard == 4 && steps.pnpm-cache.outputs.cache-hit != 'true'
+        with:
+          path: ${{ env.STORE_PATH }}
+          key: ${{ steps.pnpm-cache.outputs.cache-primary-key }}
+      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        if: matrix.shard == 4 && steps.chromium-cache.outputs.cache-hit != 'true'
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ steps.chromium-cache.outputs.cache-primary-key }}

@@ -2,10 +2,15 @@
 
 namespace Tests\Integration\Api\Remote;
 
+use App\Exceptions\Http\Connection\DaemonConnectionException;
 use App\Models\Allocation;
 use App\Models\Location;
 use App\Models\Node;
 use App\Models\ServerTransfer;
+use App\Repositories\Agent\DaemonServerRepository;
+use GuzzleHttp\Exception\ConnectException;
+use GuzzleHttp\Psr7\Request;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Integration\IntegrationTestCase;
 
 class ServerTransferControllerTest extends IntegrationTestCase
@@ -31,10 +36,21 @@ class ServerTransferControllerTest extends IntegrationTestCase
         ]);
     }
 
-    public function test_success_status_update_can_be_sent_from_new_node(): void
+    #[TestWith([true], 'old node online')]
+    #[TestWith([false], 'old node offline')]
+    public function test_success_status_update_can_be_sent_from_new_node(bool $oldNodeOnline): void
     {
         $server = $this->transfer->server;
         $newNode = $this->transfer->newNode;
+        $agent = $this->mock(DaemonServerRepository::class);
+        $agent->expects('setServer')->with(\Mockery::on(fn ($value) => $value->is($server)))->andReturnSelf();
+        $agent->expects('setNode')->with(\Mockery::on(fn ($node) => $node->is($this->transfer->oldNode)))->andReturnSelf();
+        $delete = $agent->expects('delete');
+        if (! $oldNodeOnline) {
+            $delete->andThrow(new DaemonConnectionException(
+                new ConnectException('Connection refused', new Request('DELETE', "/api/servers/$server->uuid"))
+            ));
+        }
 
         $this
             ->withHeader('Authorization', "Bearer $newNode->daemon_token_id.".$newNode->getDecryptedKey())
@@ -42,6 +58,9 @@ class ServerTransferControllerTest extends IntegrationTestCase
             ->assertNoContent();
 
         $this->assertTrue($this->transfer->refresh()->successful);
+        $this->assertSame($newNode->id, $server->refresh()->node_id);
+        $this->assertSame($this->transfer->new_allocation, $server->allocation_id);
+        $this->assertNull(Allocation::findOrFail($this->transfer->old_allocation)->server_id);
     }
 
     public function test_failure_status_update_can_be_sent_from_old_node(): void

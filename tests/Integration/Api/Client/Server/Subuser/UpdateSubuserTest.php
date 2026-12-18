@@ -2,9 +2,15 @@
 
 namespace Tests\Integration\Api\Client\Server\Subuser;
 
+use App\Exceptions\Http\Connection\DaemonConnectionException;
+use App\Models\ActivityLog;
 use App\Models\Permission;
 use App\Models\Subuser;
 use App\Models\User;
+use App\Repositories\Agent\DaemonRevocationRepository;
+use GuzzleHttp\Exception\ConnectException;
+use GuzzleHttp\Psr7\Request;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Integration\Api\Client\ClientApiIntegrationTestCase;
 
 class UpdateSubuserTest extends ClientApiIntegrationTestCase
@@ -23,6 +29,10 @@ class UpdateSubuserTest extends ClientApiIntegrationTestCase
             ->create([
                 'permissions' => ['control.start'],
             ]);
+
+        $revocation = $this->mock(DaemonRevocationRepository::class);
+        $revocation->expects('setNode')->with(\Mockery::on(fn ($node) => $node->is($server->node)))->andReturnSelf();
+        $revocation->expects('deauthorize')->with($subuser->user->uuid, [$server->uuid]);
 
         $this->postJson(
             $endpoint = "/api/client/servers/$server->uuid/users/{$subuser->user->uuid}",
@@ -53,7 +63,9 @@ class UpdateSubuserTest extends ClientApiIntegrationTestCase
      * Tests that permissions for the account are updated and any extraneous values
      * we don't know about are removed.
      */
-    public function test_permissions_are_saved_to_account()
+    #[TestWith([true], 'agent online')]
+    #[TestWith([false], 'agent offline')]
+    public function test_permissions_are_saved_to_account(bool $online): void
     {
         [$user, $server] = $this->generateTestAccount();
 
@@ -65,6 +77,15 @@ class UpdateSubuserTest extends ClientApiIntegrationTestCase
                 'permissions' => ['control.restart', 'websocket.connect', 'foo.bar'],
             ]);
 
+        $revocation = $this->mock(DaemonRevocationRepository::class);
+        $revocation->expects('setNode')->with(\Mockery::on(fn ($node) => $node->is($server->node)))->andReturnSelf();
+        $request = $revocation->expects('deauthorize')->with($subuser->user->uuid, [$server->uuid]);
+        if (! $online) {
+            $request->andThrow(new DaemonConnectionException(
+                new ConnectException('Connection refused', new Request('POST', '/api/deauthorize-user'))
+            ));
+        }
+
         $this->actingAs($user)
             ->postJson("/api/client/servers/$server->uuid/users/{$subuser->user->uuid}", [
                 'permissions' => [
@@ -75,6 +96,9 @@ class UpdateSubuserTest extends ClientApiIntegrationTestCase
                 ],
             ])
             ->assertOk();
+
+        $activity = ActivityLog::query()->where('event', 'server:subuser.update')->sole();
+        $this->assertSame($online, $activity->properties->get('revoked'));
 
         $subuser->refresh();
         $this->assertEqualsCanonicalizing(

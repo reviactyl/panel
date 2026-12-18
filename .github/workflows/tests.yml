@@ -10,7 +10,12 @@ on:
 
 permissions: {}
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 env:
+  XDEBUG_MODE: 'off'
   APP_ENV: testing
   APP_DEBUG: "false"
   APP_KEY: SomeRandomString3232RandomString
@@ -23,40 +28,9 @@ env:
   HASHIDS_SALT: test123
 
 jobs:
-  database-images:
-    name: Resolve database images
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    permissions:
-      contents: read
-      actions: read
-    outputs:
-      images: ${{ steps.images.outputs.images }}
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-
-      - name: Test image mirror tooling
-        run: python3 -m unittest discover -s .github/scripts -p 'test_*.py'
-
-      - name: Install Skopeo
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install --no-install-recommends -y skopeo
-
-      - name: Resolve public image digests
-        id: images
-        env:
-          CI_DATABASE_MIRROR_REQUIRED: ${{ vars.CI_DATABASE_MIRROR_REQUIRED }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          images=$(python3 .github/scripts/database_images.py resolve)
-          printf 'images=%s\n' "$images" >> "$GITHUB_OUTPUT"
-
   sqlite:
     name: SQLite
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.php == '8.5' && 'ubuntu-latest' || 'ubuntu-24.04' }}
     permissions:
       contents: read
     env:
@@ -73,12 +47,13 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+      - name: Test image mirror tooling
+        if: matrix.php == '8.3'
+        run: python3 -m unittest discover -s .github/scripts -p 'test_*.py'
+
+      - uses: ./.github/actions/setup-php
         with:
           php-version: ${{ matrix.php }}
-          extensions: bcmath, cli, curl, gd, mbstring, openssl, pdo, tokenizer, xml, zip, intl
-          tools: composer:v2
-          coverage: none
 
       - id: composer-cache
         run: |
@@ -106,234 +81,126 @@ jobs:
       - name: Integration tests
         run: vendor/bin/pest tests/Integration --parallel
 
-  mysql:
-    needs: database-images
-    name: MySQL
+  database:
+    name: ${{ matrix.name }} (${{ matrix.php }}, ${{ matrix.database }})
     runs-on: ubuntu-latest
     permissions:
       contents: read
-    env:
-      DB_CONNECTION: mysql
-      DB_HOST: 127.0.0.1
-      DB_DATABASE: testing
-      DB_USERNAME: root
-      DB_PASSWORD: ""
-
+      actions: read
     strategy:
       fail-fast: false
       matrix:
-        php:
-          - 8.5
-        database:
-          - mariadb:10
-          - mariadb:11
-          - mysql:8
-          - mysql:9
-    services:
-      database:
-        image: ${{ fromJSON(needs.database-images.outputs.images)[matrix.database] }}
-        credentials: >-
-          ${{ !startsWith(fromJSON(needs.database-images.outputs.images)[matrix.database], 'ghcr.io/') &&
-              vars.DOCKER_USER != '' && secrets.DOCKER_PAT != '' &&
-              fromJSON(format('{{"username":{0},"password":{1}}}',
-                toJSON(vars.DOCKER_USER), toJSON(secrets.DOCKER_PAT))) || fromJSON('{}') }}
-        env:
-          MYSQL_ALLOW_EMPTY_PASSWORD: yes
-          MYSQL_DATABASE: testing
-        ports:
-          - 3306
+        include:
+          - { name: MySQL, driver: mysql, php: '8.5', database: 'mariadb:10' }
+          - { name: MySQL, driver: mysql, php: '8.5', database: 'mariadb:11' }
+          - { name: MySQL, driver: mysql, php: '8.5', database: 'mysql:8' }
+          - { name: MySQL, driver: mysql, php: '8.5', database: 'mysql:9' }
+          - { name: MariaDB, driver: mariadb, php: '8.5', database: 'mariadb:10' }
+          - { name: MariaDB, driver: mariadb, php: '8.5', database: 'mariadb:11' }
+          - { name: PostgreSQL, driver: pgsql, php: '8.5', database: 'postgres:17' }
+          - { name: PostgreSQL, driver: pgsql, php: '8.5', database: 'postgres:18' }
+    env:
+      DB_CONNECTION: ${{ matrix.driver }}
+      DB_DATABASE: testing
+      DB_USERNAME: ${{ matrix.driver == 'pgsql' && 'postgres' || 'root' }}
+      DB_PASSWORD: ${{ matrix.driver == 'pgsql' && 'Testing123' || '' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
-      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+      - name: Resolve database image
+        id: image
+        env:
+          DATABASE: ${{ matrix.database }}
+          CI_DATABASE_MIRROR_REQUIRED: ${{ vars.CI_DATABASE_MIRROR_REQUIRED }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if ! command -v skopeo; then
+            sudo apt-get update -qq
+            sudo apt-get install --no-install-recommends -y skopeo
+          fi
+          image=$(python3 .github/scripts/database_images.py resolve --image "$DATABASE")
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+
+      - name: Pull Docker Hub fallback with credentials when configured
+        if: steps.image.outputs.image == matrix.database && vars.DOCKER_USER != ''
+        env:
+          DOCKER_USER: ${{ vars.DOCKER_USER }}
+          DOCKER_PAT: ${{ secrets.DOCKER_PAT }}
+          DATABASE: ${{ matrix.database }}
+        run: |
+          if [ -z "$DOCKER_PAT" ]; then exit 0; fi
+          DOCKER_CONFIG=$(mktemp -d)
+          export DOCKER_CONFIG
+          trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+          printf '%s' "$DOCKER_PAT" | docker login --username "$DOCKER_USER" --password-stdin
+          docker pull "$DATABASE"
+
+      - name: Start database while PHP dependencies install
+        env:
+          IMAGE: ${{ steps.image.outputs.image }}
+        run: |
+          (
+            if bash .github/scripts/start-test-database.sh "$IMAGE" > "$RUNNER_TEMP/db-host"; then
+              mv "$RUNNER_TEMP/db-host" "$RUNNER_TEMP/db-ready"
+            else
+              touch "$RUNNER_TEMP/db-failed"
+            fi
+          ) </dev/null > "$RUNNER_TEMP/db-start.log" 2>&1 &
+
+      - uses: ./.github/actions/setup-php
         with:
           php-version: ${{ matrix.php }}
-          extensions: bcmath, cli, curl, gd, mbstring, mysql, openssl, pdo, tokenizer, xml, zip, intl
-          tools: composer:v2
-          coverage: none
 
       - id: composer-cache
         run: |
           echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ${{ steps.composer-cache.outputs.dir }}
           key: ${{ runner.os }}-composer-${{ matrix.php }}-${{ hashFiles('**/composer.lock') }}
           restore-keys: |
             ${{ runner.os }}-composer-${{ matrix.php }}-
 
-      - run: composer install --no-interaction --no-progress --no-suggest --prefer-dist
+      - run: composer install --no-interaction --no-progress --prefer-dist
 
-      - name: Migration Test
-        run: php artisan migrate --force --seed
-        env:
-          DB_PORT: ${{ job.services.database.ports['3306'] }}
-
-      - name: Migration Rollback Test
-        run: php artisan migrate:rollback --force
-        env:
-          DB_PORT: ${{ job.services.database.ports['3306'] }}
-
-      - name: Unit tests
-        run: vendor/bin/pest tests/Unit --parallel
-        env:
-          DB_HOST: UNIT_NO_DB
-
-      - name: Integration tests
-        run: vendor/bin/pest tests/Integration --parallel
-        env:
-          DB_PORT: ${{ job.services.database.ports['3306'] }}
-
-  mariadb:
-    needs: database-images
-    name: MariaDB
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    env:
-      DB_CONNECTION: mariadb
-      DB_HOST: 127.0.0.1
-      DB_DATABASE: testing
-      DB_USERNAME: root
-      DB_PASSWORD: ""
-
-    strategy:
-      fail-fast: false
-      matrix:
-        php:
-          - 8.5
-        database:
-          - mariadb:10
-          - mariadb:11
-    services:
-      database:
-        image: ${{ fromJSON(needs.database-images.outputs.images)[matrix.database] }}
-        credentials: >-
-          ${{ !startsWith(fromJSON(needs.database-images.outputs.images)[matrix.database], 'ghcr.io/') &&
-              vars.DOCKER_USER != '' && secrets.DOCKER_PAT != '' &&
-              fromJSON(format('{{"username":{0},"password":{1}}}',
-                toJSON(vars.DOCKER_USER), toJSON(secrets.DOCKER_PAT))) || fromJSON('{}') }}
-        env:
-          MYSQL_ALLOW_EMPTY_PASSWORD: yes
-          MYSQL_DATABASE: testing
-        ports:
-          - 3306
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-
-      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
-        with:
-          php-version: ${{ matrix.php }}
-          extensions: bcmath, cli, curl, gd, mbstring, mysql, openssl, pdo, tokenizer, xml, zip, intl
-          tools: composer:v2
-          coverage: none
-
-      - id: composer-cache
+      - name: Wait for database login
         run: |
-          echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: ${{ steps.composer-cache.outputs.dir }}
-          key: ${{ runner.os }}-composer-${{ matrix.php }}-${{ hashFiles('**/composer.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-composer-${{ matrix.php }}-
-
-      - run: composer install --no-interaction --no-progress --no-suggest --prefer-dist
-
-      - name: Migration Test
-        run: php artisan migrate --force --seed
-        env:
-          DB_PORT: ${{ job.services.database.ports['3306'] }}
-
-      - name: Migration Rollback Test
-        run: php artisan migrate:rollback --force
-        env:
-          DB_PORT: ${{ job.services.database.ports['3306'] }}
-
-      - name: Unit tests
-        run: vendor/bin/pest tests/Unit --parallel
-        env:
-          DB_HOST: UNIT_NO_DB
-
-      - name: Integration tests
-        run: vendor/bin/pest tests/Integration --parallel
-        env:
-          DB_PORT: ${{ job.services.database.ports['3306'] }}
-
-  pgsql:
-    needs: database-images
-    name: PostgreSQL
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    env:
-      DB_CONNECTION: pgsql
-      DB_HOST: 127.0.0.1
-      DB_DATABASE: testing
-      DB_USERNAME: postgres
-      DB_PASSWORD: Testing123
-
-    strategy:
-      fail-fast: false
-      matrix:
-        php:
-          - 8.5
-        database:
-          - postgres:17
-          - postgres:18
-    services:
-      database:
-        image: ${{ fromJSON(needs.database-images.outputs.images)[matrix.database] }}
-        credentials: >-
-          ${{ !startsWith(fromJSON(needs.database-images.outputs.images)[matrix.database], 'ghcr.io/') &&
-              vars.DOCKER_USER != '' && secrets.DOCKER_PAT != '' &&
-              fromJSON(format('{{"username":{0},"password":{1}}}',
-                toJSON(vars.DOCKER_USER), toJSON(secrets.DOCKER_PAT))) || fromJSON('{}') }}
-        env:
-          POSTGRES_DB: testing
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: Testing123
-          POSTGRES_HOST_AUTH_METHOD: trust
-        ports:
-          - 5432:5432
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-
-      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
-        with:
-          php-version: ${{ matrix.php }}
-          extensions: bcmath, cli, curl, gd, mbstring, mysql, openssl, pdo, tokenizer, xml, zip, intl
-          tools: composer:v2
-          coverage: none
-
-      - id: composer-cache
-        run: |
-          echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: ${{ steps.composer-cache.outputs.dir }}
-          key: ${{ runner.os }}-composer-${{ matrix.php }}-${{ hashFiles('**/composer.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-composer-${{ matrix.php }}-
-
-      - run: composer install --no-interaction --no-progress --no-suggest --prefer-dist
+          for _ in {1..120}; do
+            if [ -f "$RUNNER_TEMP/db-failed" ]; then break; fi
+            if [ -f "$RUNNER_TEMP/db-ready" ]; then
+              export DB_HOST
+              DB_HOST=$(cat "$RUNNER_TEMP/db-ready")
+              # shellcheck disable=SC2016 # PHP reads the connection settings from the environment.
+              if php -r '
+                $driver = getenv("DB_CONNECTION") === "pgsql" ? "pgsql" : "mysql";
+                $dsn = "$driver:host=".getenv("DB_HOST").";dbname=testing";
+                try {
+                    new PDO($dsn, getenv("DB_USERNAME"), getenv("DB_PASSWORD"));
+                } catch (PDOException) {
+                    exit(1);
+                }
+              '; then
+                echo "DB_HOST=$DB_HOST" >> "$GITHUB_ENV"
+                exit 0
+              fi
+            fi
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/db-start.log"
+          docker logs panel-test-db
+          exit 1
 
       - name: Migration Test
         run: php artisan migrate --force --seed
-        env:
-          DB_PORT: ${{ job.services.database.ports['5432'] }}
 
       - name: Migration Rollback Test
         run: php artisan migrate:rollback --force
-        env:
-          DB_PORT: ${{ job.services.database.ports['5432'] }}
-
-      - name: Unit tests
-        run: vendor/bin/pest tests/Unit --parallel
-        env:
-          DB_HOST: UNIT_NO_DB
 
       - name: Integration tests
         run: vendor/bin/pest tests/Integration --parallel
-        env:
-          DB_PORT: ${{ job.services.database.ports['5432'] }}
+
+      - name: Stop database
+        if: always()
+        run: docker rm -f panel-test-db

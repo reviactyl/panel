@@ -61,7 +61,8 @@ def manifest_digest(image, anonymous=False, timeout=180):
     return "sha256:" + hashlib.sha256(result.stdout).hexdigest()
 
 
-def resolve_images(require_mirror=False, use_mirror=True):
+def resolve_images(require_mirror=False, use_mirror=True, image=None):
+    selected = (image,) if image else IMAGES
     if not use_mirror:
         if require_mirror:
             raise ValueError(
@@ -72,9 +73,9 @@ def resolve_images(require_mirror=False, use_mirror=True):
             "Run Database image mirror before enabling required mirrors.",
             file=sys.stderr,
         )
-        return dict(zip(IMAGES, IMAGES))
+        return dict(zip(selected, selected))
     images = {}
-    for image in IMAGES:
+    for image in selected:
         try:
             digest = manifest_digest(mirror_tag(image), anonymous=True, timeout=30)
         except subprocess.SubprocessError:
@@ -126,7 +127,10 @@ def mirror_images():
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("mode", choices=("resolve", "mirror"))
+    parser.add_argument("--image", choices=IMAGES)
     args = parser.parse_args()
+    if args.image and args.mode != "resolve":
+        parser.error("--image is only supported for resolve")
     try:
         if args.mode == "mirror":
             images = mirror_images()
@@ -137,13 +141,14 @@ def main():
                 ).lower()
                 == "true",
                 use_mirror=mirror_is_fresh(),
+                image=args.image,
             )
     except (subprocess.SubprocessError, ValueError) as error:
         print(f"::error::{error}", file=sys.stderr)
         if isinstance(error, subprocess.CalledProcessError) and error.stderr:
             print(error.stderr.decode(errors="replace"), file=sys.stderr)
         return 1
-    print(json.dumps(images, separators=(",", ":")))
+    print(images[args.image] if args.image else json.dumps(images, separators=(",", ":")))
     return 0
 
 

@@ -18,10 +18,13 @@ use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Integration\IntegrationTestCase;
+use Tests\Traits\Integration\UsesCommittedDatabase;
 use Throwable;
 
 class ProcessScheduleServiceTest extends IntegrationTestCase
 {
+    use UsesCommittedDatabase;
+
     public function test_command_dispatches_overdue_and_current_schedules()
     {
         Bus::fake();

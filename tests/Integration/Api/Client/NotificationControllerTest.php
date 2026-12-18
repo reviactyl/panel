@@ -16,9 +16,12 @@ use App\Services\Notifications\NotificationService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
+use Tests\Traits\Integration\UsesCommittedDatabase;
 
 class NotificationControllerTest extends ClientApiIntegrationTestCase
 {
+    use UsesCommittedDatabase;
+
     public function test_inbox_is_private_paginated_and_filtered(): void
     {
         $user = User::factory()->create();

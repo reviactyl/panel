@@ -14,9 +14,12 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
 use Tests\Integration\IntegrationTestCase;
+use Tests\Traits\Integration\UsesCommittedDatabase;
 
 class UserDeletionServiceTest extends IntegrationTestCase
 {
+    use UsesCommittedDatabase;
+
     public function test_exception_returned_if_user_assigned_to_servers(): void
     {
         $server = $this->createServerModel();
