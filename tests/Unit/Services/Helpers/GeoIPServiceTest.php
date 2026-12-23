@@ -97,6 +97,35 @@ class GeoIPServiceTest extends TestCase
         $this->assertNull($info);
     }
 
+    public function test_it_resolves_through_internetdata_without_a_key()
+    {
+        config(['services.geoip.provider' => 'internetdata', 'services.geoip.internetdata_key' => null]);
+        Http::fake([
+            'https://api.internetdata.io/*' => Http::response([
+                'location' => ['country' => 'US', 'country_name' => 'United States'],
+            ]),
+        ]);
+
+        $info = $this->service->getCountryInfo('8.8.8.8');
+
+        $this->assertEquals(['country' => 'United States', 'code' => 'US'], $info);
+        Http::assertSent(fn ($request): bool => $request->url() === 'https://api.internetdata.io/8.8.8.8'
+            && ! $request->hasHeader('Authorization'));
+    }
+
+    public function test_it_sends_the_internetdata_key_when_one_is_set()
+    {
+        config(['services.geoip.provider' => 'internetdata', 'services.geoip.internetdata_key' => 'test-key']);
+        Http::fake([
+            'https://api.internetdata.io/*' => Http::response(['location' => ['country' => '', 'country_name' => '']]),
+        ]);
+
+        $info = $this->service->getCountryInfo('8.8.8.8');
+
+        $this->assertEquals(['country' => 'Unknown', 'code' => 'UN'], $info);
+        Http::assertSent(fn ($request): bool => $request->hasHeader('Authorization', 'Bearer test-key'));
+    }
+
     protected function tearDown(): void
     {
         \Mockery::close();
