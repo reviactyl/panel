@@ -33,4 +33,10 @@ return [
             'channel' => env('SLACK_BOT_USER_DEFAULT_CHANNEL'),
         ],
     ],
+
+    // Where GeoIPService looks a country up: ipapi or internetdata. InternetData's key is optional.
+    'geoip' => [
+        'provider' => env('GEOIP_PROVIDER', 'ipapi'),
+        'internetdata_key' => env('INTERNETDATA_API_KEY'),
+    ],
 ];
