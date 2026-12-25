@@ -13,10 +13,15 @@ describe('readConsoleBuffer', () => {
             buffer: {
                 active: {
                     length: lines.length,
-                    getLine: (index: number) => ({
-                        isWrapped: lines[index].isWrapped,
-                        translateToString: vi.fn(() => lines[index].text),
-                    }),
+                    getLine: (index: number) => {
+                        const line = lines[index];
+                        if (!line) return undefined;
+
+                        return {
+                            isWrapped: line.isWrapped,
+                            translateToString: vi.fn(() => line.text),
+                        };
+                    },
                 },
             },
         } as unknown as Terminal;
@@ -34,12 +39,17 @@ describe('readConsoleBuffer', () => {
             buffer: {
                 active: {
                     length: lines.length,
-                    getLine: (index: number) => ({
-                        isWrapped: lines[index].isWrapped,
-                        translateToString: vi.fn((trimRight: boolean) =>
-                            trimRight ? lines[index].text.trimEnd() : lines[index].text,
-                        ),
-                    }),
+                    getLine: (index: number) => {
+                        const line = lines[index];
+                        if (!line) return undefined;
+
+                        return {
+                            isWrapped: line.isWrapped,
+                            translateToString: vi.fn((trimRight: boolean) =>
+                                trimRight ? line.text.trimEnd() : line.text,
+                            ),
+                        };
+                    },
                 },
             },
         } as unknown as Terminal;
