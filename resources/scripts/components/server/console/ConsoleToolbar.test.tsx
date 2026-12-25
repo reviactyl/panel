@@ -86,10 +86,8 @@ describe('console toolbar', () => {
     });
 
     it('saves, inserts, and removes a command snippet', async () => {
-        localStorage.setItem(
-            savedKey,
-            JSON.stringify([{ id: 'restart', label: 'Restart', command: 'restart' }]),
-        );
+        await act(async () => root.render(null));
+        localStorage.setItem(savedKey, JSON.stringify([{ id: 'restart', label: 'Restart', command: 'restart' }]));
         await act(async () => root.render(<ConsoleToolbar {...props} />));
         await click('saved-commands');
         await click('use-command: Restart');

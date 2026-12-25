@@ -52,14 +52,17 @@ export default function ConsoleToolbar({
     const [command, setCommand] = useState('');
     const [feedback, setFeedback] = useState<{ message: string; error: boolean } | null>(null);
 
-    const commands = (savedCommands ?? []).filter(
-        (item): item is SavedConsoleCommand =>
-            item !== null &&
-            typeof item === 'object' &&
-            typeof item.id === 'string' &&
-            typeof item.label === 'string' &&
-            typeof item.command === 'string',
-    );
+    const isSavedCommand = (item: unknown): item is SavedConsoleCommand =>
+        typeof item === 'object' &&
+        item !== null &&
+        'id' in item &&
+        typeof item.id === 'string' &&
+        'label' in item &&
+        typeof item.label === 'string' &&
+        'command' in item &&
+        typeof item.command === 'string';
+
+    const commands = (savedCommands ?? []).filter(isSavedCommand);
 
     const showActionFeedback = (action: 'copy' | 'download', result: ConsoleActionResult) => {
         const message =
@@ -88,7 +91,9 @@ export default function ConsoleToolbar({
         };
         setSavedCommands((current) => [
             saved,
-            ...(current ?? []).filter((item) => item.label !== label || item.command !== value),
+            ...(current ?? []).filter(
+                (item): item is SavedConsoleCommand => isSavedCommand(item) && (item.label !== label || item.command !== value),
+            ),
         ].slice(0, 20));
         setCommandName('');
         setCommand('');
@@ -185,7 +190,10 @@ export default function ConsoleToolbar({
             </div>
 
             {feedback && (
-                <p className={feedback.error ? 'mt-2 text-xs text-danger-text' : 'mt-2 text-xs text-gray-400'} role={feedback.error ? 'alert' : 'status'}>
+                <p
+                    className={feedback.error ? 'mt-2 text-xs text-danger-text' : 'mt-2 text-xs text-gray-400'}
+                    role={feedback.error ? 'alert' : 'status'}
+                >
                     {feedback.message}
                 </p>
             )}
@@ -230,7 +238,10 @@ export default function ConsoleToolbar({
                         <h3 className='text-xs font-semibold text-gray-200'>{t('saved-commands')}</h3>
                         <p className='text-xs text-gray-500'>{t('saved-command-limit')}</p>
                     </div>
-                    <form className='mb-3 grid gap-2 sm:grid-cols-[minmax(8rem,0.8fr)_minmax(12rem,1.5fr)_auto]' onSubmit={saveCommand}>
+                    <form
+                        className='mb-3 grid gap-2 sm:grid-cols-[minmax(8rem,0.8fr)_minmax(12rem,1.5fr)_auto]'
+                        onSubmit={saveCommand}
+                    >
                         <input
                             className={inputClassName}
                             value={commandName}
@@ -249,7 +260,11 @@ export default function ConsoleToolbar({
                             maxLength={500}
                             required
                         />
-                        <button type='submit' className={buttonClassName} disabled={!commandName.trim() || !command.trim() || commands.length >= 20}>
+                        <button
+                            type='submit'
+                            className={buttonClassName}
+                            disabled={!commandName.trim() || !command.trim() || commands.length >= 20}
+                        >
                             {t('save-command')}
                         </button>
                     </form>
@@ -271,7 +286,14 @@ export default function ConsoleToolbar({
                                     <button
                                         type='button'
                                         className={buttonClassName}
-                                        onClick={() => setSavedCommands((current) => (current ?? []).filter((saved) => saved.id !== item.id))}
+                                        onClick={() =>
+                                            setSavedCommands((current) =>
+                                                (current ?? []).filter(
+                                                    (saved): saved is SavedConsoleCommand =>
+                                                        isSavedCommand(saved) && saved.id !== item.id,
+                                                ),
+                                            )
+                                        }
                                         aria-label={`${t('delete-command')}: ${item.label}`}
                                     >
                                         {t('delete-command')}
