@@ -97,6 +97,73 @@ class GeoIPServiceTest extends TestCase
         $this->assertNull($info);
     }
 
+    public function test_it_uses_ipapi_when_no_provider_is_configured()
+    {
+        config(['services.geoip.provider' => 'ipapi']);
+        Http::fake([
+            'https://ipapi.co/*' => Http::response([
+                'country_name' => 'United States',
+                'country_code' => 'US',
+            ]),
+        ]);
+
+        $info = $this->service->getCountryInfo('8.8.8.8');
+
+        $this->assertEquals(['country' => 'United States', 'code' => 'US'], $info);
+        Http::assertSent(fn ($request): bool => $request->url() === 'https://ipapi.co/8.8.8.8/json/');
+    }
+
+    public function test_it_resolves_through_ip2location_without_a_key()
+    {
+        config(['services.geoip.provider' => 'ip2location', 'services.geoip.ip2location_key' => null]);
+        Http::fake([
+            'https://api.ip2location.io/*' => Http::response([
+                'country_code' => 'US',
+                'country_name' => 'United States of America',
+            ]),
+        ]);
+
+        $info = $this->service->getCountryInfo('8.8.8.8');
+
+        $this->assertEquals(['country' => 'United States of America', 'code' => 'US'], $info);
+        Http::assertSent(fn ($request): bool => $request->url() === 'https://api.ip2location.io/?ip=8.8.8.8'
+            && ! $request->hasHeader('Authorization'));
+    }
+
+    public function test_it_sends_the_ip2location_key_as_a_bearer_token_when_one_is_set()
+    {
+        config(['services.geoip.provider' => 'ip2location', 'services.geoip.ip2location_key' => 'test-key']);
+        Http::fake([
+            'https://api.ip2location.io/*' => Http::response([
+                'country_code' => 'US',
+                'country_name' => 'United States of America',
+            ]),
+        ]);
+
+        $info = $this->service->getCountryInfo('8.8.8.8');
+
+        $this->assertEquals(['country' => 'United States of America', 'code' => 'US'], $info);
+        Http::assertSent(fn ($request): bool => $request->url() === 'https://api.ip2location.io/?ip=8.8.8.8'
+            && $request->hasHeader('Authorization', 'Bearer test-key'));
+    }
+
+    public function test_it_returns_null_when_ip2location_returns_an_error()
+    {
+        config(['services.geoip.provider' => 'ip2location', 'services.geoip.ip2location_key' => null]);
+        Http::fake([
+            'https://api.ip2location.io/*' => Http::response([
+                'error' => [
+                    'error_code' => 10000,
+                    'error_message' => 'Invalid API key or insufficient query.',
+                ],
+            ]),
+        ]);
+
+        $this->logger->shouldReceive('warning')->once();
+
+        $this->assertNull($this->service->getCountryInfo('8.8.8.8'));
+    }
+
     protected function tearDown(): void
     {
         \Mockery::close();
