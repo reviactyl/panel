@@ -91,13 +91,15 @@ export default function ConsoleToolbar({
             label,
             command: value,
         };
-        setSavedCommands((current) => [
-            saved,
-            ...(current ?? []).filter(
-                (item): item is SavedConsoleCommand =>
-                    isSavedCommand(item) && (item.label !== label || item.command !== value),
-            ),
-        ].slice(0, 20));
+        setSavedCommands((current) =>
+            [
+                saved,
+                ...(current ?? []).filter(
+                    (item): item is SavedConsoleCommand =>
+                        isSavedCommand(item) && (item.label !== label || item.command !== value),
+                ),
+            ].slice(0, 20),
+        );
         setCommandName('');
         setCommand('');
     };
