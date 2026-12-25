@@ -31,6 +31,18 @@ export interface DesignifySettings {
     backgroundRepeat?: 'no-repeat' | 'repeat' | 'repeat-x' | 'repeat-y';
     backgroundAttachment?: 'fixed' | 'scroll';
     backgroundSurfaceOpacity?: number;
+    palettePreset?: 'blue' | 'violet' | 'emerald' | 'rose' | 'amber' | 'cyan' | 'slate' | 'custom';
+    surfaceStyle?: 'solid' | 'glass';
+    surfaceBlur?: number;
+    cardStyle?: 'standard' | 'flat' | 'raised';
+    cardHoverEffect?: 'none' | 'lift' | 'glow';
+    buttonStyle?: 'solid' | 'soft' | 'outline';
+    buttonShape?: 'inherit' | 'rounded' | 'pill' | 'square';
+    headingFontFamily?: string;
+    interfaceScale?: 90 | 95 | 100 | 105 | 110;
+    headingFontWeight?: 400 | 500 | 600 | 700;
+    bodyLineHeight?: 'compact' | 'normal' | 'relaxed';
+    letterSpacing?: 'tight' | 'normal' | 'wide';
     defaultTheme?: 'system' | 'light' | 'dark';
     disableAnimations?: boolean;
     customCopyright: boolean;

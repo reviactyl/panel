@@ -21,7 +21,15 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 -->
 <!DOCTYPE html>
-<html data-panel-motion="{{ $panelConfiguration['animationPreset'] }}" data-panel-motion-speed="{{ $panelConfiguration['animationSpeed'] }}">
+<html
+    data-panel-motion="{{ $panelConfiguration['animationPreset'] }}"
+    data-panel-motion-speed="{{ $panelConfiguration['animationSpeed'] }}"
+    data-surface-style="{{ $panelConfiguration['surfaceStyle'] }}"
+    data-card-style="{{ $panelConfiguration['cardStyle'] }}"
+    data-card-hover="{{ $panelConfiguration['cardHoverEffect'] }}"
+    data-button-style="{{ $panelConfiguration['buttonStyle'] }}"
+    data-button-shape="{{ $panelConfiguration['buttonShape'] }}"
+>
 
 <head>
     <title>{{ config('app.name', 'Reviactyl') }}</title>
@@ -99,7 +107,8 @@ SOFTWARE.
         };
     @endphp
     @php
-        $headerFontUrl = 'https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@500&display=swap';
+        $headingFontFamily = str_replace('+', ' ', $panelConfiguration['headingFontFamily']);
+        $headerFontUrl = 'https://fonts.googleapis.com/css2?family=' . urlencode($headingFontFamily) . ':wght@400;500;600;700&display=swap';
         $designifyFontUrl = 'https://fonts.googleapis.com/css2?family=' . urlencode($fontFamily) . ':ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap';
     @endphp
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -107,10 +116,10 @@ SOFTWARE.
     {{-- Web fonts must never block the first paint: text renders in the fallback font and swaps once they arrive. --}}
     <link rel="preload" as="style" href="{{ $headerFontUrl }}">
     <link rel="preload" as="style" href="{{ $designifyFontUrl }}">
-    <link rel="stylesheet" href="{{ $headerFontUrl }}" media="print" onload="this.media='all'">
+    <link rel="stylesheet" data-designify-heading-font href="{{ $headerFontUrl }}" media="print" onload="this.media='all'">
     <link rel="stylesheet" data-designify-font href="{{ $designifyFontUrl }}" media="print" onload="this.media='all'">
     <noscript>
-        <link rel="stylesheet" href="{{ $headerFontUrl }}">
+        <link rel="stylesheet" data-designify-heading-font href="{{ $headerFontUrl }}">
         <link rel="stylesheet" href="{{ $designifyFontUrl }}">
     </noscript>
     @php
@@ -141,8 +150,14 @@ SOFTWARE.
             --background-repeat: {{ $panelConfiguration['backgroundRepeat'] }};
             --background-attachment: {{ $panelConfiguration['backgroundAttachment'] }};
             --background-surface-strength: {{ $panelConfiguration['backgroundSurfaceOpacity'] / 100 }};
+            --background-surface-blur: {{ $panelConfiguration['surfaceStyle'] === 'glass' ? $panelConfiguration['surfaceBlur'] : 0 }}px;
+            --designify-interface-scale: {{ $panelConfiguration['interfaceScale'] / 100 }};
+            --designify-heading-font-weight: {{ $panelConfiguration['headingFontWeight'] }};
+            --designify-body-line-height: {{ ['compact' => '1.35', 'normal' => '1.375', 'relaxed' => '1.75'][$panelConfiguration['bodyLineHeight']] }};
+            --designify-letter-spacing: {{ ['tight' => '-0.01em', 'normal' => '0.015em', 'wide' => '0.04em'][$panelConfiguration['letterSpacing']] }};
             --radius: {{ $panelConfiguration['radius'] }};
             --font-family: "{{ $fontFamily }}", sans-serif;
+            --heading-font-family: "{{ $headingFontFamily }}", sans-serif;
             --color-primary: {{ $toHex($panelConfiguration['colorPrimary']) }};
             --color-success: {{ $toHex($panelConfiguration['colorSuccess']) }};
             --color-danger: {{ $toHex($panelConfiguration['colorDanger']) }};

@@ -73,6 +73,7 @@ class Designify extends Page implements HasSchemas
         'designify:colorSuccess',
         'designify:colorDanger',
         'designify:colorSecondary',
+        'designify:palettePreset',
         'designify:color50',
         'designify:color100',
         'designify:color200',
@@ -113,6 +114,17 @@ class Designify extends Page implements HasSchemas
         'designify:radius',
         'designify:allocationBlur',
         'designify:fontFamily',
+        'designify:headingFontFamily',
+        'designify:interfaceScale',
+        'designify:headingFontWeight',
+        'designify:bodyLineHeight',
+        'designify:letterSpacing',
+        'designify:surfaceStyle',
+        'designify:surfaceBlur',
+        'designify:cardStyle',
+        'designify:cardHoverEffect',
+        'designify:buttonStyle',
+        'designify:buttonShape',
         'designify:animationPreset',
         'designify:animationSpeed',
         'designify:site_color',
@@ -361,14 +373,58 @@ class Designify extends Page implements HasSchemas
     private function colorSettings(): array
     {
         return [
+            Section::make(trans('admin/settings.designify.palette-presets'))
+                ->description(trans('admin/settings.designify.palette-presets-helper'))
+                ->icon('tabler-color-swatch')
+                ->columns(1)
+                ->schema([
+                    Select::make('designify:palettePreset')
+                        ->label(trans('admin/settings.designify.palette-preset'))
+                        ->options([
+                            'blue' => trans('admin/settings.designify.palette-blue'),
+                            'violet' => trans('admin/settings.designify.palette-violet'),
+                            'emerald' => trans('admin/settings.designify.palette-emerald'),
+                            'rose' => trans('admin/settings.designify.palette-rose'),
+                            'amber' => trans('admin/settings.designify.palette-amber'),
+                            'cyan' => trans('admin/settings.designify.palette-cyan'),
+                            'slate' => trans('admin/settings.designify.palette-slate'),
+                            'custom' => trans('admin/settings.designify.palette-custom'),
+                        ])
+                        ->native(false)
+                        ->live()
+                        ->afterStateUpdated(function (?string $state, Set $set): void {
+                            $palettes = [
+                                'blue' => ['colorPrimary' => '#3b82f6', 'colorSuccess' => '#3D8F1F', 'colorDanger' => '#8F1F20', 'colorSecondary' => '#2B2B40'],
+                                'violet' => ['colorPrimary' => '#8b5cf6', 'colorSuccess' => '#16a34a', 'colorDanger' => '#e11d48', 'colorSecondary' => '#312e81'],
+                                'emerald' => ['colorPrimary' => '#10b981', 'colorSuccess' => '#84cc16', 'colorDanger' => '#ef4444', 'colorSecondary' => '#064e3b'],
+                                'rose' => ['colorPrimary' => '#f43f5e', 'colorSuccess' => '#22c55e', 'colorDanger' => '#be123c', 'colorSecondary' => '#4c0519'],
+                                'amber' => ['colorPrimary' => '#f59e0b', 'colorSuccess' => '#16a34a', 'colorDanger' => '#dc2626', 'colorSecondary' => '#78350f'],
+                                'cyan' => ['colorPrimary' => '#06b6d4', 'colorSuccess' => '#22c55e', 'colorDanger' => '#f43f5e', 'colorSecondary' => '#164e63'],
+                                'slate' => ['colorPrimary' => '#64748b', 'colorSuccess' => '#16a34a', 'colorDanger' => '#ef4444', 'colorSecondary' => '#1e293b'],
+                            ];
+
+                            foreach ($palettes[$state ?? ''] ?? [] as $key => $color) {
+                                $set('designify:'.$key, $color);
+                            }
+                        }),
+                ]),
+
             Section::make(trans('admin/settings.designify.basic-colors'))
                 ->columns(2)
                 ->icon('tabler-palette')
                 ->schema([
-                    ColorPicker::make('designify:colorPrimary')->label(trans('admin/settings.designify.primary')),
-                    ColorPicker::make('designify:colorSuccess')->label(trans('admin/settings.designify.success')),
-                    ColorPicker::make('designify:colorDanger')->label(trans('admin/settings.designify.danger')),
-                    ColorPicker::make('designify:colorSecondary')->label(trans('admin/settings.designify.secondary')),
+                    ColorPicker::make('designify:colorPrimary')
+                        ->label(trans('admin/settings.designify.primary'))
+                        ->afterStateUpdated(fn (Set $set) => $set('designify:palettePreset', 'custom')),
+                    ColorPicker::make('designify:colorSuccess')
+                        ->label(trans('admin/settings.designify.success'))
+                        ->afterStateUpdated(fn (Set $set) => $set('designify:palettePreset', 'custom')),
+                    ColorPicker::make('designify:colorDanger')
+                        ->label(trans('admin/settings.designify.danger'))
+                        ->afterStateUpdated(fn (Set $set) => $set('designify:palettePreset', 'custom')),
+                    ColorPicker::make('designify:colorSecondary')
+                        ->label(trans('admin/settings.designify.secondary'))
+                        ->afterStateUpdated(fn (Set $set) => $set('designify:palettePreset', 'custom')),
                 ]),
 
             Section::make(trans('admin/settings.designify.dark-colors'))
@@ -617,8 +673,129 @@ class Designify extends Page implements HasSchemas
                             'Noto+Sans' => 'Noto Sans',
                         ])
                         ->searchable()
+                        ->native(false),
+
+                    Select::make('designify:headingFontFamily')
+                        ->label(trans('admin/settings.designify.heading-font-family'))
+                        ->options([
+                            'IBM+Plex+Sans' => 'IBM Plex Sans',
+                            'Inter' => 'Inter',
+                            'Poppins' => 'Poppins',
+                            'Roboto' => 'Roboto',
+                            'Manrope' => 'Manrope',
+                            'DM+Sans' => 'DM Sans',
+                            'Space+Grotesk' => 'Space Grotesk',
+                            'Nunito+Sans' => 'Nunito Sans',
+                            'Cairo' => 'Cairo',
+                            'Noto+Sans' => 'Noto Sans',
+                        ])
+                        ->searchable()
+                        ->native(false),
+
+                    Select::make('designify:interfaceScale')
+                        ->label(trans('admin/settings.designify.interface-scale'))
+                        ->helperText(trans('admin/settings.designify.interface-scale-helper'))
+                        ->options([90 => '90%', 95 => '95%', 100 => '100%', 105 => '105%', 110 => '110%'])
                         ->native(false)
+                        ->required(),
+
+                    Select::make('designify:headingFontWeight')
+                        ->label(trans('admin/settings.designify.heading-font-weight'))
+                        ->options([
+                            400 => trans('admin/settings.designify.font-weight-normal'),
+                            500 => trans('admin/settings.designify.font-weight-medium'),
+                            600 => trans('admin/settings.designify.font-weight-semibold'),
+                            700 => trans('admin/settings.designify.font-weight-bold'),
+                        ])
+                        ->native(false)
+                        ->required(),
+
+                    Select::make('designify:bodyLineHeight')
+                        ->label(trans('admin/settings.designify.body-line-height'))
+                        ->options([
+                            'compact' => trans('admin/settings.designify.line-height-compact'),
+                            'normal' => trans('admin/settings.designify.line-height-normal'),
+                            'relaxed' => trans('admin/settings.designify.line-height-relaxed'),
+                        ])
+                        ->native(false)
+                        ->required(),
+
+                    Select::make('designify:letterSpacing')
+                        ->label(trans('admin/settings.designify.letter-spacing'))
+                        ->options([
+                            'tight' => trans('admin/settings.designify.letter-spacing-tight'),
+                            'normal' => trans('admin/settings.designify.letter-spacing-normal'),
+                            'wide' => trans('admin/settings.designify.letter-spacing-wide'),
+                        ])
+                        ->native(false)
+                        ->required()
                         ->columnSpanFull(),
+                ]),
+
+            Section::make(trans('admin/settings.designify.surface-controls'))
+                ->description(trans('admin/settings.designify.surface-controls-helper'))
+                ->icon('tabler-layers')
+                ->columns(2)
+                ->schema([
+                    Select::make('designify:surfaceStyle')
+                        ->label(trans('admin/settings.designify.surface-style'))
+                        ->options(['solid' => trans('admin/settings.designify.surface-solid'), 'glass' => trans('admin/settings.designify.surface-glass')])
+                        ->native(false)
+                        ->live()
+                        ->required(),
+
+                    TextInput::make('designify:surfaceBlur')
+                        ->label(trans('admin/settings.designify.surface-blur'))
+                        ->helperText(trans('admin/settings.designify.surface-blur-helper'))
+                        ->numeric()
+                        ->integer()
+                        ->minValue(0)
+                        ->maxValue(24)
+                        ->suffix('px')
+                        ->required()
+                        ->visible(fn (Get $get): bool => $get('designify:surfaceStyle') === 'glass')
+                        ->dehydratedWhenHidden(),
+
+                    Select::make('designify:cardStyle')
+                        ->label(trans('admin/settings.designify.card-style'))
+                        ->options([
+                            'standard' => trans('admin/settings.designify.card-standard'),
+                            'flat' => trans('admin/settings.designify.card-flat'),
+                            'raised' => trans('admin/settings.designify.card-raised'),
+                        ])
+                        ->native(false)
+                        ->required(),
+
+                    Select::make('designify:cardHoverEffect')
+                        ->label(trans('admin/settings.designify.card-hover-effect'))
+                        ->options([
+                            'none' => trans('admin/settings.designify.effect-none'),
+                            'lift' => trans('admin/settings.designify.effect-lift'),
+                            'glow' => trans('admin/settings.designify.effect-glow'),
+                        ])
+                        ->native(false)
+                        ->required(),
+
+                    Select::make('designify:buttonStyle')
+                        ->label(trans('admin/settings.designify.button-style'))
+                        ->options([
+                            'solid' => trans('admin/settings.designify.button-solid'),
+                            'soft' => trans('admin/settings.designify.button-soft'),
+                            'outline' => trans('admin/settings.designify.button-outline'),
+                        ])
+                        ->native(false)
+                        ->required(),
+
+                    Select::make('designify:buttonShape')
+                        ->label(trans('admin/settings.designify.button-shape'))
+                        ->options([
+                            'inherit' => trans('admin/settings.designify.button-shape-default'),
+                            'rounded' => trans('admin/settings.designify.button-shape-rounded'),
+                            'pill' => trans('admin/settings.designify.button-shape-pill'),
+                            'square' => trans('admin/settings.designify.button-shape-square'),
+                        ])
+                        ->native(false)
+                        ->required(),
                 ]),
         ];
     }

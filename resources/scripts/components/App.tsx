@@ -74,6 +74,7 @@ const DesignifyPreviewBridge = () => {
     useEffect(() => {
         if (window.self === window.top) return;
         const savedFontUrl = document.querySelector<HTMLLinkElement>('link[data-designify-font]')?.href;
+        const savedHeadingFontUrl = document.querySelector<HTMLLinkElement>('link[data-designify-heading-font]')?.href;
 
         const handlePreviewUpdate = (event: MessageEvent) => {
             if (event.origin !== window.location.origin || event.source !== window.parent) return;
@@ -214,6 +215,57 @@ const DesignifyPreviewBridge = () => {
                 '--background-surface-strength',
                 String((Number.isFinite(surfaceOpacity) ? Math.max(0, Math.min(100, surfaceOpacity)) : 12) / 100),
             );
+
+            const surfaceStyles = ['solid', 'glass'];
+            const surfaceStyle = surfaceStyles.includes(String(nextSettings.surfaceStyle))
+                ? String(nextSettings.surfaceStyle)
+                : 'solid';
+            const surfaceBlur = Number(nextSettings.surfaceBlur ?? 12);
+            root.dataset.surfaceStyle = surfaceStyle;
+            root.style.setProperty(
+                '--background-surface-blur',
+                `${surfaceStyle === 'glass' ? (Number.isFinite(surfaceBlur) ? Math.max(0, Math.min(24, surfaceBlur)) : 12) : 0}px`,
+            );
+
+            const cardStyles = ['standard', 'flat', 'raised'];
+            const cardHoverEffects = ['none', 'lift', 'glow'];
+            const buttonStyles = ['solid', 'soft', 'outline'];
+            const buttonShapes = ['inherit', 'rounded', 'pill', 'square'];
+            root.dataset.cardStyle = cardStyles.includes(String(nextSettings.cardStyle))
+                ? String(nextSettings.cardStyle)
+                : 'standard';
+            root.dataset.cardHover = cardHoverEffects.includes(String(nextSettings.cardHoverEffect))
+                ? String(nextSettings.cardHoverEffect)
+                : 'none';
+            root.dataset.buttonStyle = buttonStyles.includes(String(nextSettings.buttonStyle))
+                ? String(nextSettings.buttonStyle)
+                : 'solid';
+            root.dataset.buttonShape = buttonShapes.includes(String(nextSettings.buttonShape))
+                ? String(nextSettings.buttonShape)
+                : 'inherit';
+
+            const interfaceScale = Number(nextSettings.interfaceScale ?? 100);
+            const validScale = [90, 95, 100, 105, 110].includes(interfaceScale) ? interfaceScale : 100;
+            root.style.setProperty('--designify-interface-scale', String(validScale / 100));
+
+            const headingWeights = [400, 500, 600, 700];
+            const headingWeight = Number(nextSettings.headingFontWeight ?? 500);
+            root.style.setProperty(
+                '--designify-heading-font-weight',
+                String(headingWeights.includes(headingWeight) ? headingWeight : 500),
+            );
+
+            const lineHeights: Record<string, string> = { compact: '1.35', normal: '1.375', relaxed: '1.75' };
+            const letterSpacings: Record<string, string> = { tight: '-0.01em', normal: '0.015em', wide: '0.04em' };
+            root.style.setProperty(
+                '--designify-body-line-height',
+                lineHeights[String(nextSettings.bodyLineHeight)] ?? '1.375',
+            );
+            root.style.setProperty(
+                '--designify-letter-spacing',
+                letterSpacings[String(nextSettings.letterSpacing)] ?? '0.015em',
+            );
+
             if (typeof nextSettings.radius === 'string' && CSS.supports('border-radius', nextSettings.radius)) {
                 root.style.setProperty('--radius', nextSettings.radius);
             } else {
@@ -237,6 +289,38 @@ const DesignifyPreviewBridge = () => {
                 const fontStylesheet = document.querySelector<HTMLLinkElement>('link[data-designify-font]');
                 if (fontStylesheet && savedFontUrl) fontStylesheet.href = savedFontUrl;
             }
+            const headingFonts = [
+                'IBM+Plex+Sans',
+                'Inter',
+                'Poppins',
+                'Roboto',
+                'Manrope',
+                'DM+Sans',
+                'Space+Grotesk',
+                'Nunito+Sans',
+                'Cairo',
+                'Noto+Sans',
+            ];
+            const headingFont = String(nextSettings.headingFontFamily ?? 'IBM+Plex+Sans');
+            if (headingFonts.includes(headingFont)) {
+                const family = headingFont.replaceAll('+', ' ');
+                const encodedFamily = encodeURIComponent(family).replaceAll('%20', '+');
+                let headingStylesheet = document.querySelector<HTMLLinkElement>('link[data-designify-heading-font]');
+                if (!headingStylesheet) {
+                    headingStylesheet = document.createElement('link');
+                    headingStylesheet.rel = 'stylesheet';
+                    headingStylesheet.dataset.designifyHeadingFont = '';
+                    document.head.append(headingStylesheet);
+                }
+                const fontUrl = `https://fonts.googleapis.com/css2?family=${encodedFamily}:wght@400;500;600;700&display=swap`;
+                if (headingStylesheet.href !== fontUrl) headingStylesheet.href = fontUrl;
+                root.style.setProperty('--heading-font-family', `"${family}", sans-serif`);
+            } else {
+                root.style.removeProperty('--heading-font-family');
+                const headingStylesheet = document.querySelector<HTMLLinkElement>('link[data-designify-heading-font]');
+                if (headingStylesheet && savedHeadingFontUrl) headingStylesheet.href = savedHeadingFontUrl;
+            }
+
             window.dispatchEvent(new Event('designifychange'));
         };
 

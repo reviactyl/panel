@@ -1,13 +1,11 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-button-style="{{ $panelConfiguration['buttonStyle'] }}" data-button-shape="{{ $panelConfiguration['buttonShape'] }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ config('designify.errors.403.title') ?? '403 - Forbidden' }}</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
-        body { font-family: 'Inter', sans-serif; }
         :root { --designify-error-color: {{ config('designify.errors.403.color') ?? '#f59e0b' }}; }
         .accent-color { color: var(--designify-error-color); }
         .accent-bg { background-color: var(--designify-error-color); }

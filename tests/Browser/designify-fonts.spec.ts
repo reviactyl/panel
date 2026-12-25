@@ -172,4 +172,22 @@ test('live preview loads each selected family and reuses its stylesheet across s
         await expect(frame.locator('link[data-designify-font]')).toHaveCount(1);
         await expect(frame.locator('html')).toHaveCSS('--radius', '8px');
     }
+
+    for (const headingFont of ['Manrope', 'DM+Sans', 'Space+Grotesk']) {
+        const family = headingFont.replaceAll('+', ' ');
+        await page.evaluate((fontFamily) => {
+            document
+                .querySelector('iframe')!
+                .contentWindow!.postMessage(
+                    { type: 'reviactyl:designify-preview', settings: { headingFontFamily: fontFamily.replaceAll(' ', '+') } },
+                    window.location.origin,
+                );
+        }, family);
+        await expect(frame.locator('body')).toHaveCSS('font-family', 'Poppins, sans-serif');
+        await expect
+            .poll(() => frame.locator('html').evaluate((root) => root.style.getPropertyValue('--heading-font-family')))
+            .toBe(`"${family}", sans-serif`);
+        await expect(frame.locator('link[data-designify-heading-font]')).toHaveCount(1);
+        await expect.poll(() => requests.includes(family)).toBe(true);
+    }
 });

@@ -58,6 +58,29 @@ for (const status of [403, 404, 500]) {
         await expect(root).toHaveAttribute('data-panel-motion', 'slide');
         await send({ animationPreset: 'off' });
         await expect(content).toHaveCSS('animation-name', 'none');
+
+        await send({
+            fontFamily: 'Inter',
+            headingFontFamily: 'Manrope',
+            interfaceScale: 110,
+            headingFontWeight: 400,
+            bodyLineHeight: 'relaxed',
+            letterSpacing: 'wide',
+            buttonStyle: 'soft',
+            buttonShape: 'pill',
+        });
+        await expect(root).toHaveAttribute('data-button-style', 'soft');
+        await expect(root).toHaveAttribute('data-button-shape', 'pill');
+        await expect(root).toHaveCSS('--designify-interface-scale', '1.1');
+        await expect(root).toHaveCSS('--designify-heading-font-weight', '400');
+        await expect(root).toHaveCSS('--designify-body-line-height', '1.75');
+        await expect(root).toHaveCSS('--designify-letter-spacing', '0.04em');
+        await expect(root).toHaveCSS('--designify-body-font-family', '"Inter", sans-serif');
+        await expect(root).toHaveCSS('--designify-heading-font-family', '"Manrope", sans-serif');
+        await expect(frame.locator('[data-designify-error-button]')).toHaveCSS('border-radius', '9999px');
+        await expect(frame.locator('link[data-designify-font]')).toHaveAttribute('href', /Inter/);
+        await expect(frame.locator('link[data-designify-heading-font]')).toHaveAttribute('href', /Manrope/);
+
         await send({
             errors: { [status]: edits },
             color950L: '#f0e6d2',
