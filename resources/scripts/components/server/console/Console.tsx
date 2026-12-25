@@ -49,7 +49,6 @@ export default () => {
     const fitAddonRef = useRef<FitAddon | null>(null);
     const searchBarRef = useRef<SearchBarAddon | null>(null);
     const commandInputRef = useRef<HTMLInputElement>(null);
-    const historyDraftRef = useRef('');
     const renderedPreview = useRef<string[]>([]);
     const { dark, revision } = useTheme();
     const { connected, instance } = ServerContext.useStoreState((state) => state.socket);
@@ -91,7 +90,6 @@ export default () => {
 
         if (e.key === 'ArrowUp') {
             if (!commands.length) return;
-            if (historyIndex === -1) historyDraftRef.current = e.currentTarget.value;
 
             const newIndex = Math.min(historyIndex + 1, commands.length - 1);
             if (newIndex === historyIndex) {
@@ -109,7 +107,6 @@ export default () => {
             if (newIndex === historyIndex) return;
 
             setHistoryIndex(newIndex);
-            e.currentTarget.value = newIndex === -1 ? historyDraftRef.current : commands[newIndex] || '';
             e.preventDefault();
         }
 
@@ -118,7 +115,6 @@ export default () => {
             const submitted = command.trim();
             setHistory((prev) => [submitted, ...(prev ?? []).filter((item) => item !== submitted)].slice(0, 50));
             setHistoryIndex(-1);
-            historyDraftRef.current = '';
 
             void (instance && instance.send('send command', submitted));
             e.currentTarget.value = '';
@@ -132,14 +128,12 @@ export default () => {
         input.value = command;
         input.focus();
         input.setSelectionRange(command.length, command.length);
-        historyDraftRef.current = command;
         setHistoryIndex(-1);
     };
 
     const clearHistory = () => {
         setHistory([]);
         setHistoryIndex(-1);
-        historyDraftRef.current = '';
     };
 
     const copyLogs = (): ConsoleActionResult => {
