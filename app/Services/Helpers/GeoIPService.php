@@ -25,7 +25,8 @@ class GeoIPService
             ];
         }
 
-        return Cache::remember('geoip:v3:'.$ip, 86400, function () use ($ip) {
+        // Per provider, so switching to another one doesn't serve the last one's answers for a day.
+        return Cache::remember('geoip:v3:'.config('services.geoip.provider').':'.$ip, 86400, function () use ($ip) {
             try {
                 $response = $this->lookup($ip);
 

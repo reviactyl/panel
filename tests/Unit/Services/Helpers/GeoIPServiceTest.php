@@ -126,6 +126,23 @@ class GeoIPServiceTest extends TestCase
         Http::assertSent(fn ($request): bool => $request->hasHeader('Authorization', 'Bearer test-key'));
     }
 
+    public function test_it_asks_again_after_the_provider_changes()
+    {
+        Http::fake([
+            'https://ipapi.co/*/json/' => Http::response(['country_name' => 'United States', 'country_code' => 'US']),
+            'https://api.internetdata.io/*' => Http::response([
+                'location' => ['country' => 'CA', 'country_name' => 'Canada'],
+            ]),
+        ]);
+
+        $this->assertEquals('US', $this->service->getCountryInfo('8.8.8.8')['code']);
+
+        config(['services.geoip.provider' => 'internetdata']);
+
+        $this->assertEquals('CA', $this->service->getCountryInfo('8.8.8.8')['code']);
+        Http::assertSentCount(2);
+    }
+
     protected function tearDown(): void
     {
         \Mockery::close();
