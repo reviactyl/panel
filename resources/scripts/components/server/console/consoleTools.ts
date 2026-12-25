@@ -13,7 +13,7 @@ export const readConsoleBuffer = (terminal: Terminal | null): string => {
             output.push('\n');
         }
 
-        output.push(line.translateToString(!line.isWrapped));
+        output.push(line.translateToString(!buffer.getLine(index + 1)?.isWrapped));
     }
 
     return output.join('').replace(/\n+$/, '');

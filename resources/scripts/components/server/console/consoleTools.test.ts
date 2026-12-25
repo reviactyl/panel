@@ -31,8 +31,8 @@ describe('readConsoleBuffer', () => {
 
     it('joins soft-wrapped rows without inserting a newline', () => {
         const lines = [
-            { text: 'This log line fills the', isWrapped: false },
-            { text: 'terminal and continues', isWrapped: true },
+            { text: 'This log line fills ', isWrapped: false },
+            { text: 'terminal and continues   ', isWrapped: true },
             { text: 'A separate log line', isWrapped: false },
         ];
         const terminal = {
@@ -54,7 +54,7 @@ describe('readConsoleBuffer', () => {
             },
         } as unknown as Terminal;
 
-        expect(readConsoleBuffer(terminal)).toBe('This log line fills theterminal and continues\nA separate log line');
+        expect(readConsoleBuffer(terminal)).toBe('This log line fills terminal and continues\nA separate log line');
     });
 
     it('returns an empty string when there is no terminal buffer', () => {
