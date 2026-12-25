@@ -410,6 +410,7 @@ export default () => {
             </div>
             <ConsoleToolbar
                 serverId={serverId}
+                canReuseCommands={canSendCommands}
                 history={history ?? []}
                 onInsertCommand={insertCommand}
                 onClearHistory={clearHistory}

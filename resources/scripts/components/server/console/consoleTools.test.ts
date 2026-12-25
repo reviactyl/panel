@@ -4,17 +4,47 @@ import { readConsoleBuffer } from './consoleTools';
 
 describe('readConsoleBuffer', () => {
     it('returns the active terminal scrollback as plain text', () => {
-        const lines = ['Server started', 'Player joined', ''];
+        const lines = [
+            { text: 'Server started', isWrapped: false },
+            { text: 'Player joined', isWrapped: false },
+            { text: '', isWrapped: false },
+        ];
         const terminal = {
             buffer: {
                 active: {
                     length: lines.length,
-                    getLine: (index: number) => ({ translateToString: vi.fn(() => lines[index]) }),
+                    getLine: (index: number) => ({
+                        isWrapped: lines[index].isWrapped,
+                        translateToString: vi.fn(() => lines[index].text),
+                    }),
                 },
             },
         } as unknown as Terminal;
 
         expect(readConsoleBuffer(terminal)).toBe('Server started\nPlayer joined');
+    });
+
+    it('joins soft-wrapped rows without inserting a newline', () => {
+        const lines = [
+            { text: 'This log line fills the', isWrapped: false },
+            { text: 'terminal and continues', isWrapped: true },
+            { text: 'A separate log line', isWrapped: false },
+        ];
+        const terminal = {
+            buffer: {
+                active: {
+                    length: lines.length,
+                    getLine: (index: number) => ({
+                        isWrapped: lines[index].isWrapped,
+                        translateToString: vi.fn((trimRight: boolean) =>
+                            trimRight ? lines[index].text.trimEnd() : lines[index].text,
+                        ),
+                    }),
+                },
+            },
+        } as unknown as Terminal;
+
+        expect(readConsoleBuffer(terminal)).toBe('This log line fills theterminal and continues\nA separate log line');
     });
 
     it('returns an empty string when there is no terminal buffer', () => {

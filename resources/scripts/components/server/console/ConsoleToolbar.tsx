@@ -12,6 +12,7 @@ interface SavedConsoleCommand {
 
 interface Props {
     serverId: number | string;
+    canReuseCommands: boolean;
     history: string[];
     onInsertCommand: (command: string) => void;
     onClearHistory: () => void;
@@ -31,6 +32,7 @@ const inputClassName =
 
 export default function ConsoleToolbar({
     serverId,
+    canReuseCommands,
     history,
     onInsertCommand,
     onClearHistory,
@@ -112,30 +114,34 @@ export default function ConsoleToolbar({
                     <button type='button' className={buttonClassName} onClick={onSearch} aria-label={t('search-console')}>
                         {t('search-console')}
                     </button>
-                    <button
-                        type='button'
-                        className={buttonClassName}
-                        onClick={() => {
-                            setShowHistory((current) => !current);
-                            setShowSaved(false);
-                        }}
-                        aria-label={t('history')}
-                        aria-expanded={showHistory}
-                    >
-                        {t('history')} ({history.length})
-                    </button>
-                    <button
-                        type='button'
-                        className={buttonClassName}
-                        onClick={() => {
-                            setShowSaved((current) => !current);
-                            setShowHistory(false);
-                        }}
-                        aria-label={t('saved-commands')}
-                        aria-expanded={showSaved}
-                    >
-                        {t('saved-commands')} ({commands.length})
-                    </button>
+                    {canReuseCommands && (
+                        <>
+                            <button
+                                type='button'
+                                className={buttonClassName}
+                                onClick={() => {
+                                    setShowHistory((current) => !current);
+                                    setShowSaved(false);
+                                }}
+                                aria-label={t('history')}
+                                aria-expanded={showHistory}
+                            >
+                                {t('history')} ({history.length})
+                            </button>
+                            <button
+                                type='button'
+                                className={buttonClassName}
+                                onClick={() => {
+                                    setShowSaved((current) => !current);
+                                    setShowHistory(false);
+                                }}
+                                aria-label={t('saved-commands')}
+                                aria-expanded={showSaved}
+                            >
+                                {t('saved-commands')} ({commands.length})
+                            </button>
+                        </>
+                    )}
                 </div>
                 <div className='flex flex-wrap items-center gap-1.5'>
                     <button
@@ -198,7 +204,7 @@ export default function ConsoleToolbar({
                 </p>
             )}
 
-            {showHistory && (
+            {canReuseCommands && showHistory && (
                 <section className='mt-2 rounded-md border border-gray-800 bg-gray-900/70 p-3' aria-label={t('history')}>
                     <div className='mb-2 flex items-center justify-between gap-2'>
                         <h3 className='text-xs font-semibold text-gray-200'>{t('history')}</h3>
@@ -232,7 +238,7 @@ export default function ConsoleToolbar({
                 </section>
             )}
 
-            {showSaved && (
+            {canReuseCommands && showSaved && (
                 <section className='mt-2 rounded-md border border-gray-800 bg-gray-900/70 p-3' aria-label={t('saved-commands')}>
                     <div className='mb-2 flex flex-wrap items-center justify-between gap-2'>
                         <h3 className='text-xs font-semibold text-gray-200'>{t('saved-commands')}</h3>

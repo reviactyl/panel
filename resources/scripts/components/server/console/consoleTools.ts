@@ -4,10 +4,17 @@ export const readConsoleBuffer = (terminal: Terminal | null): string => {
     const buffer = terminal?.buffer.active;
     if (!buffer) return '';
 
-    const lines: string[] = [];
+    const output: string[] = [];
     for (let index = 0; index < buffer.length; index++) {
-        lines.push(buffer.getLine(index)?.translateToString(true) ?? '');
+        const line = buffer.getLine(index);
+        if (!line) continue;
+
+        if (output.length > 0 && !line.isWrapped) {
+            output.push('\n');
+        }
+
+        output.push(line.translateToString(!line.isWrapped));
     }
 
-    return lines.join('\n').replace(/\n+$/, '');
+    return output.join('').replace(/\n+$/, '');
 };

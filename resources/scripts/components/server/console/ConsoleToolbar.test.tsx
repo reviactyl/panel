@@ -12,6 +12,7 @@ let container: HTMLDivElement;
 let root: Root;
 let props: {
     serverId: string;
+    canReuseCommands: boolean;
     history: string[];
     onInsertCommand: ReturnType<typeof vi.fn>;
     onClearHistory: ReturnType<typeof vi.fn>;
@@ -48,6 +49,7 @@ beforeEach(async () => {
     localStorage.removeItem(savedKey);
     props = {
         serverId,
+        canReuseCommands: true,
         history: ['say hello', 'list'],
         onInsertCommand: vi.fn(),
         onClearHistory: vi.fn(),
@@ -124,6 +126,17 @@ describe('console toolbar', () => {
         await click('clear-screen');
         expect(props.onClearScreen).toHaveBeenCalledOnce();
         expect(container.textContent).toContain('screen-cleared');
+    });
+
+    it('keeps output tools available while hiding command reuse without console permission', async () => {
+        await act(async () => root.render(<ConsoleToolbar {...props} canReuseCommands={false} />));
+
+        expect(container.querySelector('[aria-label="history"]')).toBeNull();
+        expect(container.querySelector('[aria-label="saved-commands"]')).toBeNull();
+        expect(findButton('copy-logs')).toBeTruthy();
+
+        await click('copy-logs');
+        expect(props.onCopyLogs).toHaveBeenCalledOnce();
     });
 
     it('clamps font size controls at the supported range', async () => {
