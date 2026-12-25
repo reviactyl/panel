@@ -33,4 +33,10 @@ return [
             'channel' => env('SLACK_BOT_USER_DEFAULT_CHANNEL'),
         ],
     ],
+
+    // Where GeoIPService looks a country up: ipapi (default) or ip2location. The IP2Location.io key is optional.
+    'geoip' => [
+        'provider' => env('GEOIP_PROVIDER', 'ipapi'),
+        'ip2location_key' => env('IP2LOCATION_API_KEY'),
+    ],
 ];

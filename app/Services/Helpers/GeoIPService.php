@@ -2,14 +2,13 @@
 
 namespace App\Services\Helpers;
 
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Psr\Log\LoggerInterface;
 
 class GeoIPService
 {
-    private const API_URL = 'https://ipapi.co/';
-
     public function __construct(private LoggerInterface $logger) {}
 
     /**
@@ -28,9 +27,7 @@ class GeoIPService
 
         return Cache::remember('geoip:v3:'.$ip, 86400, function () use ($ip) {
             try {
-                $response = Http::acceptJson()
-                    ->timeout(5)
-                    ->get(self::API_URL.$ip.'/json/');
+                $response = $this->lookup($ip);
 
                 if ($response->successful()) {
                     $data = $response->json();
@@ -52,6 +49,22 @@ class GeoIPService
 
             return null;
         });
+    }
+
+    /**
+     * Ask the configured provider about an address.
+     */
+    private function lookup(string $ip): Response
+    {
+        $request = Http::acceptJson()->timeout(5);
+
+        if (config('services.geoip.provider') === 'ip2location') {
+            $key = config('services.geoip.ip2location_key');
+
+            return ($key ? $request->withToken($key) : $request)->get('https://api.ip2location.io/', ['ip' => $ip]);
+        }
+
+        return $request->get('https://ipapi.co/'.$ip.'/json/');
     }
 
     /**
