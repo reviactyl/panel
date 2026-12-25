@@ -14,14 +14,14 @@ let props: {
     serverId: string;
     canReuseCommands: boolean;
     history: string[];
-    onInsertCommand: ReturnType<typeof vi.fn>;
-    onClearHistory: ReturnType<typeof vi.fn>;
+    onInsertCommand: (command: string) => void;
+    onClearHistory: () => void;
     fontSize: number;
-    onFontSizeChange: ReturnType<typeof vi.fn>;
-    onSearch: ReturnType<typeof vi.fn>;
-    onCopyLogs: ReturnType<typeof vi.fn>;
-    onDownloadLogs: ReturnType<typeof vi.fn>;
-    onClearScreen: ReturnType<typeof vi.fn>;
+    onFontSizeChange: (size: number) => void;
+    onSearch: () => void;
+    onCopyLogs: () => ConsoleActionResult;
+    onDownloadLogs: () => ConsoleActionResult;
+    onClearScreen: () => void;
 };
 
 const findButton = (value: string): HTMLButtonElement => {
@@ -51,14 +51,14 @@ beforeEach(async () => {
         serverId,
         canReuseCommands: true,
         history: ['say hello', 'list'],
-        onInsertCommand: vi.fn(),
-        onClearHistory: vi.fn(),
+        onInsertCommand: vi.fn<(command: string) => void>(),
+        onClearHistory: vi.fn<() => void>(),
         fontSize: 12,
-        onFontSizeChange: vi.fn(),
-        onSearch: vi.fn(),
-        onCopyLogs: vi.fn((): ConsoleActionResult => 'success'),
-        onDownloadLogs: vi.fn((): ConsoleActionResult => 'success'),
-        onClearScreen: vi.fn(),
+        onFontSizeChange: vi.fn<(size: number) => void>(),
+        onSearch: vi.fn<() => void>(),
+        onCopyLogs: vi.fn<() => ConsoleActionResult>(() => 'success'),
+        onDownloadLogs: vi.fn<() => ConsoleActionResult>(() => 'success'),
+        onClearScreen: vi.fn<() => void>(),
     };
     container = document.createElement('div');
     document.body.appendChild(container);
@@ -103,8 +103,11 @@ describe('console toolbar', () => {
     it('adds new saved commands from the form', async () => {
         await click('saved-commands');
         const inputs = Array.from(container.querySelectorAll('input'));
-        await fill(inputs[0], 'Restart');
-        await fill(inputs[1], 'restart');
+        const [nameInput, commandInput] = inputs;
+        if (!nameInput || !commandInput) throw new Error('Saved command inputs were not rendered.');
+
+        await fill(nameInput, 'Restart');
+        await fill(commandInput, 'restart');
         await act(async () => {
             container.querySelector('form')?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
         });

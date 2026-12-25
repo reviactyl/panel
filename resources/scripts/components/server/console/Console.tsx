@@ -89,8 +89,6 @@ export default () => {
         const commands = history ?? [];
 
         if (e.key === 'ArrowUp') {
-            if (!commands.length) return;
-
             const newIndex = Math.min(historyIndex + 1, commands.length - 1);
             if (newIndex === historyIndex) {
                 e.preventDefault();
@@ -107,6 +105,7 @@ export default () => {
             if (newIndex === historyIndex) return;
 
             setHistoryIndex(newIndex);
+            e.currentTarget.value = commands[newIndex] || '';
             e.preventDefault();
         }
 
@@ -169,7 +168,6 @@ export default () => {
     };
 
     const clearScreen = () => terminalRef.current?.clear();
-
 
     useLayoutEffect(() => {
         const container = ref.current;
@@ -404,7 +402,7 @@ export default () => {
             </div>
             <ConsoleToolbar
                 serverId={serverId}
-                canReuseCommands={canSendCommands}
+                canReuseCommands={canSendCommands ?? false}
                 history={history ?? []}
                 onInsertCommand={insertCommand}
                 onClearHistory={clearHistory}

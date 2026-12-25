@@ -94,7 +94,8 @@ export default function ConsoleToolbar({
         setSavedCommands((current) => [
             saved,
             ...(current ?? []).filter(
-                (item): item is SavedConsoleCommand => isSavedCommand(item) && (item.label !== label || item.command !== value),
+                (item): item is SavedConsoleCommand =>
+                    isSavedCommand(item) && (item.label !== label || item.command !== value),
             ),
         ].slice(0, 20));
         setCommandName('');
@@ -111,7 +112,12 @@ export default function ConsoleToolbar({
         <div className='mb-2 border-b border-gray-800 pb-2'>
             <div className='flex flex-wrap items-center justify-between gap-2'>
                 <div className='flex flex-wrap gap-1.5'>
-                    <button type='button' className={buttonClassName} onClick={onSearch} aria-label={t('search-console')}>
+                    <button
+                        type='button'
+                        className={buttonClassName}
+                        onClick={onSearch}
+                        aria-label={t('search-console')}
+                    >
                         {t('search-console')}
                     </button>
                     {canReuseCommands && (
@@ -205,7 +211,10 @@ export default function ConsoleToolbar({
             )}
 
             {canReuseCommands && showHistory && (
-                <section className='mt-2 rounded-md border border-gray-800 bg-gray-900/70 p-3' aria-label={t('history')}>
+                <section
+                    className='mt-2 rounded-md border border-gray-800 bg-gray-900/70 p-3'
+                    aria-label={t('history')}
+                >
                     <div className='mb-2 flex items-center justify-between gap-2'>
                         <h3 className='text-xs font-semibold text-gray-200'>{t('history')}</h3>
                         <button
@@ -239,7 +248,10 @@ export default function ConsoleToolbar({
             )}
 
             {canReuseCommands && showSaved && (
-                <section className='mt-2 rounded-md border border-gray-800 bg-gray-900/70 p-3' aria-label={t('saved-commands')}>
+                <section
+                    className='mt-2 rounded-md border border-gray-800 bg-gray-900/70 p-3'
+                    aria-label={t('saved-commands')}
+                >
                     <div className='mb-2 flex flex-wrap items-center justify-between gap-2'>
                         <h3 className='text-xs font-semibold text-gray-200'>{t('saved-commands')}</h3>
                         <p className='text-xs text-gray-500'>{t('saved-command-limit')}</p>
@@ -279,7 +291,10 @@ export default function ConsoleToolbar({
                     ) : (
                         <div className='grid gap-1 sm:grid-cols-2'>
                             {commands.map((item) => (
-                                <div key={item.id} className='flex min-w-0 items-center gap-2 rounded-md bg-gray-950/60 px-2 py-2'>
+                                <div
+                                    key={item.id}
+                                    className='flex min-w-0 items-center gap-2 rounded-md bg-gray-950/60 px-2 py-2'
+                                >
                                     <button
                                         type='button'
                                         className='min-w-0 flex-1 text-left text-xs text-gray-200 hover:text-white'
