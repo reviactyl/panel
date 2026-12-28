@@ -54,7 +54,7 @@ class BrandingTest extends IntegrationTestCase
     public function test_test_email_resolves_the_saved_logo_url(string $logo, string $expected, string $panelUrl): void
     {
         config()->set('app.url', $panelUrl);
-        URL::forceRootUrl($panelUrl);
+        URL::useOrigin($panelUrl);
         URL::forceScheme('https');
         Livewire::test(Settings::class)
             ->set('data.app:logo', $logo)
