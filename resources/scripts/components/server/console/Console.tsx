@@ -19,6 +19,9 @@ import styles from './style.module.css';
 import { useTranslation } from 'react-i18next';
 import useTheme from '@/plugins/useTheme';
 import { useRouteLoaderData } from 'react-router-dom';
+import copyToClipboard from 'copy-to-clipboard';
+import ConsoleToolbar, { type ConsoleActionResult } from './ConsoleToolbar';
+import { readConsoleBuffer } from './consoleTools';
 import type { PanelRouteData } from '@/routers/loadRouter';
 
 const formatLine = (line: string) => line.replace(/(?:\r\n|\r|\n)$/im, '') + '\u001b[0m';
@@ -43,6 +46,9 @@ export default () => {
     const TERMINAL_PRELUDE = `\u001b[1m\u001b[33m${containerText} \u001b[0m`;
     const ref = useRef<HTMLDivElement>(null);
     const terminalRef = useRef<Terminal | null>(null);
+    const fitAddonRef = useRef<FitAddon | null>(null);
+    const searchBarRef = useRef<SearchBarAddon | null>(null);
+    const commandInputRef = useRef<HTMLInputElement>(null);
     const renderedPreview = useRef<string[]>([]);
     const { dark, revision } = useTheme();
     const { connected, instance } = ServerContext.useStoreState((state) => state.socket);
@@ -52,6 +58,8 @@ export default () => {
     const isTransferring = ServerContext.useStoreState((state) => state.server.data!.isTransferring);
     const [history, setHistory] = usePersistedState<string[]>(`${serverId}:command_history`, []);
     const [historyIndex, setHistoryIndex] = useState(-1);
+    const [fontSize, setFontSize] = usePersistedState<number>(`${serverId}:console_font_size`, 12);
+    const fontSizeValue = Number.isInteger(fontSize) ? Math.min(18, Math.max(10, fontSize as number)) : 12;
 
     const handleConsoleOutput = (line: string, prelude = false) =>
         terminalRef.current?.writeln((prelude ? TERMINAL_PRELUDE : '') + formatLine(line));
@@ -78,52 +86,100 @@ export default () => {
             return;
         }
 
-        if (e.key === 'ArrowUp') {
-            const newIndex = Math.min(historyIndex + 1, history!.length - 1);
+        const commands = history ?? [];
 
+        if (e.key === 'ArrowUp') {
+            const newIndex = Math.min(historyIndex + 1, commands.length - 1);
             if (newIndex === historyIndex) {
                 e.preventDefault();
                 return;
             }
 
             setHistoryIndex(newIndex);
-            e.currentTarget.value = history![newIndex] || '';
-
-            // By default up arrow will also bring the cursor to the start of the line,
-            // so we'll preventDefault to keep it at the end.
+            e.currentTarget.value = commands[newIndex] || '';
             e.preventDefault();
         }
 
         if (e.key === 'ArrowDown') {
             const newIndex = Math.max(historyIndex - 1, -1);
-
-            if (newIndex === historyIndex) {
-                return;
-            }
+            if (newIndex === historyIndex) return;
 
             setHistoryIndex(newIndex);
-            e.currentTarget.value = history![newIndex] || '';
+            e.currentTarget.value = commands[newIndex] || '';
+            e.preventDefault();
         }
 
         const command = e.currentTarget.value;
-        if (e.key === 'Enter' && command.length > 0) {
-            setHistory((prev) => [command, ...prev!].slice(0, 32));
+        if (e.key === 'Enter' && command.trim().length > 0) {
+            const submitted = command.trim();
+            setHistory((prev) => [submitted, ...(prev ?? []).filter((item) => item !== submitted)].slice(0, 50));
             setHistoryIndex(-1);
 
-            void (instance && instance.send('send command', command));
+            void (instance && instance.send('send command', submitted));
             e.currentTarget.value = '';
         }
     };
+
+    const insertCommand = (command: string) => {
+        const input = commandInputRef.current;
+        if (!input) return;
+
+        input.value = command;
+        input.focus();
+        input.setSelectionRange(command.length, command.length);
+        setHistoryIndex(-1);
+    };
+
+    const clearHistory = () => {
+        setHistory([]);
+        setHistoryIndex(-1);
+    };
+
+    const copyLogs = (): ConsoleActionResult => {
+        const output = readConsoleBuffer(terminalRef.current);
+        if (!output.trim()) return 'empty';
+
+        try {
+            return copyToClipboard(output) ? 'success' : 'failed';
+        } catch {
+            return 'failed';
+        }
+    };
+
+    const downloadLogs = (): ConsoleActionResult => {
+        const output = readConsoleBuffer(terminalRef.current);
+        if (!output.trim()) return 'empty';
+
+        try {
+            const url = URL.createObjectURL(new Blob([output], { type: 'text/plain;charset=utf-8' }));
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `${serverId}-console-${new Date().toISOString().replace(/[:.]/g, '-')}.log`;
+            link.style.display = 'none';
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+            return 'success';
+        } catch {
+            return 'failed';
+        }
+    };
+
+    const clearScreen = () => terminalRef.current?.clear();
 
     useLayoutEffect(() => {
         const container = ref.current;
         if (!container) return;
 
-        const terminal = new Terminal({ ...terminalProps });
+        const terminal = new Terminal({ ...terminalProps, fontSize: fontSizeValue });
         const fitAddon = new FitAddon();
         const searchAddon = new SearchAddon();
         const searchBar = new SearchBarAddon(searchAddon);
         terminalRef.current = terminal;
+        fitAddonRef.current = fitAddon;
+        searchBarRef.current = searchBar;
         terminal.loadAddon(fitAddon);
         terminal.loadAddon(searchAddon);
         terminal.loadAddon(searchBar as unknown as ITerminalAddon);
@@ -181,10 +237,21 @@ export default () => {
             container.removeEventListener('touchstart', handleTouchStart);
             container.removeEventListener('touchmove', handleTouchMove);
             terminalRef.current = null;
+            fitAddonRef.current = null;
+            searchBarRef.current = null;
             renderedPreview.current = [];
             terminal.dispose();
         };
     }, []);
+
+    useEffect(() => {
+        const terminal = terminalRef.current;
+        const fitAddon = fitAddonRef.current;
+        if (!terminal || !fitAddon) return;
+
+        terminal.options.fontSize = fontSizeValue;
+        fitAddon.fit();
+    }, [fontSizeValue]);
 
     useEffect(() => {
         const styles = getComputedStyle(document.documentElement);
@@ -333,9 +400,23 @@ export default () => {
                     <div id={styles.terminal} ref={ref} />
                 </div>
             </div>
+            <ConsoleToolbar
+                serverId={serverId}
+                canReuseCommands={canSendCommands ?? false}
+                history={history ?? []}
+                onInsertCommand={insertCommand}
+                onClearHistory={clearHistory}
+                fontSize={fontSizeValue}
+                onFontSizeChange={setFontSize}
+                onSearch={() => searchBarRef.current?.show()}
+                onCopyLogs={copyLogs}
+                onDownloadLogs={downloadLogs}
+                onClearScreen={clearScreen}
+            />
             {canSendCommands && (
                 <div className={classNames('relative', styles.overflows_container)}>
                     <input
+                        ref={commandInputRef}
                         className={classNames('peer', styles.command_input)}
                         type={'text'}
                         placeholder={t('run-command')}
